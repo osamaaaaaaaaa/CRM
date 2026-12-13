@@ -1,0 +1,15 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { inviteMember } from './api';
+import { teamKeys } from './queries';
+import type { MemberRole } from './types';
+
+export function useInviteMemberMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ email, role }: { email: string; role: MemberRole }) => inviteMember(email, role),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: teamKeys.all });
+    },
+  });
+}
