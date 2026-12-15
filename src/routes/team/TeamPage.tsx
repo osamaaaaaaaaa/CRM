@@ -1,15 +1,15 @@
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '../../lib/zodResolver';
-import { z } from 'zod';
+import { useNavigate } from 'react-router-dom';
 import { ar } from '../../i18n/ar';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
+import { formatCairoDate } from '../../lib/format';
 import { useTeamQuery } from '../../features/team/queries';
-import { useInviteMemberMutation } from '../../features/team/mutations';
-import type { MemberRole } from '../../features/team/types';
+import { useRemoveMemberMutation } from '../../features/team/mutations';
+import { RoleBadge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
-import { Input } from '../../components/ui/Input';
-import { Dialog } from '../../components/ui/Dialog';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { useToast } from '../../components/ui/useToast';
+import { PlusIcon, TrashIcon } from '../../components/ui/Icons';
 import {
   EmptyState,
   ErrorState,
@@ -17,66 +17,58 @@ import {
   NoPermissionState,
 } from '../../components/ui/StateView';
 
-const inviteSchema = z.object({
-  email: z.string().email(ar.validation.invalidEmail),
-  role: z.enum(['admin', 'sales', 'support', 'viewer']),
-});
-
-type InviteFormValues = z.infer<typeof inviteSchema>;
-
-const dateFormatter = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
-  timeZone: 'Africa/Cairo',
-  dateStyle: 'medium',
-});
-
-function formatRole(role: MemberRole): string {
-  return ar.team.roles[role];
+interface TeamPageProps {
+  currentUserId: string | null;
+  tenantRole: string | null;
 }
 
-export function TeamPage() {
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [serverError, setServerError] = useState<string | null>(null);
-
+export function TeamPage({ currentUserId, tenantRole }: TeamPageProps) {
+  const navigate = useNavigate();
+  const { notify } = useToast();
   const teamQuery = useTeamQuery();
-  const inviteMutation = useInviteMemberMutation();
+  const removeMutation = useRemoveMemberMutation();
 
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors, isSubmitting },
-  } = useForm<InviteFormValues>({
-    resolver: zodResolver(inviteSchema),
-    defaultValues: { email: '', role: 'sales' },
-  });
+  const [removeTargetId, setRemoveTargetId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  async function onInvite(values: InviteFormValues) {
-    setServerError(null);
+  const canManageTeam = tenantRole === 'owner' || tenantRole === 'admin';
+  const members = teamQuery.data ?? [];
+
+  async function handleConfirmRemove() {
+    if (!removeTargetId) return;
+    setActionError(null);
     try {
-      await inviteMutation.mutateAsync({
-        email: values.email,
-        role: values.role,
-      });
-      reset();
-      setDialogOpen(false);
+      await removeMutation.mutateAsync(removeTargetId);
+      setRemoveTargetId(null);
+      notify(ar.common.toastDeleted);
     } catch (error) {
-      setServerError(mapErrorToArabic(error));
+      setActionError(mapErrorToArabic(error));
+      setRemoveTargetId(null);
     }
   }
 
+  const roleGuideKeys = ['owner', 'admin', 'sales', 'support', 'viewer'] as const;
+
   return (
-    <section className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-lg font-semibold text-zinc-100">{ar.team.title}</h1>
-        <Button
-          onClick={() => {
-            setServerError(null);
-            setDialogOpen(true);
-          }}
-        >
-          {ar.team.inviteButton}
-        </Button>
+    <section className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold text-slate-900">{ar.team.title}</h2>
+          <p className="text-xs text-slate-500">{ar.team.subtitle}</p>
+        </div>
+        {canManageTeam ? (
+          <Button onClick={() => navigate('/team/invite')}>
+            <PlusIcon />
+            {ar.team.inviteButton}
+          </Button>
+        ) : null}
       </div>
+
+      {actionError ? (
+        <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700">
+          {actionError}
+        </div>
+      ) : null}
 
       {teamQuery.isLoading ? (
         <LoadingState />
@@ -89,88 +81,95 @@ export function TeamPage() {
             onRetry={() => void teamQuery.refetch()}
           />
         )
-      ) : !teamQuery.data || teamQuery.data.length <= 1 ? (
+      ) : members.length <= 1 ? (
         <EmptyState
           message={ar.team.empty}
-          actionLabel={ar.team.inviteButton}
-          onAction={() => setDialogOpen(true)}
+          actionLabel={canManageTeam ? ar.team.inviteButton : undefined}
+          onAction={canManageTeam ? () => navigate('/team/invite') : undefined}
         />
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-zinc-800 bg-zinc-900">
+        <div className="crm-card animate-card-rise overflow-x-auto rounded-xl">
           <table className="w-full text-sm text-start">
-            <thead className="border-b border-zinc-800 text-xs text-zinc-400">
+            <thead className="border-b border-slate-200 bg-slate-50/70 text-xs text-slate-500">
               <tr>
-                <th className="px-4 py-3 font-medium text-start">{ar.team.roleLabel}</th>
-                <th className="px-4 py-3 font-medium text-start">{ar.leads.createdAtLabel}</th>
+                <th className="px-4 py-3 font-semibold text-start">{ar.team.emailLabel}</th>
+                <th className="px-4 py-3 font-semibold text-start">{ar.team.roleLabel}</th>
+                <th className="px-4 py-3 font-semibold text-start">{ar.team.joinedAtLabel}</th>
+                <th className="px-4 py-3 font-semibold text-end">{ar.common.actions}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-800">
-              {teamQuery.data.map((member) => (
-                <tr key={member.id} className="hover:bg-zinc-800/40">
-                  <td className="px-4 py-3 font-medium text-zinc-100">{formatRole(member.role)}</td>
-                  <td className="px-4 py-3 text-zinc-400">
-                    {dateFormatter.format(new Date(member.created_at))}
-                  </td>
-                </tr>
-              ))}
+            <tbody className="divide-y divide-slate-100">
+              {members.map((member) => {
+                const canRemoveRow =
+                  canManageTeam && member.role !== 'owner' && member.user_id !== currentUserId;
+
+                return (
+                  <tr key={member.id} className="transition-colors hover:bg-indigo-50/35">
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2.5">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-indigo-100 bg-indigo-50 text-xs font-bold uppercase text-indigo-600">
+                          {(member.email || '?').slice(0, 1)}
+                        </span>
+                        <span className="text-xs font-semibold text-slate-800" dir="ltr">
+                          {member.email}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <RoleBadge role={member.role} />
+                    </td>
+                    <td className="px-4 py-3 text-xs text-slate-500">
+                      {formatCairoDate(member.created_at)}
+                    </td>
+                    <td className="px-4 py-3 text-end">
+                      {canRemoveRow ? (
+                        <Button
+                          variant="danger"
+                          size="sm"
+                          onClick={() => setRemoveTargetId(member.id)}
+                        >
+                          <TrashIcon />
+                          {ar.team.removeButton}
+                        </Button>
+                      ) : (
+                        <span className="text-xs text-slate-400">—</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
       )}
 
-      <Dialog
-        open={dialogOpen}
-        title={ar.team.dialogTitle}
-        onClose={() => {
-          setDialogOpen(false);
-          reset();
-        }}
-      >
-        <form onSubmit={handleSubmit(onInvite)} className="space-y-4" noValidate>
-          <Input
-            label={ar.team.emailLabel}
-            type="email"
-            error={errors.email?.message}
-            {...register('email')}
-          />
-
-          <div className="space-y-1.5">
-            <label
-              htmlFor="invite-role"
-              className="block text-sm font-medium text-zinc-200 text-start"
+      {/* Role Permissions Guide */}
+      <div className="crm-card animate-card-rise stagger-2 rounded-xl p-6 space-y-3.5">
+        <h3 className="text-sm font-bold text-slate-900">{ar.team.permissionsGuideTitle}</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          {roleGuideKeys.map((roleKey) => (
+            <div
+              key={roleKey}
+              className="rounded-lg border border-slate-200/80 bg-slate-50/60 p-3.5 space-y-2 transition-colors hover:bg-white hover:border-indigo-200"
             >
-              {ar.team.roleLabel}
-            </label>
-            <select
-              id="invite-role"
-              className="h-9 w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 text-sm text-zinc-100 focus:border-zinc-500 focus:outline-none"
-              {...register('role')}
-            >
-              <option value="admin">{ar.team.roles.admin}</option>
-              <option value="sales">{ar.team.roles.sales}</option>
-              <option value="support">{ar.team.roles.support}</option>
-              <option value="viewer">{ar.team.roles.viewer}</option>
-            </select>
-          </div>
+              <RoleBadge role={roleKey} />
+              <p className="text-xs leading-relaxed text-slate-600">
+                {ar.team.roleDescriptions[roleKey]}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
 
-          {serverError ? <p className="text-xs text-red-400 text-start">{serverError}</p> : null}
-
-          <div className="flex items-center justify-end gap-2 pt-2">
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setDialogOpen(false);
-                reset();
-              }}
-            >
-              {ar.team.cancelButton}
-            </Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {ar.team.saveButton}
-            </Button>
-          </div>
-        </form>
-      </Dialog>
+      <ConfirmDialog
+        open={Boolean(removeTargetId)}
+        title={ar.team.removeConfirmTitle}
+        message={ar.team.removeConfirmMessage}
+        confirmLabel={ar.team.removeButton}
+        isPending={removeMutation.isPending}
+        onConfirm={() => void handleConfirmRemove()}
+        onCancel={() => setRemoveTargetId(null)}
+      />
     </section>
   );
 }

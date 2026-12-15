@@ -34,6 +34,10 @@ export function mapErrorToArabic(error: unknown): string {
     return ar.errors.alreadyInTenant;
   }
 
+  if (code === '23503') {
+    return ar.errors.stageInUse;
+  }
+
   if (code === '23505') {
     return ar.errors.duplicate;
   }

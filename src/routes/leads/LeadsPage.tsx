@@ -1,16 +1,22 @@
-import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '../../lib/zodResolver';
-import { z } from 'zod';
+import { useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { ar } from '../../i18n/ar';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
-import { useLeadQuery, useLeadsQuery } from '../../features/leads/queries';
-import { useCreateLeadMutation } from '../../features/leads/mutations';
-import type { LeadStatus } from '../../features/leads/types';
+import { formatCairoDate, formatMoneyEGP, isOverdue, toWhatsAppUrl } from '../../lib/format';
+import {
+  formatSourceLabel,
+  LEAD_STATUS_OPTIONS,
+  PRIORITY_OPTIONS,
+  SOURCE_OPTIONS,
+} from '../../lib/options';
+import { useLeadsQuery } from '../../features/leads/queries';
+import { useUpdateLeadMutation } from '../../features/leads/mutations';
 import { Button } from '../../components/ui/Button';
-import { Input } from '../../components/ui/Input';
-import { Dialog } from '../../components/ui/Dialog';
+import { PriorityBadge } from '../../components/ui/Badge';
+import { AnimatedCurrency, AnimatedNumber } from '../../components/ui/Motion';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
+import { useToast } from '../../components/ui/useToast';
+import { EditIcon, PhoneIcon, PlusIcon, SearchIcon, WhatsAppIcon } from '../../components/ui/Icons';
 import {
   EmptyState,
   ErrorState,
@@ -18,114 +24,135 @@ import {
   NoPermissionState,
 } from '../../components/ui/StateView';
 
-const leadSchema = z.object({
-  name: z.string().trim().min(1, ar.validation.required).max(160),
-  phone: z
-    .string()
-    .trim()
-    .refine((val) => val === '' || /^\+[1-9][0-9]{7,14}$/.test(val), ar.validation.invalidPhone),
-});
-
-type LeadFormValues = z.infer<typeof leadSchema>;
-
-const dateFormatter = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
-  timeZone: 'Africa/Cairo',
-  dateStyle: 'medium',
-});
-
-function formatLeadStatus(status: string): string {
-  const map: Record<LeadStatus, string> = ar.leads.statuses;
-  return status in map ? map[status as LeadStatus] : status;
-}
-
 export function LeadsPage() {
-  const { id } = useParams<{ id?: string }>();
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [serverError, setServerError] = useState<string | null>(null);
-
+  const navigate = useNavigate();
+  const { notify } = useToast();
   const leadsQuery = useLeadsQuery();
-  const leadDetailQuery = useLeadQuery(id);
-  const createLeadMutation = useCreateLeadMutation();
+  const updateLead = useUpdateLeadMutation();
 
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors, isSubmitting },
-  } = useForm<LeadFormValues>({
-    resolver: zodResolver(leadSchema),
-    defaultValues: { name: '', phone: '' },
-  });
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [priorityFilter, setPriorityFilter] = useState('');
+  const [sourceFilter, setSourceFilter] = useState('');
 
-  async function onCreateLead(values: LeadFormValues) {
-    setServerError(null);
-    try {
-      await createLeadMutation.mutateAsync({
-        name: values.name,
-        phone: values.phone || null,
-      });
-      reset();
-      setDialogOpen(false);
-    } catch (error) {
-      setServerError(mapErrorToArabic(error));
-    }
-  }
+  const leads = useMemo(() => leadsQuery.data ?? [], [leadsQuery.data]);
 
-  if (id) {
-    if (leadDetailQuery.isLoading) return <LoadingState />;
-    if (leadDetailQuery.isError) {
-      if (isPermissionError(leadDetailQuery.error)) {
-        return <NoPermissionState />;
-      }
+  const filteredLeads = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return leads.filter((lead) => {
+      if (statusFilter && lead.status !== statusFilter) return false;
+      if (priorityFilter && lead.priority !== priorityFilter) return false;
+      if (sourceFilter && lead.source !== sourceFilter) return false;
+      if (!q) return true;
       return (
-        <ErrorState
-          message={mapErrorToArabic(leadDetailQuery.error)}
-          onRetry={() => void leadDetailQuery.refetch()}
-        />
+        lead.name.toLowerCase().includes(q) ||
+        (lead.company_name?.toLowerCase().includes(q) ?? false) ||
+        (lead.phone?.toLowerCase().includes(q) ?? false) ||
+        (lead.email?.toLowerCase().includes(q) ?? false)
       );
-    }
-    if (!leadDetailQuery.data) {
-      return <NoPermissionState />;
-    }
+    });
+  }, [leads, search, statusFilter, priorityFilter, sourceFilter]);
 
-    const lead = leadDetailQuery.data;
-    return (
-      <section className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h1 className="text-lg font-semibold text-zinc-100">{lead.name}</h1>
-          <Link to="/leads" className="text-sm text-zinc-400 hover:text-zinc-200">
-            {ar.leads.backToList}
-          </Link>
-        </div>
-        <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-4 space-y-2 text-sm">
-          <p className="text-zinc-300">
-            {ar.leads.phoneLabel}: <span dir="ltr">{lead.phone ?? '-'}</span>
-          </p>
-          <p className="text-zinc-300">
-            {ar.leads.statusLabel}: {formatLeadStatus(lead.status)}
-          </p>
-          <p className="text-zinc-400">
-            {ar.leads.createdAtLabel}: {dateFormatter.format(new Date(lead.created_at))}
-          </p>
-        </div>
-      </section>
-    );
-  }
+  const newCount = leads.filter((l) => l.status === 'new').length;
+  const qualifiedCount = leads.filter((l) => l.status === 'qualified' || l.status === 'won').length;
+  const potentialMinor = leads.reduce((acc, l) => acc + (l.amount_minor ?? 0), 0);
+
+  const statusFilterOptions = useMemo(
+    () => [{ value: '', label: ar.common.all }, ...LEAD_STATUS_OPTIONS],
+    []
+  );
+  const priorityFilterOptions = useMemo(
+    () => [{ value: '', label: ar.common.all }, ...PRIORITY_OPTIONS],
+    []
+  );
+  const sourceFilterOptions = useMemo(
+    () => [{ value: '', label: ar.common.all }, ...SOURCE_OPTIONS],
+    []
+  );
 
   return (
-    <section className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-lg font-semibold text-zinc-100">{ar.leads.title}</h1>
-        <Button
-          onClick={() => {
-            setServerError(null);
-            setDialogOpen(true);
-          }}
-        >
+    <section className="space-y-5">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold text-slate-900">{ar.leads.title}</h2>
+          <p className="text-xs text-slate-500">{ar.leads.subtitle}</p>
+        </div>
+        <Button onClick={() => navigate('/leads/new')}>
+          <PlusIcon />
           {ar.leads.addButton}
         </Button>
       </div>
 
+      {/* Animated KPI Strip */}
+      {leads.length > 0 ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div className="crm-card crm-card-hover animate-card-rise stagger-1 rounded-xl p-4 space-y-1">
+            <p className="text-xs font-medium text-slate-500">{ar.leads.totalLabel}</p>
+            <p className="text-xl font-bold text-slate-900">
+              <AnimatedNumber value={leads.length} />
+            </p>
+          </div>
+          <div className="crm-card crm-card-hover animate-card-rise stagger-2 rounded-xl p-4 space-y-1">
+            <p className="text-xs font-medium text-slate-500">{ar.leads.newCountLabel}</p>
+            <p className="text-xl font-bold text-sky-600">
+              <AnimatedNumber value={newCount} />
+            </p>
+          </div>
+          <div className="crm-card crm-card-hover animate-card-rise stagger-3 rounded-xl p-4 space-y-1">
+            <p className="text-xs font-medium text-slate-500">{ar.leads.qualifiedCountLabel}</p>
+            <p className="text-xl font-bold text-indigo-600">
+              <AnimatedNumber value={qualifiedCount} />
+            </p>
+          </div>
+          <div className="crm-card crm-card-hover animate-card-rise stagger-4 rounded-xl p-4 space-y-1">
+            <p className="text-xs font-medium text-slate-500">{ar.leads.potentialValueLabel}</p>
+            <p className="text-xl font-bold text-emerald-600">
+              <AnimatedCurrency amountMinor={potentialMinor} />
+            </p>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Filter Bar */}
+      {leads.length > 0 ? (
+        <div className="crm-card grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 rounded-xl p-3">
+          <div className="relative">
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={ar.leads.searchPlaceholder}
+              className="h-8 w-full rounded-md border border-slate-200 bg-slate-50/70 ps-8 pe-3 text-xs text-slate-900 placeholder:text-slate-400 transition-colors focus:border-indigo-500 focus:bg-white focus:outline-none"
+            />
+            <SearchIcon className="pointer-events-none absolute start-2.5 top-2 h-4 w-4 text-slate-400" />
+          </div>
+
+          <SearchableSelect
+            size="sm"
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={statusFilterOptions}
+            placeholder={ar.leads.filterStatusPlaceholder}
+          />
+          <SearchableSelect
+            size="sm"
+            value={priorityFilter}
+            onChange={setPriorityFilter}
+            options={priorityFilterOptions}
+            placeholder={ar.leads.filterPriorityPlaceholder}
+          />
+          <SearchableSelect
+            size="sm"
+            value={sourceFilter}
+            onChange={setSourceFilter}
+            options={sourceFilterOptions}
+            placeholder={ar.leads.filterSourcePlaceholder}
+          />
+        </div>
+      ) : null}
+
+      {/* List States */}
       {leadsQuery.isLoading ? (
         <LoadingState />
       ) : leadsQuery.isError ? (
@@ -137,87 +164,124 @@ export function LeadsPage() {
             onRetry={() => void leadsQuery.refetch()}
           />
         )
-      ) : !leadsQuery.data || leadsQuery.data.length === 0 ? (
+      ) : leads.length === 0 ? (
         <EmptyState
           message={ar.leads.empty}
           actionLabel={ar.leads.addButton}
-          onAction={() => setDialogOpen(true)}
+          onAction={() => navigate('/leads/new')}
         />
+      ) : filteredLeads.length === 0 ? (
+        <EmptyState message={ar.common.noResults} />
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-zinc-800 bg-zinc-900">
+        <div className="crm-card animate-card-rise overflow-x-auto rounded-xl">
           <table className="w-full text-sm text-start">
-            <thead className="border-b border-zinc-800 text-xs text-zinc-400">
+            <thead className="border-b border-slate-200 bg-slate-50/70 text-xs text-slate-500">
               <tr>
-                <th className="px-4 py-3 font-medium text-start">{ar.leads.nameLabel}</th>
-                <th className="px-4 py-3 font-medium text-start">{ar.leads.phoneLabel}</th>
-                <th className="px-4 py-3 font-medium text-start">{ar.leads.statusLabel}</th>
-                <th className="px-4 py-3 font-medium text-start">{ar.leads.createdAtLabel}</th>
+                <th className="px-4 py-3 font-semibold text-start">{ar.leads.nameLabel}</th>
+                <th className="px-4 py-3 font-semibold text-start">{ar.leads.phoneLabel}</th>
+                <th className="px-4 py-3 font-semibold text-start">{ar.leads.statusLabel}</th>
+                <th className="px-4 py-3 font-semibold text-start">{ar.leads.priorityLabel}</th>
+                <th className="px-4 py-3 font-semibold text-start">
+                  {ar.leads.expectedAmountLabel}
+                </th>
+                <th className="px-4 py-3 font-semibold text-start">{ar.leads.nextFollowUpLabel}</th>
+                <th className="px-4 py-3 font-semibold text-end">{ar.common.actions}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-800">
-              {leadsQuery.data.map((lead) => (
-                <tr key={lead.id} className="hover:bg-zinc-800/40">
-                  <td className="px-4 py-3 font-medium text-zinc-100">
-                    <Link to={`/leads/${lead.id}`} className="hover:underline">
-                      {lead.name}
-                    </Link>
-                  </td>
-                  <td className="px-4 py-3 text-zinc-300">
-                    <span dir="ltr">{lead.phone ?? '-'}</span>
-                  </td>
-                  <td className="px-4 py-3 text-zinc-300">{formatLeadStatus(lead.status)}</td>
-                  <td className="px-4 py-3 text-zinc-400">
-                    {dateFormatter.format(new Date(lead.created_at))}
-                  </td>
-                </tr>
-              ))}
+            <tbody className="divide-y divide-slate-100">
+              {filteredLeads.map((lead) => {
+                const waUrl = toWhatsAppUrl(lead.whatsapp ?? lead.phone);
+                const overdue = isOverdue(lead.next_follow_up_at);
+
+                return (
+                  <tr key={lead.id} className="transition-colors hover:bg-indigo-50/35">
+                    <td className="px-4 py-3">
+                      <Link to={`/leads/${lead.id}`} className="flex items-center gap-2.5 group">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-indigo-100 bg-indigo-50 text-xs font-bold text-indigo-600 transition-transform duration-200 group-hover:scale-105">
+                          {lead.name.slice(0, 1)}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="font-semibold text-slate-900 group-hover:text-indigo-600 transition-colors truncate">
+                            {lead.name}
+                          </p>
+                          <p className="text-xs text-slate-500 truncate">
+                            {lead.company_name ?? formatSourceLabel(lead.source)}
+                          </p>
+                        </div>
+                      </Link>
+                    </td>
+
+                    <td className="px-4 py-3 text-xs font-medium text-slate-700 tabular-nums whitespace-nowrap">
+                      <span dir="ltr">{lead.phone ?? '—'}</span>
+                    </td>
+
+                    <td className="px-4 py-3 min-w-[152px]">
+                      <SearchableSelect
+                        size="sm"
+                        value={lead.status}
+                        options={LEAD_STATUS_OPTIONS}
+                        onChange={(nextStatus) => {
+                          updateLead.mutate({ id: lead.id, patch: { status: nextStatus } });
+                          notify(ar.common.toastStatusUpdated);
+                        }}
+                      />
+                    </td>
+
+                    <td className="px-4 py-3">
+                      <PriorityBadge priority={lead.priority} />
+                    </td>
+
+                    <td className="px-4 py-3 text-xs font-semibold text-slate-800 tabular-nums whitespace-nowrap">
+                      {lead.amount_minor ? formatMoneyEGP(lead.amount_minor) : '—'}
+                    </td>
+
+                    <td className="px-4 py-3 text-xs whitespace-nowrap">
+                      <span className={overdue ? 'text-rose-600 font-semibold' : 'text-slate-500'}>
+                        {formatCairoDate(lead.next_follow_up_at ?? lead.created_at)}
+                      </span>
+                    </td>
+
+                    <td className="px-4 py-3 text-end">
+                      <div className="inline-flex items-center gap-1">
+                        {lead.phone ? (
+                          <a
+                            href={`tel:${lead.phone}`}
+                            title={ar.common.call}
+                            aria-label={ar.common.call}
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition-all hover:border-indigo-300 hover:text-indigo-600 active:scale-95"
+                          >
+                            <PhoneIcon />
+                          </a>
+                        ) : null}
+                        {waUrl ? (
+                          <a
+                            href={waUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            title={ar.common.whatsapp}
+                            aria-label={ar.common.whatsapp}
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-emerald-200 bg-emerald-50 text-emerald-600 transition-all hover:bg-emerald-100 active:scale-95"
+                          >
+                            <WhatsAppIcon />
+                          </a>
+                        ) : null}
+                        <Link
+                          to={`/leads/${lead.id}/edit`}
+                          title={ar.common.edit}
+                          aria-label={ar.common.edit}
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition-all hover:border-slate-300 hover:text-slate-900 active:scale-95"
+                        >
+                          <EditIcon />
+                        </Link>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
       )}
-
-      <Dialog
-        open={dialogOpen}
-        title={ar.leads.dialogTitle}
-        onClose={() => {
-          setDialogOpen(false);
-          reset();
-        }}
-      >
-        <form onSubmit={handleSubmit(onCreateLead)} className="space-y-4" noValidate>
-          <Input
-            label={ar.leads.nameLabel}
-            type="text"
-            error={errors.name?.message}
-            {...register('name')}
-          />
-          <Input
-            label={ar.leads.phoneLabel}
-            type="tel"
-            dir="ltr"
-            placeholder="+201001234567"
-            error={errors.phone?.message}
-            {...register('phone')}
-          />
-
-          {serverError ? <p className="text-xs text-red-400 text-start">{serverError}</p> : null}
-
-          <div className="flex items-center justify-end gap-2 pt-2">
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setDialogOpen(false);
-                reset();
-              }}
-            >
-              {ar.leads.cancelButton}
-            </Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {ar.leads.saveButton}
-            </Button>
-          </div>
-        </form>
-      </Dialog>
     </section>
   );
 }

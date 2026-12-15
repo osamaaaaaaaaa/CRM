@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '../../lib/zodResolver';
 import { z } from 'zod';
 import { ar } from '../../i18n/ar';
 import { mapErrorToArabic } from '../../lib/errors';
+import { zodResolver } from '../../lib/zodResolver';
 import { createTenant } from '../../features/auth/api';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -35,33 +35,43 @@ export function OnboardingPage() {
     setServerError(null);
     try {
       await createTenant(values.name);
-      navigate('/leads', { replace: true });
+      navigate('/overview', { replace: true });
     } catch (error) {
       setServerError(mapErrorToArabic(error));
     }
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-4">
-      <div className="w-full max-w-sm rounded-lg border border-zinc-800 bg-zinc-900 p-6">
-        <h1 className="mb-6 text-lg font-semibold text-zinc-100 text-start">
-          {ar.onboarding.title}
-        </h1>
+    <main className="min-h-screen bg-[#F6F8FB] flex items-center justify-center p-4">
+      <div className="animate-page-enter w-full max-w-md space-y-6">
+        <div className="flex items-center gap-3.5">
+          <img src="/logo.png" alt={ar.app.title} className="h-10 w-10 rounded-xl shadow-xs" />
+          <div>
+            <h1 className="text-lg font-bold text-slate-900">{ar.onboarding.title}</h1>
+            <p className="text-xs text-slate-500">{ar.onboarding.subtitle}</p>
+          </div>
+        </div>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-          <Input
-            label={ar.onboarding.companyNameLabel}
-            type="text"
-            error={errors.name?.message}
-            {...register('name')}
-          />
+        <div className="crm-card rounded-xl p-6 space-y-5">
+          <h2 className="text-sm font-semibold text-indigo-600 border-b border-slate-100 pb-3 text-start">
+            {ar.onboarding.sectionTitle}
+          </h2>
 
-          {serverError ? <p className="text-xs text-red-400 text-start">{serverError}</p> : null}
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+            <Input
+              label={ar.onboarding.companyNameLabel}
+              type="text"
+              error={errors.name?.message}
+              {...register('name')}
+            />
 
-          <Button type="submit" className="w-full" disabled={isSubmitting}>
-            {ar.onboarding.createButton}
-          </Button>
-        </form>
+            {serverError ? <p className="text-xs text-rose-600 text-start">{serverError}</p> : null}
+
+            <Button type="submit" className="w-full" disabled={isSubmitting}>
+              {ar.onboarding.createButton}
+            </Button>
+          </form>
+        </div>
       </div>
     </main>
   );

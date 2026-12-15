@@ -39,54 +39,424 @@ export type Database = {
   }
   public: {
     Tables: {
-      leads: {
+      activities: {
         Row: {
-          amount_minor: number | null
+          assigned_to: string | null
+          company_id: string | null
+          completed_at: string | null
+          contact_id: string | null
           created_at: string
           created_by: string
-          currency: string
-          email: string | null
+          deal_id: string | null
+          description: string | null
+          due_at: string | null
           id: string
-          name: string
-          owner_id: string | null
-          phone: string | null
-          source: string | null
-          status: string
+          kind: string
+          lead_id: string | null
+          priority: string
+          subject: string
           tenant_id: string
           updated_at: string
         }
         ComputedFields: never
         Insert: {
-          amount_minor?: number | null
+          assigned_to?: string | null
+          company_id?: string | null
+          completed_at?: string | null
+          contact_id?: string | null
           created_at?: string
           created_by?: string
-          currency?: string
-          email?: string | null
+          deal_id?: string | null
+          description?: string | null
+          due_at?: string | null
           id?: string
-          name: string
-          owner_id?: string | null
-          phone?: string | null
-          source?: string | null
-          status?: string
+          kind?: string
+          lead_id?: string | null
+          priority?: string
+          subject: string
           tenant_id?: string
           updated_at?: string
         }
         Update: {
+          assigned_to?: string | null
+          company_id?: string | null
+          completed_at?: string | null
+          contact_id?: string | null
+          created_at?: string
+          created_by?: string
+          deal_id?: string | null
+          description?: string | null
+          due_at?: string | null
+          id?: string
+          kind?: string
+          lead_id?: string | null
+          priority?: string
+          subject?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activities_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activities_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activities_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activities_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activities_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      companies: {
+        Row: {
+          address: string | null
+          annual_revenue_minor: number | null
+          city: string | null
+          commercial_register: string | null
+          created_at: string
+          created_by: string
+          currency: string
+          employees_count: number | null
+          id: string
+          industry: string | null
+          logo_path: string | null
+          name: string
+          notes: string | null
+          owner_id: string | null
+          phone: string | null
+          tax_number: string | null
+          tenant_id: string
+          updated_at: string
+          website: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string | null
+          annual_revenue_minor?: number | null
+          city?: string | null
+          commercial_register?: string | null
+          created_at?: string
+          created_by?: string
+          currency?: string
+          employees_count?: number | null
+          id?: string
+          industry?: string | null
+          logo_path?: string | null
+          name: string
+          notes?: string | null
+          owner_id?: string | null
+          phone?: string | null
+          tax_number?: string | null
+          tenant_id?: string
+          updated_at?: string
+          website?: string | null
+        }
+        Update: {
+          address?: string | null
+          annual_revenue_minor?: number | null
+          city?: string | null
+          commercial_register?: string | null
+          created_at?: string
+          created_by?: string
+          currency?: string
+          employees_count?: number | null
+          id?: string
+          industry?: string | null
+          logo_path?: string | null
+          name?: string
+          notes?: string | null
+          owner_id?: string | null
+          phone?: string | null
+          tax_number?: string | null
+          tenant_id?: string
+          updated_at?: string
+          website?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "companies_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contacts: {
+        Row: {
+          city: string | null
+          company_id: string | null
+          created_at: string
+          created_by: string
+          email: string | null
+          id: string
+          job_title: string | null
+          name: string
+          notes: string | null
+          owner_id: string | null
+          phone: string | null
+          source: string | null
+          tenant_id: string
+          updated_at: string
+          whatsapp: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          city?: string | null
+          company_id?: string | null
+          created_at?: string
+          created_by?: string
+          email?: string | null
+          id?: string
+          job_title?: string | null
+          name: string
+          notes?: string | null
+          owner_id?: string | null
+          phone?: string | null
+          source?: string | null
+          tenant_id?: string
+          updated_at?: string
+          whatsapp?: string | null
+        }
+        Update: {
+          city?: string | null
+          company_id?: string | null
+          created_at?: string
+          created_by?: string
+          email?: string | null
+          id?: string
+          job_title?: string | null
+          name?: string
+          notes?: string | null
+          owner_id?: string | null
+          phone?: string | null
+          source?: string | null
+          tenant_id?: string
+          updated_at?: string
+          whatsapp?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contacts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contacts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      deals: {
+        Row: {
+          amount_minor: number
+          company_id: string | null
+          contact_id: string | null
+          created_at: string
+          created_by: string
+          currency: string
+          expected_close_date: string | null
+          id: string
+          lead_id: string | null
+          lost_reason: string | null
+          notes: string | null
+          owner_id: string | null
+          priority: string
+          stage_id: string
+          tenant_id: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_minor?: number
+          company_id?: string | null
+          contact_id?: string | null
+          created_at?: string
+          created_by?: string
+          currency?: string
+          expected_close_date?: string | null
+          id?: string
+          lead_id?: string | null
+          lost_reason?: string | null
+          notes?: string | null
+          owner_id?: string | null
+          priority?: string
+          stage_id: string
+          tenant_id?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          amount_minor?: number
+          company_id?: string | null
+          contact_id?: string | null
+          created_at?: string
+          created_by?: string
+          currency?: string
+          expected_close_date?: string | null
+          id?: string
+          lead_id?: string | null
+          lost_reason?: string | null
+          notes?: string | null
+          owner_id?: string | null
+          priority?: string
+          stage_id?: string
+          tenant_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deals_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deals_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deals_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deals_stage_id_fkey"
+            columns: ["stage_id"]
+            isOneToOne: false
+            referencedRelation: "pipeline_stages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deals_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      leads: {
+        Row: {
+          amount_minor: number | null
+          city: string | null
+          company_name: string | null
+          converted_contact_id: string | null
+          created_at: string
+          created_by: string
+          currency: string
+          email: string | null
+          id: string
+          job_title: string | null
+          lost_reason: string | null
+          name: string
+          next_follow_up_at: string | null
+          notes: string | null
+          owner_id: string | null
+          phone: string | null
+          priority: string
+          source: string | null
+          status: string
+          tenant_id: string
+          updated_at: string
+          whatsapp: string | null
+        }
+        ComputedFields: never
+        Insert: {
           amount_minor?: number | null
+          city?: string | null
+          company_name?: string | null
+          converted_contact_id?: string | null
           created_at?: string
           created_by?: string
           currency?: string
           email?: string | null
           id?: string
-          name?: string
+          job_title?: string | null
+          lost_reason?: string | null
+          name: string
+          next_follow_up_at?: string | null
+          notes?: string | null
           owner_id?: string | null
           phone?: string | null
+          priority?: string
           source?: string | null
           status?: string
           tenant_id?: string
           updated_at?: string
+          whatsapp?: string | null
+        }
+        Update: {
+          amount_minor?: number | null
+          city?: string | null
+          company_name?: string | null
+          converted_contact_id?: string | null
+          created_at?: string
+          created_by?: string
+          currency?: string
+          email?: string | null
+          id?: string
+          job_title?: string | null
+          lost_reason?: string | null
+          name?: string
+          next_follow_up_at?: string | null
+          notes?: string | null
+          owner_id?: string | null
+          phone?: string | null
+          priority?: string
+          source?: string | null
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+          whatsapp?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "leads_converted_contact_id_fkey"
+            columns: ["converted_contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "leads_tenant_id_fkey"
             columns: ["tenant_id"]
@@ -138,30 +508,102 @@ export type Database = {
           },
         ]
       }
-      tenants: {
+      pipeline_stages: {
         Row: {
+          color: string
           created_at: string
+          created_by: string
           id: string
+          is_lost: boolean
+          is_won: boolean
           name: string
-          slug: string
-          status: string
+          position: number
+          probability: number
+          tenant_id: string
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          color?: string
           created_at?: string
+          created_by?: string
           id?: string
+          is_lost?: boolean
+          is_won?: boolean
           name: string
-          slug: string
-          status?: string
+          position?: number
+          probability?: number
+          tenant_id?: string
           updated_at?: string
         }
         Update: {
+          color?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          is_lost?: boolean
+          is_won?: boolean
+          name?: string
+          position?: number
+          probability?: number
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pipeline_stages_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tenants: {
+        Row: {
+          address: string | null
+          city: string | null
+          commercial_register: string | null
+          created_at: string
+          id: string
+          industry: string | null
+          logo_path: string | null
+          name: string
+          phone: string | null
+          slug: string
+          status: string
+          tax_number: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string | null
+          city?: string | null
+          commercial_register?: string | null
           created_at?: string
           id?: string
+          industry?: string | null
+          logo_path?: string | null
+          name: string
+          phone?: string | null
+          slug: string
+          status?: string
+          tax_number?: string | null
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          city?: string | null
+          commercial_register?: string | null
+          created_at?: string
+          id?: string
+          industry?: string | null
+          logo_path?: string | null
           name?: string
+          phone?: string | null
           slug?: string
           status?: string
+          tax_number?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -171,14 +613,58 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      convert_lead_to_contact: {
+        Args: {
+          p_create_company?: boolean
+          p_create_deal?: boolean
+          p_deal_amount_minor?: number
+          p_deal_title?: string
+          p_lead_id: string
+        }
+        Returns: string
+      }
       create_tenant: { Args: { p_name: string }; Returns: string }
       custom_access_token_hook: { Args: { event: Json }; Returns: Json }
+      ensure_default_pipeline_stages: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          color: string
+          created_at: string
+          created_by: string
+          id: string
+          is_lost: boolean
+          is_won: boolean
+          name: string
+          position: number
+          probability: number
+          tenant_id: string
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "pipeline_stages"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       invite_member: {
         Args: {
           p_email: string
           p_role: Database["public"]["Enums"]["member_role"]
         }
         Returns: string
+      }
+      list_team_members: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          email: string
+          id: string
+          role: Database["public"]["Enums"]["member_role"]
+          status: string
+          tenant_id: string
+          user_id: string
+        }[]
       }
     }
     Enums: {
