@@ -175,6 +175,31 @@ body {
   transform: translateY(-2px);
   border-color: #c7d2fe;
   box-shadow:
-    0 4px 12px -2px rgba(79, 70, 229, 0.08),
+    0 4px 12px -2px rgba(21, 93, 252, 0.08),
     0 12px 24px -6px rgba(15, 23, 42, 0.06);
+}
+
+/* Printable invoice: the sheet is the page, the app chrome is not. */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+  }
+
+  .print-hidden {
+    display: none !important;
+  }
+
+  .print-sheet {
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    max-width: none !important;
+    width: 100% !important;
+  }
 }

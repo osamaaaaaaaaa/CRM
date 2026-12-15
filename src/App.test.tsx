@@ -14,6 +14,8 @@ vi.mock('./features/auth/useAuth', () => ({
 }));
 
 vi.mock('./lib/supabase', () => ({
+  supabaseUrl: 'https://project.supabase.co',
+  supabasePublishableKey: 'sb_publishable_test',
   supabase: {
     auth: {
       getSession: vi.fn(),
