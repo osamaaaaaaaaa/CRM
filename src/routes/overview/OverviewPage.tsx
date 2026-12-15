@@ -126,10 +126,7 @@ export function OverviewPage() {
     },
   ];
 
-  const stageSparkPoints =
-    stageRows.length > 1
-      ? stageRows.map((r, idx) => r.totalMinor / 100 + idx * 10)
-      : [12, 24, 19, 36, 42, 58];
+  const stageSparkPoints = stageRows.length > 1 ? stageRows.map((r) => r.totalMinor / 100) : [];
 
   return (
     <section className="space-y-6">
@@ -149,8 +146,8 @@ export function OverviewPage() {
       {/* Staggered Animated KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <div className="crm-card crm-card-hover animate-card-rise stagger-1 overflow-hidden rounded-xl border-t-3 border-t-indigo-600 p-5 flex flex-col justify-between gap-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-slate-500 truncate">
+          <div className="flex items-start justify-between gap-2">
+            <p className="min-w-0 text-xs font-semibold leading-snug text-slate-500">
               {ar.overview.kpiOpenPipeline}
             </p>
             <span className="shrink-0 rounded-full bg-indigo-50 border border-indigo-100 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 tabular-nums">
@@ -160,12 +157,17 @@ export function OverviewPage() {
           <p className="text-xl sm:text-2xl font-bold text-slate-900 truncate">
             <AnimatedCurrency amountMinor={openMinor} />
           </p>
-          <Sparkline points={stageSparkPoints} stroke="#4F46E5" fill="rgba(79, 70, 229, 0.12)" />
+          <Sparkline
+            points={stageSparkPoints}
+            stroke="#4F46E5"
+            fill="rgba(79, 70, 229, 0.12)"
+            emptyLabel={ar.overview.trendNeedsData}
+          />
         </div>
 
         <div className="crm-card crm-card-hover animate-card-rise stagger-2 overflow-hidden rounded-xl border-t-3 border-t-violet-500 p-5 flex flex-col justify-between gap-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-slate-500 truncate">
+          <div className="flex items-start justify-between gap-2">
+            <p className="min-w-0 text-xs font-semibold leading-snug text-slate-500">
               {ar.overview.kpiWeightedForecast}
             </p>
             <span className="shrink-0 rounded-full bg-violet-50 border border-violet-100 px-2 py-0.5 text-[11px] font-semibold text-violet-700 tabular-nums">
@@ -175,16 +177,12 @@ export function OverviewPage() {
           <p className="text-xl sm:text-2xl font-bold text-slate-900 truncate">
             <AnimatedCurrency amountMinor={weightedMinor} />
           </p>
-          <Sparkline
-            points={[15, 22, 28, 25, 39, 48]}
-            stroke="#7C3AED"
-            fill="rgba(124, 58, 237, 0.11)"
-          />
+          <Sparkline points={[]} emptyLabel={ar.overview.trendNeedsData} />
         </div>
 
         <div className="crm-card crm-card-hover animate-card-rise stagger-3 overflow-hidden rounded-xl border-t-3 border-t-emerald-500 p-5 flex flex-col justify-between gap-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-slate-500 truncate">
+          <div className="flex items-start justify-between gap-2">
+            <p className="min-w-0 text-xs font-semibold leading-snug text-slate-500">
               {ar.overview.kpiWonRevenue}
             </p>
             <span className="shrink-0 rounded-full bg-emerald-50 border border-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 tabular-nums">
@@ -194,16 +192,12 @@ export function OverviewPage() {
           <p className="text-xl sm:text-2xl font-bold text-emerald-600 truncate">
             <AnimatedCurrency amountMinor={wonMinor} />
           </p>
-          <Sparkline
-            points={[10, 18, 26, 30, 41, 55]}
-            stroke="#10B981"
-            fill="rgba(16, 185, 129, 0.12)"
-          />
+          <Sparkline points={[]} emptyLabel={ar.overview.trendNeedsData} />
         </div>
 
         <div className="crm-card crm-card-hover animate-card-rise stagger-4 overflow-hidden rounded-xl border-t-3 border-t-amber-500 p-5 flex flex-col justify-between gap-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-slate-500 truncate">
+          <div className="flex items-start justify-between gap-2">
+            <p className="min-w-0 text-xs font-semibold leading-snug text-slate-500">
               {ar.overview.kpiActiveTasks}
             </p>
             <span
@@ -219,11 +213,7 @@ export function OverviewPage() {
           <p className="text-xl sm:text-2xl font-bold text-slate-900">
             <AnimatedNumber value={pendingActivities.length} />
           </p>
-          <Sparkline
-            points={[8, 12, 9, 14, 11, Math.max(pendingActivities.length, 4)]}
-            stroke="#F59E0B"
-            fill="rgba(245, 158, 11, 0.12)"
-          />
+          <Sparkline points={[]} emptyLabel={ar.overview.trendNeedsData} />
         </div>
       </div>
 
