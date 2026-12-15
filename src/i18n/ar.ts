@@ -129,6 +129,7 @@ export const ar = {
     kpiOpenPipeline: 'قيمة الصفقات المفتوحة',
     kpiWeightedForecast: 'التوقع المرجّح للإغلاق',
     kpiWonRevenue: 'إجمالي التعاقدات الناجحة',
+    trendNeedsData: 'محتاج بيانات أكتر',
     kpiActiveTasks: 'مهام ومتابعات قيد التنفيذ',
     kpiLeadsCount: 'إجمالي الليدز المسجلة',
     kpiDealsCount: 'صفقة نشطة',
