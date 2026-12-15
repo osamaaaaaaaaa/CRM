@@ -73,11 +73,23 @@ export function Sparkline({
   points,
   stroke = '#4F46E5',
   fill = 'rgba(79, 70, 229, 0.12)',
+  emptyLabel,
 }: {
   points: readonly number[];
   stroke?: string;
   fill?: string;
+  emptyLabel?: string;
 }) {
+  const meaningful = points.length > 1 && new Set(points).size > 1;
+  if (!meaningful) {
+    return (
+      <div className="flex h-8 w-full items-center">
+        {emptyLabel ? (
+          <span className="text-[11px] font-medium text-slate-400">{emptyLabel}</span>
+        ) : null}
+      </div>
+    );
+  }
   const width = 96;
   const height = 32;
   const max = Math.max(...points, 1);
