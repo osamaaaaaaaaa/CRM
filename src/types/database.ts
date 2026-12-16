@@ -1,0 +1,2747 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "17.1"
+  }
+  graphql_public: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json
+          operationName?: string
+          query?: string
+          variables?: Json
+        }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+  public: {
+    Tables: {
+      activities: {
+        Row: {
+          assigned_to: string | null
+          company_id: string | null
+          completed_at: string | null
+          contact_id: string | null
+          created_at: string
+          created_by: string
+          deal_id: string | null
+          description: string | null
+          due_at: string | null
+          id: string
+          kind: string
+          lead_id: string | null
+          priority: string
+          subject: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_to?: string | null
+          company_id?: string | null
+          completed_at?: string | null
+          contact_id?: string | null
+          created_at?: string
+          created_by?: string
+          deal_id?: string | null
+          description?: string | null
+          due_at?: string | null
+          id?: string
+          kind?: string
+          lead_id?: string | null
+          priority?: string
+          subject: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_to?: string | null
+          company_id?: string | null
+          completed_at?: string | null
+          contact_id?: string | null
+          created_at?: string
+          created_by?: string
+          deal_id?: string | null
+          description?: string | null
+          due_at?: string | null
+          id?: string
+          kind?: string
+          lead_id?: string | null
+          priority?: string
+          subject?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activities_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activities_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activities_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activities_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activities_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      automation_rules: {
+        Row: {
+          actions: Json
+          condition: Json | null
+          created_at: string
+          created_by: string
+          id: string
+          is_active: boolean
+          name: string
+          tenant_id: string
+          trigger_stage_id: string | null
+          trigger_type: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          actions: Json
+          condition?: Json | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          tenant_id?: string
+          trigger_stage_id?: string | null
+          trigger_type: string
+          updated_at?: string
+        }
+        Update: {
+          actions?: Json
+          condition?: Json | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          tenant_id?: string
+          trigger_stage_id?: string | null
+          trigger_type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automation_rules_trigger_stage_id_fkey"
+            columns: ["trigger_stage_id"]
+            isOneToOne: false
+            referencedRelation: "pipeline_stages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_rules_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      automation_runs: {
+        Row: {
+          created_at: string
+          created_by: string
+          dedupe_key: string
+          error: string | null
+          id: string
+          record_id: string
+          record_label: string
+          record_type: string
+          rule_id: string
+          status: string
+          summary: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string
+          dedupe_key: string
+          error?: string | null
+          id?: string
+          record_id: string
+          record_label?: string
+          record_type: string
+          rule_id: string
+          status?: string
+          summary?: string
+          tenant_id?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          dedupe_key?: string
+          error?: string | null
+          id?: string
+          record_id?: string
+          record_label?: string
+          record_type?: string
+          rule_id?: string
+          status?: string
+          summary?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automation_runs_rule_id_fkey"
+            columns: ["rule_id"]
+            isOneToOne: false
+            referencedRelation: "automation_rules"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_runs_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      call_recordings: {
+        Row: {
+          analysis: Json | null
+          analysed_at: string | null
+          created_at: string
+          created_by: string
+          customer_word_count: number | null
+          deal_id: string | null
+          duration_seconds: number | null
+          file_name: string | null
+          file_path: string
+          file_size_bytes: number | null
+          id: string
+          intent_score: number | null
+          lead_id: string | null
+          mime_type: string | null
+          next_step: string | null
+          next_step_due: string | null
+          objections: Json
+          objections_answered: number | null
+          objections_total: number | null
+          owner_id: string | null
+          recorded_at: string
+          rep_questions: number | null
+          rep_word_count: number | null
+          status: string
+          summary: string | null
+          talk_ratio: number | null
+          tenant_id: string
+          title: string | null
+          tone: string | null
+          transcript: string | null
+          transcription_error: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          analysis?: Json | null
+          analysed_at?: string | null
+          created_at?: string
+          created_by?: string
+          customer_word_count?: number | null
+          deal_id?: string | null
+          duration_seconds?: number | null
+          file_name?: string | null
+          file_path: string
+          file_size_bytes?: number | null
+          id?: string
+          intent_score?: number | null
+          lead_id?: string | null
+          mime_type?: string | null
+          next_step?: string | null
+          next_step_due?: string | null
+          objections?: Json
+          objections_answered?: number | null
+          objections_total?: number | null
+          owner_id?: string | null
+          recorded_at?: string
+          rep_questions?: number | null
+          rep_word_count?: number | null
+          status?: string
+          summary?: string | null
+          talk_ratio?: number | null
+          tenant_id: string
+          title?: string | null
+          tone?: string | null
+          transcript?: string | null
+          transcription_error?: string | null
+          updated_at?: string
+        }
+        Update: {
+          analysis?: Json | null
+          analysed_at?: string | null
+          created_at?: string
+          created_by?: string
+          customer_word_count?: number | null
+          deal_id?: string | null
+          duration_seconds?: number | null
+          file_name?: string | null
+          file_path?: string
+          file_size_bytes?: number | null
+          id?: string
+          intent_score?: number | null
+          lead_id?: string | null
+          mime_type?: string | null
+          next_step?: string | null
+          next_step_due?: string | null
+          objections?: Json
+          objections_answered?: number | null
+          objections_total?: number | null
+          owner_id?: string | null
+          recorded_at?: string
+          rep_questions?: number | null
+          rep_word_count?: number | null
+          status?: string
+          summary?: string | null
+          talk_ratio?: number | null
+          tenant_id?: string
+          title?: string | null
+          tone?: string | null
+          transcript?: string | null
+          transcription_error?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "call_recordings_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "call_recordings_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "call_recordings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      companies: {
+        Row: {
+          address: string | null
+          annual_revenue_minor: number | null
+          city: string | null
+          commercial_register: string | null
+          created_at: string
+          created_by: string
+          currency: string
+          employees_count: number | null
+          id: string
+          industry: string | null
+          logo_path: string | null
+          name: string
+          notes: string | null
+          owner_id: string | null
+          phone: string | null
+          tax_number: string | null
+          tenant_id: string
+          updated_at: string
+          website: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string | null
+          annual_revenue_minor?: number | null
+          city?: string | null
+          commercial_register?: string | null
+          created_at?: string
+          created_by?: string
+          currency?: string
+          employees_count?: number | null
+          id?: string
+          industry?: string | null
+          logo_path?: string | null
+          name: string
+          notes?: string | null
+          owner_id?: string | null
+          phone?: string | null
+          tax_number?: string | null
+          tenant_id?: string
+          updated_at?: string
+          website?: string | null
+        }
+        Update: {
+          address?: string | null
+          annual_revenue_minor?: number | null
+          city?: string | null
+          commercial_register?: string | null
+          created_at?: string
+          created_by?: string
+          currency?: string
+          employees_count?: number | null
+          id?: string
+          industry?: string | null
+          logo_path?: string | null
+          name?: string
+          notes?: string | null
+          owner_id?: string | null
+          phone?: string | null
+          tax_number?: string | null
+          tenant_id?: string
+          updated_at?: string
+          website?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "companies_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contacts: {
+        Row: {
+          city: string | null
+          company_id: string | null
+          created_at: string
+          created_by: string
+          email: string | null
+          id: string
+          job_title: string | null
+          name: string
+          notes: string | null
+          owner_id: string | null
+          phone: string | null
+          source: string | null
+          tenant_id: string
+          updated_at: string
+          whatsapp: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          city?: string | null
+          company_id?: string | null
+          created_at?: string
+          created_by?: string
+          email?: string | null
+          id?: string
+          job_title?: string | null
+          name: string
+          notes?: string | null
+          owner_id?: string | null
+          phone?: string | null
+          source?: string | null
+          tenant_id?: string
+          updated_at?: string
+          whatsapp?: string | null
+        }
+        Update: {
+          city?: string | null
+          company_id?: string | null
+          created_at?: string
+          created_by?: string
+          email?: string | null
+          id?: string
+          job_title?: string | null
+          name?: string
+          notes?: string | null
+          owner_id?: string | null
+          phone?: string | null
+          source?: string | null
+          tenant_id?: string
+          updated_at?: string
+          whatsapp?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contacts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contacts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      custom_field_values: {
+        Row: {
+          created_at: string
+          created_by: string
+          entity: string
+          field_id: string
+          id: string
+          record_id: string
+          tenant_id: string
+          updated_at: string
+          value_date: string | null
+          value_number: number | null
+          value_text: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string
+          entity: string
+          field_id: string
+          id?: string
+          record_id: string
+          tenant_id?: string
+          updated_at?: string
+          value_date?: string | null
+          value_number?: number | null
+          value_text?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          entity?: string
+          field_id?: string
+          id?: string
+          record_id?: string
+          tenant_id?: string
+          updated_at?: string
+          value_date?: string | null
+          value_number?: number | null
+          value_text?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "custom_field_values_field_id_fkey"
+            columns: ["field_id"]
+            isOneToOne: false
+            referencedRelation: "custom_fields"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "custom_field_values_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      custom_fields: {
+        Row: {
+          created_at: string
+          created_by: string
+          entity: string
+          field_type: string
+          id: string
+          is_required: boolean
+          label: string
+          options: string[]
+          position: number
+          show_in_list: boolean
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string
+          entity: string
+          field_type: string
+          id?: string
+          is_required?: boolean
+          label: string
+          options?: string[]
+          position?: number
+          show_in_list?: boolean
+          tenant_id?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          entity?: string
+          field_type?: string
+          id?: string
+          is_required?: boolean
+          label?: string
+          options?: string[]
+          position?: number
+          show_in_list?: boolean
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "custom_fields_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      deals: {
+        Row: {
+          broker_commission_minor: number | null
+          broker_commission_paid: boolean
+          broker_commission_paid_at: string | null
+          broker_commission_percent: number | null
+          broker_commission_type: string | null
+          broker_id: string | null
+          amount_minor: number
+          company_id: string | null
+          contact_id: string | null
+          created_at: string
+          created_by: string
+          currency: string
+          expected_close_date: string | null
+          unit_id: string | null
+          id: string
+          lead_id: string | null
+          lost_reason: string | null
+          notes: string | null
+          owner_id: string | null
+          priority: string
+          stage_id: string
+          tenant_id: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          broker_commission_minor?: number | null
+          broker_commission_paid?: boolean
+          broker_commission_paid_at?: string | null
+          broker_commission_percent?: number | null
+          broker_commission_type?: string | null
+          broker_id?: string | null
+          amount_minor?: number
+          company_id?: string | null
+          contact_id?: string | null
+          created_at?: string
+          created_by?: string
+          currency?: string
+          expected_close_date?: string | null
+          unit_id?: string | null
+          id?: string
+          lead_id?: string | null
+          lost_reason?: string | null
+          notes?: string | null
+          owner_id?: string | null
+          priority?: string
+          stage_id: string
+          tenant_id?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          broker_commission_minor?: number | null
+          broker_commission_paid?: boolean
+          broker_commission_paid_at?: string | null
+          broker_commission_percent?: number | null
+          broker_commission_type?: string | null
+          broker_id?: string | null
+          amount_minor?: number
+          company_id?: string | null
+          contact_id?: string | null
+          created_at?: string
+          created_by?: string
+          currency?: string
+          expected_close_date?: string | null
+          unit_id?: string | null
+          id?: string
+          lead_id?: string | null
+          lost_reason?: string | null
+          notes?: string | null
+          owner_id?: string | null
+          priority?: string
+          stage_id?: string
+          tenant_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deals_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deals_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deals_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deals_stage_id_fkey"
+            columns: ["stage_id"]
+            isOneToOne: false
+            referencedRelation: "pipeline_stages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deals_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      email_accounts: {
+        Row: {
+          address: string
+          connected_at: string
+          created_at: string
+          id: string
+          last_used_at: string | null
+          provider: string
+          scopes: string[]
+          status: string
+          tenant_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          address: string
+          connected_at?: string
+          created_at?: string
+          id?: string
+          last_used_at?: string | null
+          provider?: string
+          scopes?: string[]
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          address?: string
+          connected_at?: string
+          created_at?: string
+          id?: string
+          last_used_at?: string | null
+          provider?: string
+          scopes?: string[]
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_accounts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "email_accounts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      email_credentials: {
+        Row: {
+          access_expires_at: string | null
+          access_token: string | null
+          account_id: string
+          created_at: string
+          refresh_token: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_expires_at?: string | null
+          access_token?: string | null
+          account_id: string
+          created_at?: string
+          refresh_token: string
+          updated_at?: string
+        }
+        Update: {
+          access_expires_at?: string | null
+          access_token?: string | null
+          account_id?: string
+          created_at?: string
+          refresh_token?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_credentials_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: true
+            referencedRelation: "email_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      installments: {
+        Row: {
+          amount_minor: number
+          created_at: string
+          due_date: string
+          id: string
+          invoice_id: string | null
+          kind: string
+          plan_id: string
+          seq: number
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_minor: number
+          created_at?: string
+          due_date: string
+          id?: string
+          invoice_id?: string | null
+          kind: string
+          plan_id: string
+          seq: number
+          tenant_id?: string
+          updated_at?: string
+        }
+        Update: {
+          amount_minor?: number
+          created_at?: string
+          due_date?: string
+          id?: string
+          invoice_id?: string | null
+          kind?: string
+          plan_id?: string
+          seq?: number
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "installments_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "installments_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "payment_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "installments_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invoice_lines: {
+        Row: {
+          created_at: string
+          created_by: string
+          description: string
+          id: string
+          invoice_id: string
+          item_code: string | null
+          line_total_minor: number
+          position: number
+          quantity_milli: number
+          stock_item_id: string | null
+          tenant_id: string
+          unit_price_minor: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string
+          description: string
+          id?: string
+          invoice_id: string
+          item_code?: string | null
+          line_total_minor?: number
+          position?: number
+          quantity_milli?: number
+          stock_item_id?: string | null
+          tenant_id?: string
+          unit_price_minor?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          description?: string
+          id?: string
+          invoice_id?: string
+          item_code?: string | null
+          line_total_minor?: number
+          position?: number
+          quantity_milli?: number
+          stock_item_id?: string | null
+          tenant_id?: string
+          unit_price_minor?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_lines_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoice_lines_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoice_lines_stock_item_same_tenant"
+            columns: ["stock_item_id", "tenant_id"]
+            isOneToOne: false
+            referencedRelation: "stock_items"
+            referencedColumns: ["id", "tenant_id"]
+          },
+        ]
+      }
+      invoices: {
+        Row: {
+          buyer_address: string | null
+          buyer_name: string
+          buyer_tax_number: string | null
+          company_id: string | null
+          contact_id: string | null
+          created_at: string
+          created_by: string
+          currency: string
+          deal_id: string | null
+          discount_minor: number
+          due_date: string | null
+          eta_status: string
+          eta_submitted_at: string | null
+          eta_uuid: string | null
+          id: string
+          issue_date: string
+          notes: string | null
+          number: string
+          owner_id: string | null
+          paid_at: string | null
+          seller_address: string | null
+          seller_name: string
+          seller_tax_number: string | null
+          serial_no: number
+          serial_year: number
+          status: string
+          subtotal_minor: number
+          tenant_id: string
+          total_minor: number
+          updated_at: string
+          vat_minor: number
+          vat_rate_bp: number
+        }
+        ComputedFields: never
+        Insert: {
+          buyer_address?: string | null
+          buyer_name?: string
+          buyer_tax_number?: string | null
+          company_id?: string | null
+          contact_id?: string | null
+          created_at?: string
+          created_by?: string
+          currency?: string
+          deal_id?: string | null
+          discount_minor?: number
+          due_date?: string | null
+          eta_status?: string
+          eta_submitted_at?: string | null
+          eta_uuid?: string | null
+          id?: string
+          issue_date?: string
+          notes?: string | null
+          number?: string
+          owner_id?: string | null
+          paid_at?: string | null
+          seller_address?: string | null
+          seller_name?: string
+          seller_tax_number?: string | null
+          serial_no?: number
+          serial_year?: number
+          status?: string
+          subtotal_minor?: number
+          tenant_id?: string
+          total_minor?: number
+          updated_at?: string
+          vat_minor?: number
+          vat_rate_bp?: number
+        }
+        Update: {
+          buyer_address?: string | null
+          buyer_name?: string
+          buyer_tax_number?: string | null
+          company_id?: string | null
+          contact_id?: string | null
+          created_at?: string
+          created_by?: string
+          currency?: string
+          deal_id?: string | null
+          discount_minor?: number
+          due_date?: string | null
+          eta_status?: string
+          eta_submitted_at?: string | null
+          eta_uuid?: string | null
+          id?: string
+          issue_date?: string
+          notes?: string | null
+          number?: string
+          owner_id?: string | null
+          paid_at?: string | null
+          seller_address?: string | null
+          seller_name?: string
+          seller_tax_number?: string | null
+          serial_no?: number
+          serial_year?: number
+          status?: string
+          subtotal_minor?: number
+          tenant_id?: string
+          total_minor?: number
+          updated_at?: string
+          vat_minor?: number
+          vat_rate_bp?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoices_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      leads: {
+        Row: {
+          amount_minor: number | null
+          city: string | null
+          company_name: string | null
+          converted_contact_id: string | null
+          created_at: string
+          created_by: string
+          currency: string
+          email: string | null
+          id: string
+          job_title: string | null
+          lost_reason: string | null
+          name: string
+          next_follow_up_at: string | null
+          notes: string | null
+          owner_id: string | null
+          phone: string | null
+          priority: string
+          source: string | null
+          status: string
+          tenant_id: string
+          updated_at: string
+          whatsapp: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount_minor?: number | null
+          city?: string | null
+          company_name?: string | null
+          converted_contact_id?: string | null
+          created_at?: string
+          created_by?: string
+          currency?: string
+          email?: string | null
+          id?: string
+          job_title?: string | null
+          lost_reason?: string | null
+          name: string
+          next_follow_up_at?: string | null
+          notes?: string | null
+          owner_id?: string | null
+          phone?: string | null
+          priority?: string
+          source?: string | null
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+          whatsapp?: string | null
+        }
+        Update: {
+          amount_minor?: number | null
+          city?: string | null
+          company_name?: string | null
+          converted_contact_id?: string | null
+          created_at?: string
+          created_by?: string
+          currency?: string
+          email?: string | null
+          id?: string
+          job_title?: string | null
+          lost_reason?: string | null
+          name?: string
+          next_follow_up_at?: string | null
+          notes?: string | null
+          owner_id?: string | null
+          phone?: string | null
+          priority?: string
+          source?: string | null
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+          whatsapp?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leads_converted_contact_id_fkey"
+            columns: ["converted_contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lead_distribution: {
+        Row: {
+          assigned_count: number
+          created_at: string
+          enabled: boolean
+          last_assigned_user_id: string | null
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_count?: number
+          created_at?: string
+          enabled?: boolean
+          last_assigned_user_id?: string | null
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          assigned_count?: number
+          created_at?: string
+          enabled?: boolean
+          last_assigned_user_id?: string | null
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lead_distribution_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      memberships: {
+        Row: {
+          created_at: string
+          id: string
+          invited_by: string | null
+          role: Database["public"]["Enums"]["member_role"]
+          status: string
+          tenant_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          invited_by?: string | null
+          role?: Database["public"]["Enums"]["member_role"]
+          status?: string
+          tenant_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          invited_by?: string | null
+          role?: Database["public"]["Enums"]["member_role"]
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "memberships_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_plans: {
+        Row: {
+          created_at: string
+          created_by: string
+          deal_id: string
+          down_payment_minor: number
+          frequency: string
+          id: string
+          installments_count: number
+          notes: string | null
+          start_date: string
+          tenant_id: string
+          total_minor: number
+          updated_at: string
+          vat_rate_bp: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string
+          deal_id: string
+          down_payment_minor?: number
+          frequency?: string
+          id?: string
+          installments_count: number
+          notes?: string | null
+          start_date: string
+          tenant_id?: string
+          total_minor: number
+          updated_at?: string
+          vat_rate_bp?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          deal_id?: string
+          down_payment_minor?: number
+          frequency?: string
+          id?: string
+          installments_count?: number
+          notes?: string | null
+          start_date?: string
+          tenant_id?: string
+          total_minor?: number
+          updated_at?: string
+          vat_rate_bp?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_plans_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: true
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_plans_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pipeline_stages: {
+        Row: {
+          color: string
+          created_at: string
+          created_by: string
+          id: string
+          is_lost: boolean
+          is_won: boolean
+          name: string
+          position: number
+          probability: number
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          color?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          is_lost?: boolean
+          is_won?: boolean
+          name: string
+          position?: number
+          probability?: number
+          tenant_id?: string
+          updated_at?: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          is_lost?: boolean
+          is_won?: boolean
+          name?: string
+          position?: number
+          probability?: number
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pipeline_stages_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      projects: {
+        Row: {
+          cover_path: string | null
+          created_at: string
+          created_by: string
+          description: string | null
+          developer: string | null
+          id: string
+          location: string | null
+          name: string
+          start_date: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cover_path?: string | null
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          developer?: string | null
+          id?: string
+          location?: string | null
+          name: string
+          start_date?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Update: {
+          cover_path?: string | null
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          developer?: string | null
+          id?: string
+          location?: string | null
+          name?: string
+          start_date?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "projects_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quotation_lines: {
+        Row: {
+          created_at: string
+          created_by: string
+          description: string
+          id: string
+          item_code: string | null
+          line_total_minor: number
+          position: number
+          quantity_milli: number
+          quotation_id: string
+          tenant_id: string
+          unit_price_minor: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string
+          description: string
+          id?: string
+          item_code?: string | null
+          line_total_minor?: number
+          position?: number
+          quantity_milli?: number
+          quotation_id: string
+          tenant_id?: string
+          unit_price_minor?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          description?: string
+          id?: string
+          item_code?: string | null
+          line_total_minor?: number
+          position?: number
+          quantity_milli?: number
+          quotation_id?: string
+          tenant_id?: string
+          unit_price_minor?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quotation_lines_quotation_id_fkey"
+            columns: ["quotation_id"]
+            isOneToOne: false
+            referencedRelation: "quotations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotation_lines_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quotations: {
+        Row: {
+          accepted_at: string | null
+          buyer_address: string | null
+          buyer_name: string
+          buyer_tax_number: string | null
+          company_id: string | null
+          contact_id: string | null
+          created_at: string
+          created_by: string
+          currency: string
+          deal_id: string | null
+          discount_minor: number
+          id: string
+          invoice_id: string | null
+          issue_date: string
+          notes: string | null
+          number: string
+          owner_id: string | null
+          rejected_at: string | null
+          seller_address: string | null
+          seller_name: string
+          seller_tax_number: string | null
+          serial_no: number
+          serial_year: number
+          status: string
+          subtotal_minor: number
+          tenant_id: string
+          total_minor: number
+          updated_at: string
+          valid_until: string | null
+          vat_minor: number
+          vat_rate_bp: number
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          buyer_address?: string | null
+          buyer_name?: string
+          buyer_tax_number?: string | null
+          company_id?: string | null
+          contact_id?: string | null
+          created_at?: string
+          created_by?: string
+          currency?: string
+          deal_id?: string | null
+          discount_minor?: number
+          id?: string
+          invoice_id?: string | null
+          issue_date?: string
+          notes?: string | null
+          number?: string
+          owner_id?: string | null
+          rejected_at?: string | null
+          seller_address?: string | null
+          seller_name?: string
+          seller_tax_number?: string | null
+          serial_no?: number
+          serial_year?: number
+          status?: string
+          subtotal_minor?: number
+          tenant_id?: string
+          total_minor?: number
+          updated_at?: string
+          valid_until?: string | null
+          vat_minor?: number
+          vat_rate_bp?: number
+        }
+        Update: {
+          accepted_at?: string | null
+          buyer_address?: string | null
+          buyer_name?: string
+          buyer_tax_number?: string | null
+          company_id?: string | null
+          contact_id?: string | null
+          created_at?: string
+          created_by?: string
+          currency?: string
+          deal_id?: string | null
+          discount_minor?: number
+          id?: string
+          invoice_id?: string | null
+          issue_date?: string
+          notes?: string | null
+          number?: string
+          owner_id?: string | null
+          rejected_at?: string | null
+          seller_address?: string | null
+          seller_name?: string
+          seller_tax_number?: string | null
+          serial_no?: number
+          serial_year?: number
+          status?: string
+          subtotal_minor?: number
+          tenant_id?: string
+          total_minor?: number
+          updated_at?: string
+          valid_until?: string | null
+          vat_minor?: number
+          vat_rate_bp?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quotations_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotations_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotations_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotations_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotations_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sales_targets: {
+        Row: {
+          created_at: string
+          created_by: string
+          currency: string
+          id: string
+          note: string | null
+          period_start: string
+          target_minor: number
+          tenant_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string
+          currency?: string
+          id?: string
+          note?: string | null
+          period_start: string
+          target_minor: number
+          tenant_id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          currency?: string
+          id?: string
+          note?: string | null
+          period_start?: string
+          target_minor?: number
+          tenant_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sales_targets_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tenants: {
+        Row: {
+          address: string | null
+          business_type: string
+          city: string | null
+          commercial_register: string | null
+          created_at: string
+          enabled_modules: string[]
+          id: string
+          industry: string | null
+          logo_path: string | null
+          name: string
+          phone: string | null
+          slug: string
+          status: string
+          tax_number: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string | null
+          business_type?: string
+          city?: string | null
+          commercial_register?: string | null
+          created_at?: string
+          enabled_modules?: string[]
+          id?: string
+          industry?: string | null
+          logo_path?: string | null
+          name: string
+          phone?: string | null
+          slug: string
+          status?: string
+          tax_number?: string | null
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          business_type?: string
+          city?: string | null
+          commercial_register?: string | null
+          created_at?: string
+          enabled_modules?: string[]
+          id?: string
+          industry?: string | null
+          logo_path?: string | null
+          name?: string
+          phone?: string | null
+          slug?: string
+          status?: string
+          tax_number?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      unit_photos: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          path: string
+          position: number
+          tenant_id: string
+          unit_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          path: string
+          position?: number
+          tenant_id?: string
+          unit_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          path?: string
+          position?: number
+          tenant_id?: string
+          unit_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unit_photos_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unit_photos_unit_same_tenant"
+            columns: ["unit_id", "tenant_id"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["id", "tenant_id"]
+          },
+        ]
+      }
+      units: {
+        Row: {
+          area_sqm: number | null
+          bathrooms: number | null
+          bedrooms: number | null
+          building: string | null
+          code: string
+          created_at: string
+          created_by: string
+          currency: string
+          deal_id: string | null
+          floor: string | null
+          id: string
+          notes: string | null
+          price_minor: number
+          project_id: string
+          status: string
+          status_changed_at: string
+          tenant_id: string
+          unit_type: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          area_sqm?: number | null
+          bathrooms?: number | null
+          bedrooms?: number | null
+          building?: string | null
+          code: string
+          created_at?: string
+          created_by?: string
+          currency?: string
+          deal_id?: string | null
+          floor?: string | null
+          id?: string
+          notes?: string | null
+          price_minor?: number
+          project_id: string
+          status?: string
+          status_changed_at?: string
+          tenant_id?: string
+          unit_type?: string
+          updated_at?: string
+        }
+        Update: {
+          area_sqm?: number | null
+          bathrooms?: number | null
+          bedrooms?: number | null
+          building?: string | null
+          code?: string
+          created_at?: string
+          created_by?: string
+          currency?: string
+          deal_id?: string | null
+          floor?: string | null
+          id?: string
+          notes?: string | null
+          price_minor?: number
+          project_id?: string
+          status?: string
+          status_changed_at?: string
+          tenant_id?: string
+          unit_type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "units_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "units_project_same_tenant"
+            columns: ["project_id", "tenant_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id", "tenant_id"]
+          },
+          {
+            foreignKeyName: "units_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      brokers: {
+        Row: {
+          commission_amount_minor: number | null
+          commission_percent: number | null
+          commission_type: string
+          company_name: string | null
+          created_at: string
+          created_by: string
+          email: string | null
+          id: string
+          is_active: boolean
+          name: string
+          notes: string | null
+          phone: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          commission_amount_minor?: number | null
+          commission_percent?: number | null
+          commission_type?: string
+          company_name?: string | null
+          created_at?: string
+          created_by?: string
+          email?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          notes?: string | null
+          phone?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Update: {
+          commission_amount_minor?: number | null
+          commission_percent?: number | null
+          commission_type?: string
+          company_name?: string | null
+          created_at?: string
+          created_by?: string
+          email?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          notes?: string | null
+          phone?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      unit_holds: {
+        Row: {
+          contact_id: string | null
+          created_at: string
+          created_by: string
+          customer_name: string | null
+          customer_phone: string | null
+          deal_id: string | null
+          expires_at: string
+          id: string
+          lead_id: string | null
+          note: string | null
+          release_reason: string | null
+          released_at: string | null
+          status: string
+          tenant_id: string
+          unit_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          contact_id?: string | null
+          created_at?: string
+          created_by?: string
+          customer_name?: string | null
+          customer_phone?: string | null
+          deal_id?: string | null
+          expires_at?: string
+          id?: string
+          lead_id?: string | null
+          note?: string | null
+          release_reason?: string | null
+          released_at?: string | null
+          status?: string
+          tenant_id?: string
+          unit_id?: string
+          updated_at?: string
+        }
+        Update: {
+          contact_id?: string | null
+          created_at?: string
+          created_by?: string
+          customer_name?: string | null
+          customer_phone?: string | null
+          deal_id?: string | null
+          expires_at?: string
+          id?: string
+          lead_id?: string | null
+          note?: string | null
+          release_reason?: string | null
+          released_at?: string | null
+          status?: string
+          tenant_id?: string
+          unit_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      unit_visits: {
+        Row: {
+          activity_id: string | null
+          assigned_to: string | null
+          completed_at: string | null
+          contact_id: string | null
+          created_at: string
+          created_by: string
+          duration_minutes: number
+          id: string
+          lead_id: string
+          notes: string | null
+          outcome: string | null
+          scheduled_at: string
+          status: string
+          tenant_id: string
+          title: string | null
+          unit_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          activity_id?: string | null
+          assigned_to?: string | null
+          completed_at?: string | null
+          contact_id?: string | null
+          created_at?: string
+          created_by?: string
+          duration_minutes?: number
+          id?: string
+          lead_id?: string
+          notes?: string | null
+          outcome?: string | null
+          scheduled_at?: string
+          status?: string
+          tenant_id?: string
+          title?: string | null
+          unit_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          activity_id?: string | null
+          assigned_to?: string | null
+          completed_at?: string | null
+          contact_id?: string | null
+          created_at?: string
+          created_by?: string
+          duration_minutes?: number
+          id?: string
+          lead_id?: string
+          notes?: string | null
+          outcome?: string | null
+          scheduled_at?: string
+          status?: string
+          tenant_id?: string
+          title?: string | null
+          unit_id?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      purchase_order_lines: {
+        Row: {
+          created_at: string
+          created_by: string
+          description: string
+          id: string
+          line_total_minor: number
+          position: number
+          purchase_order_id: string
+          quantity_milli: number
+          stock_item_id: string
+          tenant_id: string
+          unit_cost_minor: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string
+          description?: string
+          id?: string
+          line_total_minor?: number
+          position?: number
+          purchase_order_id: string
+          quantity_milli: number
+          stock_item_id: string
+          tenant_id?: string
+          unit_cost_minor: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          description?: string
+          id?: string
+          line_total_minor?: number
+          position?: number
+          purchase_order_id?: string
+          quantity_milli?: number
+          stock_item_id?: string
+          tenant_id?: string
+          unit_cost_minor?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "purchase_order_lines_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "purchase_order_lines_purchase_order_id_tenant_id_fkey"
+            columns: ["purchase_order_id", "tenant_id"]
+            isOneToOne: false
+            referencedRelation: "purchase_orders"
+            referencedColumns: ["id", "tenant_id"]
+          },
+          {
+            foreignKeyName: "purchase_order_lines_stock_item_id_tenant_id_fkey"
+            columns: ["stock_item_id", "tenant_id"]
+            isOneToOne: false
+            referencedRelation: "stock_items"
+            referencedColumns: ["id", "tenant_id"]
+          },
+        ]
+      }
+      purchase_orders: {
+        Row: {
+          created_at: string
+          created_by: string
+          expected_date: string | null
+          id: string
+          notes: string | null
+          number: string
+          order_date: string
+          received_at: string | null
+          received_by: string | null
+          serial_no: number
+          serial_year: number
+          status: string
+          status_changed_at: string
+          subtotal_minor: number
+          supplier_company_id: string | null
+          supplier_name: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string
+          expected_date?: string | null
+          id?: string
+          notes?: string | null
+          number?: string
+          order_date?: string
+          received_at?: string | null
+          received_by?: string | null
+          serial_no?: number
+          serial_year?: number
+          status?: string
+          status_changed_at?: string
+          subtotal_minor?: number
+          supplier_company_id?: string | null
+          supplier_name?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          expected_date?: string | null
+          id?: string
+          notes?: string | null
+          number?: string
+          order_date?: string
+          received_at?: string | null
+          received_by?: string | null
+          serial_no?: number
+          serial_year?: number
+          status?: string
+          status_changed_at?: string
+          subtotal_minor?: number
+          supplier_company_id?: string | null
+          supplier_name?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "purchase_orders_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "purchase_orders_supplier_company_id_fkey"
+            columns: ["supplier_company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stock_items: {
+        Row: {
+          category: string | null
+          code: string
+          cost_price_minor: number
+          created_at: string
+          created_by: string
+          id: string
+          is_active: boolean
+          name: string
+          notes: string | null
+          reorder_level_milli: number
+          sale_price_minor: number
+          tenant_id: string
+          unit: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string | null
+          code: string
+          cost_price_minor?: number
+          created_at?: string
+          created_by?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          notes?: string | null
+          reorder_level_milli?: number
+          sale_price_minor?: number
+          tenant_id?: string
+          unit: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string | null
+          code?: string
+          cost_price_minor?: number
+          created_at?: string
+          created_by?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          notes?: string | null
+          reorder_level_milli?: number
+          sale_price_minor?: number
+          tenant_id?: string
+          unit?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_items_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stock_movements: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          invoice_id: string | null
+          invoice_line_id: string | null
+          kind: string
+          movement_key: string | null
+          occurred_at: string
+          purchase_order_id: string | null
+          purchase_order_line_id: string | null
+          quantity_milli: number
+          reason: string | null
+          stock_item_id: string
+          tenant_id: string
+          unit_cost_minor: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          invoice_id?: string | null
+          invoice_line_id?: string | null
+          kind: string
+          movement_key?: string | null
+          occurred_at?: string
+          purchase_order_id?: string | null
+          purchase_order_line_id?: string | null
+          quantity_milli: number
+          reason?: string | null
+          stock_item_id: string
+          tenant_id?: string
+          unit_cost_minor?: number | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          invoice_id?: string | null
+          invoice_line_id?: string | null
+          kind?: string
+          movement_key?: string | null
+          occurred_at?: string
+          purchase_order_id?: string | null
+          purchase_order_line_id?: string | null
+          quantity_milli?: number
+          reason?: string | null
+          stock_item_id?: string
+          tenant_id?: string
+          unit_cost_minor?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_movements_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_movements_stock_item_id_tenant_id_fkey"
+            columns: ["stock_item_id", "tenant_id"]
+            isOneToOne: false
+            referencedRelation: "stock_items"
+            referencedColumns: ["id", "tenant_id"]
+          },
+          {
+            foreignKeyName: "stock_movements_purchase_order_id_fkey"
+            columns: ["purchase_order_id"]
+            isOneToOne: false
+            referencedRelation: "purchase_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_movements_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      activity_log: {
+        Row: {
+          action: string
+          actor_email: string | null
+          actor_id: string | null
+          actor_role: string | null
+          after_values: Json | null
+          before_values: Json | null
+          changed_fields: string[]
+          id: number
+          occurred_at: string
+          record_id: string
+          table_name: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_email?: string | null
+          actor_id?: string | null
+          actor_role?: string | null
+          after_values?: Json | null
+          before_values?: Json | null
+          changed_fields?: string[]
+          id?: never
+          occurred_at?: string
+          record_id: string
+          table_name: string
+          tenant_id: string
+        }
+        Update: {
+          action?: string
+          actor_email?: string | null
+          actor_id?: string | null
+          actor_role?: string | null
+          after_values?: Json | null
+          before_values?: Json | null
+          changed_fields?: string[]
+          id?: never
+          occurred_at?: string
+          record_id?: string
+          table_name?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activity_log_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
+    Views: {
+      stock_items_with_stock: {
+        Row: {
+          category: string | null
+          code: string
+          cost_price_minor: number
+          created_at: string
+          id: string
+          is_active: boolean
+          is_low_stock: boolean
+          name: string
+          notes: string | null
+          on_hand_milli: number
+          reorder_level_milli: number
+          sale_price_minor: number
+          tenant_id: string
+          unit: string
+          updated_at: string
+        }
+        Relationships: []
+      }
+    }
+    Functions: {
+      rep_call_performance: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          rep_id: string
+          rep_name: string
+          calls_total: number
+          calls_analysed: number
+          avg_duration_seconds: number | null
+          avg_talk_ratio: number | null
+          avg_questions: number | null
+          objections_total: number
+          objections_answered: number
+          avg_intent_score: number | null
+          leads_called: number
+          leads_won: number
+        }[]
+      }
+      receive_purchase_order: {
+        Args: { p_purchase_order_id: string }
+        Returns: Database["public"]["Tables"]["purchase_orders"]["Row"]
+      }
+      assign_lead_owner: { Args: { p_lead_id: string }; Returns: string }
+      issue_installment_invoices: {
+        Args: {
+          p_down_line_template: string
+          p_horizon_days: number
+          p_line_template: string
+          p_plan_id: string
+        }
+        Returns: number
+      }
+      list_distribution_members: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          email: string
+          role: Database["public"]["Enums"]["member_role"]
+          rotation_position: number
+          user_id: string
+        }[]
+      }
+      replace_payment_plan: {
+        Args: {
+          p_down_line_template: string
+          p_down_payment_minor: number
+          p_frequency: string
+          p_installments: number
+          p_line_template: string
+          p_notes: string
+          p_plan_id: string
+          p_start_date: string
+          p_total_minor: number
+          p_vat_rate_bp: number
+        }
+        Returns: string
+      }
+      set_custom_field_values: {
+        Args: { p_entity: string; p_record_id: string; p_values: Json }
+        Returns: number
+      }
+      set_custom_field_values_bulk: {
+        Args: { p_entity: string; p_items: Json }
+        Returns: number
+      }
+      convert_lead_to_contact: {
+        Args: {
+          p_create_company?: boolean
+          p_create_deal?: boolean
+          p_deal_amount_minor?: number
+          p_deal_title?: string
+          p_lead_id: string
+        }
+        Returns: string
+      }
+      convert_quotation_to_invoice: {
+        Args: { p_quotation_id: string }
+        Returns: string
+      }
+      create_payment_plan: {
+        Args: {
+          p_deal_id: string
+          p_down_line_template: string
+          p_down_payment_minor: number
+          p_frequency: string
+          p_installments: number
+          p_line_template: string
+          p_notes: string
+          p_start_date: string
+          p_total_minor: number
+          p_vat_rate_bp: number
+        }
+        Returns: string
+      }
+      create_tenant: {
+        Args: { p_name: string; p_business_type?: string }
+        Returns: string
+      }
+      module_catalog: { Args: Record<PropertyKey, never>; Returns: string[] }
+      modules_for_business_type: {
+        Args: { p_business_type: string }
+        Returns: string[]
+      }
+      custom_access_token_hook: { Args: { event: Json }; Returns: Json }
+      delete_payment_plan: {
+        Args: { p_plan_id: string }
+        Returns: undefined
+      }
+      ensure_default_pipeline_stages: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          color: string
+          created_at: string
+          created_by: string
+          id: string
+          is_lost: boolean
+          is_won: boolean
+          name: string
+          position: number
+          probability: number
+          tenant_id: string
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "pipeline_stages"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      invite_member: {
+        Args: {
+          p_email: string
+          p_role: Database["public"]["Enums"]["member_role"]
+        }
+        Returns: string
+      }
+      list_team_members: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          email: string
+          id: string
+          role: Database["public"]["Enums"]["member_role"]
+          status: string
+          tenant_id: string
+          user_id: string
+        }[]
+      }
+      create_unit_hold: {
+        Args: {
+          p_unit_id: string
+          p_hours: number
+          p_lead_id?: string | null
+          p_contact_id?: string | null
+          p_customer_name?: string | null
+          p_customer_phone?: string | null
+          p_note?: string | null
+        }
+        Returns: Database["public"]["Tables"]["unit_holds"]["Row"]
+      }
+      release_unit_hold: {
+        Args: { p_hold_id: string; p_reason?: string | null }
+        Returns: Database["public"]["Tables"]["unit_holds"]["Row"]
+      }
+      expire_unit_holds: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      activity_log_actors: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          actor_id: string
+          actor_email: string
+          events: number
+        }[]
+      }
+    }
+    Enums: {
+      member_role: "owner" | "admin" | "sales" | "support" | "viewer"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
+  public: {
+    Enums: {
+      member_role: ["owner", "admin", "sales", "support", "viewer"],
+    },
+  },
+} as const
