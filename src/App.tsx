@@ -1,0 +1,511 @@
+import type { ReactNode } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { useAuth } from './features/auth/useAuth';
+import { LoginPage } from './routes/login/LoginPage';
+import { OnboardingPage } from './routes/onboarding/OnboardingPage';
+import { OverviewPage } from './routes/overview/OverviewPage';
+import { ReportsPage } from './routes/reports/ReportsPage';
+import { CallsPage } from './routes/calls/CallsPage';
+import { CallDetailPage } from './routes/calls/CallDetailPage';
+import { RepPerformancePage } from './routes/calls/RepPerformancePage';
+import { ForecastPage } from './routes/forecast/ForecastPage';
+import { LeadsPage } from './routes/leads/LeadsPage';
+import { LeadFormPage } from './routes/leads/LeadFormPage';
+import { LeadDetailPage } from './routes/leads/LeadDetailPage';
+import { LeadsImportPage } from './routes/leads/LeadsImportPage';
+import { DealsPage } from './routes/deals/DealsPage';
+import { DealFormPage } from './routes/deals/DealFormPage';
+import { DealDetailPage } from './routes/deals/DealDetailPage';
+import { StagesPage } from './routes/deals/StagesPage';
+import { PaymentPlanPage } from './routes/deals/PaymentPlanPage';
+import { QuotationsPage } from './routes/quotations/QuotationsPage';
+import { QuotationFormPage } from './routes/quotations/QuotationFormPage';
+import { QuotationDetailPage } from './routes/quotations/QuotationDetailPage';
+import { QuotationPrintPage } from './routes/quotations/QuotationPrintPage';
+import { InvoicesPage } from './routes/invoices/InvoicesPage';
+import { InvoiceFormPage } from './routes/invoices/InvoiceFormPage';
+import { InvoiceDetailPage } from './routes/invoices/InvoiceDetailPage';
+import { InvoicePrintPage } from './routes/invoices/InvoicePrintPage';
+import { CollectionsPage } from './routes/collections/CollectionsPage';
+import { ActivityLogPage } from './routes/activity-log/ActivityLogPage';
+import { InventoryPage } from './routes/inventory/InventoryPage';
+import { ItemFormPage } from './routes/inventory/ItemFormPage';
+import { ItemDetailPage } from './routes/inventory/ItemDetailPage';
+import { PurchaseOrdersPage } from './routes/purchaseOrders/PurchaseOrdersPage';
+import { PurchaseOrderFormPage } from './routes/purchaseOrders/PurchaseOrderFormPage';
+import { PurchaseOrderDetailPage } from './routes/purchaseOrders/PurchaseOrderDetailPage';
+import { AccountingExportPage } from './routes/accounting/AccountingExportPage';
+import { AutomationPage } from './routes/automation/AutomationPage';
+import { RuleFormPage } from './routes/automation/RuleFormPage';
+import { ContactsPage } from './routes/contacts/ContactsPage';
+import { ContactFormPage } from './routes/contacts/ContactFormPage';
+import { ContactDetailPage } from './routes/contacts/ContactDetailPage';
+import { CompaniesPage } from './routes/companies/CompaniesPage';
+import { ProjectsPage } from './routes/projects/ProjectsPage';
+import { ProjectFormPage } from './routes/projects/ProjectFormPage';
+import { ProjectDetailPage } from './routes/projects/ProjectDetailPage';
+import { UnitsPage } from './routes/units/UnitsPage';
+import { UnitFormPage } from './routes/units/UnitFormPage';
+import { UnitDetailPage } from './routes/units/UnitDetailPage';
+import { CompanyFormPage } from './routes/companies/CompanyFormPage';
+import { CompanyDetailPage } from './routes/companies/CompanyDetailPage';
+import { ActivitiesPage } from './routes/activities/ActivitiesPage';
+import { ReservationsPage } from './routes/reservations/ReservationsPage';
+import { BrokersPage } from './routes/brokers/BrokersPage';
+import { VisitsPage } from './routes/visits/VisitsPage';
+import { RemindersPage } from './routes/reminders/RemindersPage';
+import { ActivityFormPage } from './routes/activities/ActivityFormPage';
+import { TeamPage } from './routes/team/TeamPage';
+import { TeamInvitePage } from './routes/team/TeamInvitePage';
+import { SettingsPage } from './routes/settings/SettingsPage';
+import { SubscriptionPage } from './routes/settings/SubscriptionPage';
+import { PlatformSubscriptionsPage } from './routes/platform/PlatformSubscriptionsPage';
+import { CustomFieldsPage } from './routes/settings/CustomFieldsPage';
+import { DistributionPage } from './routes/settings/DistributionPage';
+import { LoadingState } from './components/ui/StateView';
+import { AppShell } from './components/layout/AppShell';
+import { ModuleGate } from './components/layout/ModuleGate';
+
+export function App() {
+  const { session, tenantId, tenantRole, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <main className="mx-auto max-w-5xl p-6">
+        <LoadingState />
+      </main>
+    );
+  }
+
+  function bareGuard(page: ReactNode) {
+    if (!session) return <Navigate to="/login" replace />;
+    if (!tenantId) return <Navigate to="/onboarding" replace />;
+    return page;
+  }
+
+  function guard(page: ReactNode) {
+    if (!session) return <Navigate to="/login" replace />;
+    if (!tenantId) return <Navigate to="/onboarding" replace />;
+    return (
+      <AppShell
+        userEmail={session.user.email ?? null}
+        userId={session.user.id}
+        tenantRole={tenantRole}
+      >
+        {page}
+      </AppShell>
+    );
+  }
+
+  return (
+    <Routes>
+      <Route
+        path="/login"
+        element={
+          session ? <Navigate to={tenantId ? '/overview' : '/onboarding'} replace /> : <LoginPage />
+        }
+      />
+      <Route
+        path="/onboarding"
+        element={
+          !session ? (
+            <Navigate to="/login" replace />
+          ) : tenantId ? (
+            <Navigate to="/overview" replace />
+          ) : (
+            <OnboardingPage />
+          )
+        }
+      />
+
+      <Route path="/overview" element={guard(<OverviewPage />)} />
+
+      <Route
+        path="/reports"
+        element={guard(
+          <ModuleGate module="reports">
+            <ReportsPage />
+          </ModuleGate>
+        )}
+      />
+      <Route
+        path="/forecast"
+        element={guard(
+          <ModuleGate module="forecast">
+            <ForecastPage tenantRole={tenantRole} />
+          </ModuleGate>
+        )}
+      />
+
+      <Route
+        path="/leads"
+        element={guard(
+          <ModuleGate module="leads">
+            <LeadsPage />
+          </ModuleGate>
+        )}
+      />
+      <Route
+        path="/leads/new"
+        element={guard(
+          <ModuleGate module="leads">
+            <LeadFormPage />
+          </ModuleGate>
+        )}
+      />
+      <Route
+        path="/leads/import"
+        element={guard(
+          <ModuleGate module="leads">
+            <LeadsImportPage />
+          </ModuleGate>
+        )}
+      />
+      <Route
+        path="/leads/:id"
+        element={guard(
+          <ModuleGate module="leads">
+            <LeadDetailPage tenantRole={tenantRole} />
+          </ModuleGate>
+        )}
+      />
+      <Route
+        path="/leads/:id/edit"
+        element={guard(
+          <ModuleGate module="leads">
+            <LeadFormPage />
+          </ModuleGate>
+        )}
+      />
+
+      <Route
+        path="/deals"
+        element={guard(
+          <ModuleGate module="deals">
+            <DealsPage />
+          </ModuleGate>
+        )}
+      />
+      <Route
+        path="/deals/new"
+        element={guard(
+          <ModuleGate module="deals">
+            <DealFormPage />
+          </ModuleGate>
+        )}
+      />
+      <Route
+        path="/deals/stages"
+        element={guard(
+          <ModuleGate module="deals">
+            <StagesPage />
+          </ModuleGate>
+        )}
+      />
+      <Route
+        path="/deals/:id"
+        element={guard(
+          <ModuleGate module="deals">
+            <DealDetailPage />
+          </ModuleGate>
+        )}
+      />
+      <Route
+        path="/deals/:id/edit"
+        element={guard(
+          <ModuleGate module="deals">
+            <DealFormPage />
+          </ModuleGate>
+        )}
+      />
+      <Route
+        path="/deals/:id/payment-plan"
+        element={guard(
+          <ModuleGate module="deals">
+            <PaymentPlanPage />
+          </ModuleGate>
+        )}
+      />
+
+      <Route
+        path="/quotations"
+        element={guard(
+          <ModuleGate module="quotations">
+            <QuotationsPage />
+          </ModuleGate>
+        )}
+      />
+      <Route
+        path="/quotations/new"
+        element={guard(
+          <ModuleGate module="quotations">
+            <QuotationFormPage />
+          </ModuleGate>
+        )}
+      />
+      <Route
+        path="/quotations/:id"
+        element={guard(
+          <ModuleGate module="quotations">
+            <QuotationDetailPage />
+          </ModuleGate>
+        )}
+      />
+      <Route
+        path="/quotations/:id/edit"
+        element={guard(
+          <ModuleGate module="quotations">
+            <QuotationFormPage />
+          </ModuleGate>
+        )}
+      />
+      <Route
+        path="/quotations/:id/print"
+        element={bareGuard(
+          <ModuleGate module="quotations">
+            <QuotationPrintPage />
+          </ModuleGate>
+        )}
+      />
+
+      <Route
+        path="/invoices"
+        element={guard(
+          <ModuleGate module="invoices">
+            <InvoicesPage />
+          </ModuleGate>
+        )}
+      />
+      <Route
+        path="/invoices/new"
+        element={guard(
+          <ModuleGate module="invoices">
+            <InvoiceFormPage />
+          </ModuleGate>
+        )}
+      />
+      <Route
+        path="/invoices/:id"
+        element={guard(
+          <ModuleGate module="invoices">
+            <InvoiceDetailPage />
+          </ModuleGate>
+        )}
+      />
+      <Route
+        path="/invoices/:id/edit"
+        element={guard(
+          <ModuleGate module="invoices">
+            <InvoiceFormPage />
+          </ModuleGate>
+        )}
+      />
+      <Route
+        path="/invoices/:id/print"
+        element={bareGuard(
+          <ModuleGate module="invoices">
+            <InvoicePrintPage />
+          </ModuleGate>
+        )}
+      />
+
+      <Route
+        path="/collections"
+        element={guard(
+          <ModuleGate module="collections">
+            <CollectionsPage />
+          </ModuleGate>
+        )}
+      />
+
+      <Route
+        path="/automation"
+        element={guard(
+          <ModuleGate module="automation">
+            <AutomationPage />
+          </ModuleGate>
+        )}
+      />
+      <Route
+        path="/automation/new"
+        element={guard(
+          <ModuleGate module="automation">
+            <RuleFormPage />
+          </ModuleGate>
+        )}
+      />
+      <Route
+        path="/automation/:id/edit"
+        element={guard(
+          <ModuleGate module="automation">
+            <RuleFormPage />
+          </ModuleGate>
+        )}
+      />
+
+      <Route path="/contacts" element={guard(<ContactsPage />)} />
+      <Route path="/contacts/new" element={guard(<ContactFormPage />)} />
+      <Route path="/contacts/:id" element={guard(<ContactDetailPage />)} />
+      <Route path="/contacts/:id/edit" element={guard(<ContactFormPage />)} />
+
+      <Route path="/companies" element={guard(<CompaniesPage />)} />
+      <Route path="/companies/new" element={guard(<CompanyFormPage tenantId={tenantId ?? ''} />)} />
+      <Route path="/companies/:id" element={guard(<CompanyDetailPage />)} />
+      <Route
+        path="/companies/:id/edit"
+        element={guard(<CompanyFormPage tenantId={tenantId ?? ''} />)}
+      />
+
+      <Route
+        path="/projects"
+        element={guard(
+          <ModuleGate module="projects">
+            <ProjectsPage />
+          </ModuleGate>
+        )}
+      />
+      <Route
+        path="/projects/new"
+        element={guard(
+          <ModuleGate module="projects">
+            <ProjectFormPage tenantId={tenantId ?? ''} />
+          </ModuleGate>
+        )}
+      />
+      <Route
+        path="/projects/:id"
+        element={guard(
+          <ModuleGate module="projects">
+            <ProjectDetailPage />
+          </ModuleGate>
+        )}
+      />
+      <Route
+        path="/projects/:id/edit"
+        element={guard(
+          <ModuleGate module="projects">
+            <ProjectFormPage tenantId={tenantId ?? ''} />
+          </ModuleGate>
+        )}
+      />
+
+      <Route
+        path="/units"
+        element={guard(
+          <ModuleGate module="units">
+            <UnitsPage />
+          </ModuleGate>
+        )}
+      />
+      <Route
+        path="/units/new"
+        element={guard(
+          <ModuleGate module="units">
+            <UnitFormPage tenantId={tenantId ?? ''} />
+          </ModuleGate>
+        )}
+      />
+      <Route
+        path="/units/:id"
+        element={guard(
+          <ModuleGate module="units">
+            <UnitDetailPage />
+          </ModuleGate>
+        )}
+      />
+      <Route
+        path="/units/:id/edit"
+        element={guard(
+          <ModuleGate module="units">
+            <UnitFormPage tenantId={tenantId ?? ''} />
+          </ModuleGate>
+        )}
+      />
+
+      <Route path="/reminders" element={guard(<RemindersPage />)} />
+
+      <Route
+        path="/reservations"
+        element={guard(
+          <ModuleGate module="reservations">
+            <ReservationsPage />
+          </ModuleGate>
+        )}
+      />
+      <Route
+        path="/brokers"
+        element={guard(
+          <ModuleGate module="brokers">
+            <BrokersPage />
+          </ModuleGate>
+        )}
+      />
+      <Route
+        path="/visits"
+        element={guard(
+          <ModuleGate module="visits">
+            <VisitsPage />
+          </ModuleGate>
+        )}
+      />
+
+      <Route path="/calls" element={guard(<CallsPage />)} />
+      <Route path="/calls/report" element={guard(<RepPerformancePage tenantRole={tenantRole} />)} />
+      <Route path="/calls/:id" element={guard(<CallDetailPage />)} />
+
+      <Route path="/activities" element={guard(<ActivitiesPage />)} />
+      <Route path="/activities/new" element={guard(<ActivityFormPage />)} />
+      <Route path="/activities/:id/edit" element={guard(<ActivityFormPage />)} />
+
+      <Route
+        path="/team"
+        element={guard(
+          <TeamPage currentUserId={session?.user.id ?? null} tenantRole={tenantRole} />
+        )}
+      />
+      <Route path="/team/invite" element={guard(<TeamInvitePage />)} />
+
+      <Route
+        path="/settings/fields"
+        element={guard(
+          <ModuleGate module="custom_fields">
+            <CustomFieldsPage tenantRole={tenantRole} />
+          </ModuleGate>
+        )}
+      />
+      <Route
+        path="/settings/distribution"
+        element={guard(<DistributionPage tenantRole={tenantRole} />)}
+      />
+
+      <Route
+        path="/settings/subscription"
+        element={guard(<SubscriptionPage tenantRole={tenantRole} />)}
+      />
+
+      <Route path="/platform/subscriptions" element={guard(<PlatformSubscriptionsPage />)} />
+
+      <Route
+        path="/settings"
+        element={guard(<SettingsPage tenantId={tenantId ?? ''} tenantRole={tenantRole} />)}
+      />
+
+      <Route
+        path="*"
+        element={
+          <Navigate to={!session ? '/login' : tenantId ? '/overview' : '/onboarding'} replace />
+        }
+      />
+      <Route path="/accounting" element={guard(<AccountingExportPage tenantRole={tenantRole} />)} />
+      <Route path="/inventory" element={guard(<InventoryPage />)} />
+      <Route path="/inventory/new" element={guard(<ItemFormPage />)} />
+      <Route path="/inventory/:id" element={guard(<ItemDetailPage />)} />
+      <Route path="/inventory/:id/edit" element={guard(<ItemFormPage />)} />
+      <Route path="/purchase-orders" element={guard(<PurchaseOrdersPage />)} />
+      <Route path="/purchase-orders/new" element={guard(<PurchaseOrderFormPage />)} />
+      <Route path="/purchase-orders/:id" element={guard(<PurchaseOrderDetailPage />)} />
+      <Route path="/purchase-orders/:id/edit" element={guard(<PurchaseOrderFormPage />)} />
+      <Route path="/activity-log" element={guard(<ActivityLogPage tenantRole={tenantRole} />)} />
+    </Routes>
+  );
+}
