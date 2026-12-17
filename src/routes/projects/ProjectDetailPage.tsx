@@ -2,17 +2,18 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ar } from '../../i18n/ar';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
-import { formatCairoDate, formatMoneyEGP } from '../../lib/format';
+import { formatCairoDate, formatCairoDateTime, formatMoneyEGP } from '../../lib/format';
 import { formatUnitTypeLabel } from '../../lib/options';
-import { useProjectQuery } from '../../features/projects/queries';
+import { useProjectQuery, useProjectUnitCountsQuery } from '../../features/projects/queries';
 import { useDeleteProjectMutation } from '../../features/projects/mutations';
-import { useUnitsQuery } from '../../features/units/queries';
-import { countUnitsByStatus } from '../../features/units/types';
+import { useUnitsPageQuery } from '../../features/units/queries';
+import { useUnitVisitsQuery } from '../../features/visits/queries';
 import { useTenantImageUrlQuery } from '../../features/storage/api';
 import { UnitStatusBadge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { useToast } from '../../components/ui/useToast';
+import { PreviewCard } from '../../components/ui/table/PreviewCard';
 import {
   ArrowBackIcon,
   EditIcon,
@@ -20,12 +21,10 @@ import {
   ProjectsIcon,
   TrashIcon,
 } from '../../components/ui/Icons';
-import {
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  NoPermissionState,
-} from '../../components/ui/StateView';
+import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui/StateView';
+
+const UNIT_PREVIEW = 6;
+const VISIT_PREVIEW = 5;
 
 export function ProjectDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -33,7 +32,7 @@ export function ProjectDetailPage() {
   const { notify } = useToast();
 
   const projectQuery = useProjectQuery(id);
-  const unitsQuery = useUnitsQuery();
+  const statsQuery = useProjectUnitCountsQuery(id);
   const deleteProject = useDeleteProjectMutation();
   const [deleteOpen, setDeleteOpen] = useState(false);
 
@@ -41,7 +40,27 @@ export function ProjectDetailPage() {
   const coverQuery = useTenantImageUrlQuery(project?.cover_path);
   const coverUrl = project?.cover_path ? (coverQuery.data ?? null) : null;
 
-  if (projectQuery.isLoading || unitsQuery.isLoading) return <LoadingState />;
+  // The project page never draws a whole related list: a preview, the real total, and a link
+  // to the list itself filtered to this project.
+  const unitsPreview = useUnitsPageQuery({
+    page: 1,
+    pageSize: UNIT_PREVIEW,
+    sort: 'code',
+    dir: 'asc',
+    search: '',
+    projectId: id ?? '',
+  });
+  const visitsPreview = useUnitVisitsQuery({
+    tab: 'upcoming',
+    page: 1,
+    pageSize: VISIT_PREVIEW,
+    sort: 'scheduled_at',
+    dir: 'asc',
+    search: '',
+    projectId: id ?? '',
+  });
+
+  if (projectQuery.isLoading) return <LoadingState />;
   if (projectQuery.isError) {
     if (isPermissionError(projectQuery.error)) return <NoPermissionState />;
     return (
@@ -53,11 +72,9 @@ export function ProjectDetailPage() {
   }
   if (!project) return <NoPermissionState />;
 
-  const projectUnits = (unitsQuery.data ?? []).filter((unit) => unit.project_id === project.id);
-  const counts = countUnitsByStatus(projectUnits);
-  const priced = projectUnits.filter((unit) => unit.price_minor > 0);
-  const minPrice = priced.length ? Math.min(...priced.map((unit) => unit.price_minor)) : null;
-  const maxPrice = priced.length ? Math.max(...priced.map((unit) => unit.price_minor)) : null;
+  const stats = statsQuery.data;
+  const unitRows = unitsPreview.data?.rows ?? [];
+  const visitRows = visitsPreview.data?.rows ?? [];
 
   async function handleDelete() {
     if (!project) return;
@@ -107,19 +124,27 @@ export function ProjectDetailPage() {
           <dl className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
             <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3">
               <dt className="text-slate-500">{ar.projects.unitsCountLabel}</dt>
-              <dd className="mt-1 text-lg font-bold text-slate-900">{projectUnits.length}</dd>
+              <dd className="mt-1 text-lg font-bold text-slate-900 tabular-nums">
+                {stats ? stats.total_count : '—'}
+              </dd>
             </div>
             <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3">
               <dt className="text-emerald-700">{ar.units.kpiAvailable}</dt>
-              <dd className="mt-1 text-lg font-bold text-emerald-800">{counts.available}</dd>
+              <dd className="mt-1 text-lg font-bold text-emerald-800 tabular-nums">
+                {stats ? stats.available_count : '—'}
+              </dd>
             </div>
             <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-3">
               <dt className="text-amber-700">{ar.units.kpiReserved}</dt>
-              <dd className="mt-1 text-lg font-bold text-amber-800">{counts.reserved}</dd>
+              <dd className="mt-1 text-lg font-bold text-amber-800 tabular-nums">
+                {stats ? stats.reserved_count : '—'}
+              </dd>
             </div>
             <div className="rounded-lg border border-sky-200 bg-sky-50/60 p-3">
               <dt className="text-sky-700">{ar.units.kpiContracted}</dt>
-              <dd className="mt-1 text-lg font-bold text-sky-800">{counts.contracted}</dd>
+              <dd className="mt-1 text-lg font-bold text-sky-800 tabular-nums">
+                {stats ? stats.contracted_count : '—'}
+              </dd>
             </div>
           </dl>
 
@@ -127,9 +152,9 @@ export function ProjectDetailPage() {
             <div>
               <p className="text-slate-500">{ar.projects.priceRangeLabel}</p>
               <p className="font-semibold text-slate-900">
-                {minPrice === null || maxPrice === null
-                  ? ar.projects.noPriceRange
-                  : `${formatMoneyEGP(minPrice)} - ${formatMoneyEGP(maxPrice)}`}
+                {stats && stats.min_price_minor !== null && stats.max_price_minor !== null
+                  ? `${formatMoneyEGP(stats.min_price_minor)} - ${formatMoneyEGP(stats.max_price_minor)}`
+                  : ar.projects.noPriceRange}
               </p>
             </div>
             <div>
@@ -146,73 +171,92 @@ export function ProjectDetailPage() {
         </div>
       </div>
 
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-bold text-slate-900">{ar.projects.unitsTabTitle}</h3>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => navigate(`/units/new?project=${project.id}`)}
-          >
-            <PlusIcon />
-            {ar.projects.addUnitButton}
-          </Button>
-        </div>
-
-        {projectUnits.length === 0 ? (
-          <EmptyState
-            message={ar.projects.noUnitsInProject}
-            actionLabel={ar.projects.addUnitButton}
-            onAction={() => navigate(`/units/new?project=${project.id}`)}
-          />
-        ) : (
-          <div className="crm-card overflow-x-auto rounded-xl">
-            <table className="w-full min-w-[720px] text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50/70 text-xs text-slate-500">
-                <tr>
-                  <th className="px-4 py-3 text-start font-semibold">{ar.units.tableCode}</th>
-                  <th className="px-4 py-3 text-start font-semibold">{ar.units.tableType}</th>
-                  <th className="px-4 py-3 text-start font-semibold">{ar.units.tableArea}</th>
-                  <th className="px-4 py-3 text-start font-semibold">{ar.units.tableSpecs}</th>
-                  <th className="px-4 py-3 text-start font-semibold">{ar.units.tablePrice}</th>
-                  <th className="px-4 py-3 text-start font-semibold">{ar.units.tableStatus}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {projectUnits.map((unit) => (
-                  <tr key={unit.id} className="transition-colors hover:bg-blue-50/35">
-                    <td className="px-4 py-3">
-                      <Link
-                        to={`/units/${unit.id}`}
-                        className="font-semibold text-slate-900 hover:text-blue-600"
-                      >
-                        {unit.code}
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3 text-slate-600">
-                      {formatUnitTypeLabel(unit.unit_type)}
-                    </td>
-                    <td className="px-4 py-3 text-slate-600">
-                      {unit.area_sqm === null ? '—' : `${unit.area_sqm} ${ar.units.areaSuffix}`}
-                    </td>
-                    <td className="px-4 py-3 text-slate-600">
-                      {unit.bedrooms === null && unit.bathrooms === null
-                        ? '—'
-                        : `${unit.bedrooms ?? 0} ${ar.units.roomsSuffix} / ${unit.bathrooms ?? 0} ${ar.units.bathsSuffix}`}
-                    </td>
-                    <td className="px-4 py-3 font-semibold text-slate-900">
-                      {formatMoneyEGP(unit.price_minor)}
-                    </td>
-                    <td className="px-4 py-3">
-                      <UnitStatusBadge status={unit.status} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => navigate(`/units/new?project=${project.id}`)}
+        >
+          <PlusIcon />
+          {ar.projects.addUnitButton}
+        </Button>
       </div>
+
+      <PreviewCard
+        title={ar.projects.unitsTabTitle}
+        total={unitsPreview.data?.total ?? null}
+        shown={unitRows.length}
+        isLoading={unitsPreview.isPending}
+        isError={unitsPreview.isError}
+        onRetry={() => void unitsPreview.refetch()}
+        seeAllHref={`/units?project=${project.id}`}
+        emptyMessage={ar.projects.noUnitsInProject}
+      >
+        <ul className="divide-y divide-slate-100">
+          {unitRows.map((unit) => (
+            <li
+              key={unit.id}
+              className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 transition-colors hover:bg-blue-50/30"
+            >
+              <div className="min-w-0">
+                <Link
+                  to={`/units/${unit.id}`}
+                  className="text-xs font-semibold text-slate-900 hover:text-blue-600"
+                >
+                  {unit.code}
+                </Link>
+                <p className="text-[11px] text-slate-500">
+                  {[
+                    formatUnitTypeLabel(unit.unit_type),
+                    unit.area_sqm === null ? null : `${unit.area_sqm} ${ar.units.areaSuffix}`,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold text-slate-900 tabular-nums">
+                  {formatMoneyEGP(unit.price_minor)}
+                </span>
+                <UnitStatusBadge status={unit.status} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </PreviewCard>
+
+      <PreviewCard
+        title={ar.realEstate.visits.tabUpcoming}
+        total={visitsPreview.data?.total ?? null}
+        shown={visitRows.length}
+        isLoading={visitsPreview.isPending}
+        isError={visitsPreview.isError}
+        onRetry={() => void visitsPreview.refetch()}
+        seeAllHref={`/visits?project=${project.id}`}
+        emptyMessage={ar.realEstate.visits.emptyUpcoming}
+      >
+        <ul className="divide-y divide-slate-100">
+          {visitRows.map((visit) => (
+            <li
+              key={visit.id}
+              className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 transition-colors hover:bg-blue-50/30"
+            >
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-slate-900">
+                  {visit.title ?? ar.realEstate.visits.titleLabel}
+                </p>
+                <p className="text-[11px] text-slate-500 tabular-nums">
+                  {formatCairoDateTime(visit.scheduled_at)}
+                  {visit.lead ? ` · ${visit.lead.name}` : ''}
+                </p>
+              </div>
+              {visit.unit ? (
+                <span className="text-[11px] text-slate-500 tabular-nums">{visit.unit.code}</span>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      </PreviewCard>
 
       <ConfirmDialog
         open={deleteOpen}

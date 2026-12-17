@@ -12,6 +12,7 @@ import {
   SOURCE_OPTIONS,
 } from '../../lib/options';
 import { zodResolver } from '../../lib/zodResolver';
+import { isPhoneInput, phoneFromInput, toPhoneInput } from '../../lib/phone';
 import { useLeadQuery } from '../../features/leads/queries';
 import {
   useCustomFieldsQuery,
@@ -36,21 +37,15 @@ import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { useToast } from '../../components/ui/useToast';
 import { ArrowBackIcon } from '../../components/ui/Icons';
 import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui/StateView';
-
-const phoneRegex = /^\+[1-9][0-9]{7,14}$/;
+import { DateField } from '../../components/ui/DateField';
+import { canWriteBusiness } from '../../features/auth/permissions';
 
 const leadFormSchema = z.object({
   name: z.string().trim().min(1, ar.validation.required).max(160),
   company_name: z.string().trim(),
   job_title: z.string().trim(),
-  phone: z
-    .string()
-    .trim()
-    .refine((v) => v === '' || phoneRegex.test(v), ar.validation.invalidPhone),
-  whatsapp: z
-    .string()
-    .trim()
-    .refine((v) => v === '' || phoneRegex.test(v), ar.validation.invalidPhone),
+  phone: z.string().trim().refine(isPhoneInput, ar.validation.invalidPhone),
+  whatsapp: z.string().trim().refine(isPhoneInput, ar.validation.invalidPhone),
   email: z
     .string()
     .trim()
@@ -72,7 +67,7 @@ const leadFormSchema = z.object({
 
 type LeadFormValues = z.infer<typeof leadFormSchema>;
 
-export function LeadFormPage() {
+export function LeadFormPage({ tenantRole }: { tenantRole: string | null }) {
   const { id } = useParams<{ id?: string }>();
   const isEdit = Boolean(id);
   const navigate = useNavigate();
@@ -129,8 +124,8 @@ export function LeadFormPage() {
       name: l.name,
       company_name: l.company_name ?? '',
       job_title: l.job_title ?? '',
-      phone: l.phone ?? '',
-      whatsapp: l.whatsapp ?? '',
+      phone: toPhoneInput(l.phone),
+      whatsapp: toPhoneInput(l.whatsapp),
       email: l.email ?? '',
       city: l.city ?? '',
       source: l.source ?? '',
@@ -156,6 +151,8 @@ export function LeadFormPage() {
       Object.keys(prev).length > 0 ? prev : emptyCustomValues(customFields)
     );
   }, [customFields, customValuesQuery.data, id, isEdit]);
+
+  if (!canWriteBusiness(tenantRole)) return <NoPermissionState />;
 
   if (isEdit) {
     if (leadQuery.isLoading) return <LoadingState />;
@@ -195,8 +192,8 @@ export function LeadFormPage() {
       name: values.name.trim(),
       company_name: values.company_name || null,
       job_title: values.job_title || null,
-      phone: values.phone || null,
-      whatsapp: values.whatsapp || null,
+      phone: phoneFromInput(values.phone),
+      whatsapp: phoneFromInput(values.whatsapp),
       email: values.email || null,
       city: values.city || null,
       source: values.source || null,
@@ -283,7 +280,7 @@ export function LeadFormPage() {
               label={ar.leads.phoneLabel}
               type="tel"
               dir="ltr"
-              placeholder="+201001234567"
+              placeholder="01012345678"
               error={errors.phone?.message}
               {...register('phone')}
             />
@@ -291,7 +288,7 @@ export function LeadFormPage() {
               label={ar.leads.whatsappLabel}
               type="tel"
               dir="ltr"
-              placeholder="+201001234567"
+              placeholder="01012345678"
               error={errors.whatsapp?.message}
               {...register('whatsapp')}
             />
@@ -344,11 +341,10 @@ export function LeadFormPage() {
               error={errors.amount_egp?.message}
               {...register('amount_egp')}
             />
-            <Input
+            <DateField
               label={ar.leads.nextFollowUpLabel}
-              type="date"
-              dir="ltr"
-              {...register('next_follow_up_date')}
+              value={watch('next_follow_up_date')}
+              onChange={(day) => setValue('next_follow_up_date', day, { shouldDirty: true })}
             />
           </div>
 
@@ -383,7 +379,7 @@ export function LeadFormPage() {
             {ar.leads.cancelButton}
           </Button>
           <Button type="submit" disabled={isSubmitting}>
-            {ar.leads.saveButton}
+            {isSubmitting ? ar.common.saving : ar.leads.saveButton}
           </Button>
         </div>
       </form>

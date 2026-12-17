@@ -17,6 +17,7 @@ import { intervalLabel, planName, statusLabel } from '../../features/subscriptio
 import { SubscriptionStatusBadge } from '../../features/subscription/StatusBadge';
 import type { PlatformTenant } from '../../features/platform/types';
 import { ActivationPanel } from '../../components/platform/ActivationPanel';
+import { ActivationRequestsCard } from '../../components/platform/ActivationRequestsCard';
 import { BarChart } from '../../components/ui/BarChart';
 import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
@@ -267,6 +268,9 @@ export function PlatformOverviewPage() {
           </ul>
         )}
       </SectionCard>
+
+      {/* The other end of «اطلب التفعيل» on the customer's integrations screen. */}
+      <ActivationRequestsCard />
 
       {selected ? (
         <ActivationPanel

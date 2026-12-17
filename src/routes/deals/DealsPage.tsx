@@ -1,13 +1,17 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useQueries } from '@tanstack/react-query';
 import { ar } from '../../i18n/ar';
+import { fillTemplate } from '../../lib/template';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDate, formatMoneyEGP } from '../../lib/format';
 import { PRIORITY_OPTIONS } from '../../lib/options';
-import { useDealsQuery, useStagesQuery } from '../../features/deals/queries';
+import { useDealsPageQuery, useStagesQuery } from '../../features/deals/queries';
+import { listDealsPage, type DealSort } from '../../features/deals/api';
 import { useUpdateDealMutation } from '../../features/deals/mutations';
-import { useCompaniesQuery } from '../../features/companies/queries';
-import { useContactsQuery } from '../../features/contacts/queries';
+import { useDashboardSnapshotQuery } from '../../features/nav/counts';
+import { cairoDateKey } from '../../features/reminders/schedule';
+import type { Deal } from '../../features/deals/types';
 import {
   getStageBorderAccentClass,
   getStageDotClass,
@@ -17,104 +21,157 @@ import { Button } from '../../components/ui/Button';
 import { AnimatedCurrency } from '../../components/ui/Motion';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { useToast } from '../../components/ui/useToast';
-import { EditIcon, PlusIcon, SearchIcon, SettingsIcon } from '../../components/ui/Icons';
-import {
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  NoPermissionState,
-} from '../../components/ui/StateView';
+import { EditIcon, PlusIcon, SettingsIcon } from '../../components/ui/Icons';
+import { DataTable, type Column } from '../../components/ui/table/DataTable';
+import { Pager } from '../../components/ui/table/Pager';
+import { SearchField } from '../../components/ui/table/SearchField';
+import { usePageClamp, useTableState } from '../../components/ui/table/useTableState';
+import { EmptyState, ErrorState, NoPermissionState } from '../../components/ui/StateView';
+
+const BOARD_PREVIEW = 12;
 
 export function DealsPage() {
   const navigate = useNavigate();
   const { notify } = useToast();
   const stagesQuery = useStagesQuery();
-  const dealsQuery = useDealsQuery();
-  const companiesQuery = useCompaniesQuery();
-  const contactsQuery = useContactsQuery();
   const updateDeal = useUpdateDealMutation();
+  const dashboardQuery = useDashboardSnapshotQuery(cairoDateKey(new Date()));
 
   const [viewMode, setViewMode] = useState<'board' | 'table'>('board');
-  const [search, setSearch] = useState('');
-  const [stageFilter, setStageFilter] = useState('');
-  const [priorityFilter, setPriorityFilter] = useState('');
+  const state = useTableState({
+    defaultSort: 'created_at',
+    defaultDir: 'desc',
+    filterKeys: ['stage', 'priority', 'company'],
+  });
 
+  const params = {
+    page: state.page,
+    pageSize: state.pageSize,
+    sort: state.sort as DealSort,
+    dir: state.dir,
+    search: state.search,
+    stageId: state.filters.stage ?? '',
+    priority: state.filters.priority ?? '',
+    companyId: state.filters.company ?? '',
+  };
+
+  const dealsQuery = useDealsPageQuery(params);
   const stages = useMemo(() => stagesQuery.data ?? [], [stagesQuery.data]);
-  const deals = useMemo(() => dealsQuery.data ?? [], [dealsQuery.data]);
+  const rows = dealsQuery.data?.rows ?? [];
+  const total = dealsQuery.data?.total ?? 0;
+  const page = usePageClamp(state.page, total, state.pageSize, state.setPage, dealsQuery.isSuccess);
 
-  const companyById = useMemo(
-    () => new Map((companiesQuery.data ?? []).map((c) => [c.id, c])),
-    [companiesQuery.data]
-  );
-  const contactById = useMemo(
-    () => new Map((contactsQuery.data ?? []).map((c) => [c.id, c])),
-    [contactsQuery.data]
-  );
-  const stageById = useMemo(() => new Map(stages.map((s) => [s.id, s])), [stages]);
+  // The board shows a bounded preview per stage with the stage's real count, so a thousand
+  // deals in one column is a number and a link, not a scroll.
+  const boardQueries = useQueries({
+    queries: stages.map((stage) => ({
+      queryKey: ['deals', 'board', stage.id, state.search, state.filters.priority],
+      queryFn: () =>
+        listDealsPage({
+          page: 1,
+          pageSize: BOARD_PREVIEW,
+          sort: 'amount_minor',
+          dir: 'desc',
+          search: state.search,
+          stageId: stage.id,
+          priority: state.filters.priority ?? '',
+        }),
+      enabled: viewMode === 'board',
+    })),
+  });
 
   const stageOptions = useMemo(
     () =>
-      stages.map((s) => ({
-        value: s.id,
-        label: s.name,
-        sublabel: `${s.probability}%`,
-        dotClass: getStageDotClass(s.color),
+      stages.map((stage) => ({
+        value: stage.id,
+        label: stage.name,
+        sublabel: `${stage.probability}%`,
+        dotClass: getStageDotClass(stage.color),
       })),
     [stages]
   );
 
-  const filteredDeals = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return deals.filter((deal) => {
-      if (stageFilter && deal.stage_id !== stageFilter) return false;
-      if (priorityFilter && deal.priority !== priorityFilter) return false;
-      if (!q) return true;
-      const compName = deal.company_id ? (companyById.get(deal.company_id)?.name ?? '') : '';
-      const contName = deal.contact_id ? (contactById.get(deal.contact_id)?.name ?? '') : '';
-      return (
-        deal.title.toLowerCase().includes(q) ||
-        compName.toLowerCase().includes(q) ||
-        contName.toLowerCase().includes(q)
-      );
-    });
-  }, [deals, search, stageFilter, priorityFilter, companyById, contactById]);
+  const snapshot = dashboardQuery.data;
 
-  if (stagesQuery.isLoading || dealsQuery.isLoading) return <LoadingState />;
-
-  const err = stagesQuery.error ?? dealsQuery.error;
-  if (err) {
-    if (isPermissionError(err)) return <NoPermissionState />;
-    return (
-      <ErrorState
-        message={mapErrorToArabic(err)}
-        onRetry={() => {
-          void stagesQuery.refetch();
-          void dealsQuery.refetch();
-        }}
-      />
-    );
+  function moveDeal(deal: Deal, stageId: string) {
+    updateDeal.mutate({ id: deal.id, patch: { stage_id: stageId } });
+    notify(ar.common.toastStageMoved);
   }
 
-  let openMinor = 0;
-  let weightedMinor = 0;
-  let wonMinor = 0;
-  let lostMinor = 0;
+  const columns: Array<Column<Deal>> = [
+    {
+      key: 'title',
+      header: ar.deals.titleLabel,
+      sortKey: 'title',
+      cell: (deal) => (
+        <Link to={`/deals/${deal.id}`} className="font-semibold text-slate-900 hover:text-blue-600">
+          {deal.title}
+        </Link>
+      ),
+    },
+    {
+      key: 'stage',
+      header: ar.deals.stageLabel,
+      hideBelow: 'sm',
+      cell: (deal) => (
+        <div className="min-w-[150px]">
+          <SearchableSelect
+            size="sm"
+            value={deal.stage_id}
+            options={stageOptions}
+            onChange={(nextStageId) => moveDeal(deal, nextStageId)}
+          />
+        </div>
+      ),
+    },
+    {
+      key: 'amount',
+      header: ar.deals.amountLabel,
+      sortKey: 'amount_minor',
+      cell: (deal) => (
+        <span className="whitespace-nowrap text-xs font-bold text-blue-600 tabular-nums">
+          {formatMoneyEGP(deal.amount_minor)}
+        </span>
+      ),
+    },
+    {
+      key: 'priority',
+      header: ar.deals.priorityLabel,
+      sortKey: 'priority',
+      hideBelow: 'md',
+      cell: (deal) => <PriorityBadge priority={deal.priority} />,
+    },
+    {
+      key: 'close',
+      header: ar.deals.expectedCloseLabel,
+      sortKey: 'expected_close_date',
+      hideBelow: 'lg',
+      cell: (deal) => (
+        <span className="whitespace-nowrap text-xs text-slate-500 tabular-nums">
+          {formatCairoDate(deal.expected_close_date)}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      header: ar.common.actions,
+      align: 'end',
+      cell: (deal) => (
+        <Link
+          to={`/deals/${deal.id}/edit`}
+          title={ar.common.edit}
+          className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-900"
+        >
+          <EditIcon />
+        </Link>
+      ),
+    },
+  ];
 
-  for (const deal of deals) {
-    const st = stageById.get(deal.stage_id);
-    if (st?.is_won) {
-      wonMinor += deal.amount_minor;
-    } else if (st?.is_lost) {
-      lostMinor += deal.amount_minor;
-    } else {
-      openMinor += deal.amount_minor;
-      weightedMinor += Math.round((deal.amount_minor * (st?.probability ?? 0)) / 100);
-    }
-  }
+  if (stagesQuery.isError && isPermissionError(stagesQuery.error)) return <NoPermissionState />;
 
   return (
     <section className="space-y-5">
-      {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-slate-900">{ar.deals.title}</h2>
@@ -126,9 +183,9 @@ export function DealsPage() {
             <button
               type="button"
               onClick={() => setViewMode('board')}
-              className={`h-7 rounded-md px-3 transition-all cursor-pointer ${
+              className={`h-7 cursor-pointer rounded-md px-3 transition-all ${
                 viewMode === 'board'
-                  ? 'bg-blue-600 text-white font-semibold shadow-2xs'
+                  ? 'bg-blue-600 font-semibold text-white shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -137,9 +194,9 @@ export function DealsPage() {
             <button
               type="button"
               onClick={() => setViewMode('table')}
-              className={`h-7 rounded-md px-3 transition-all cursor-pointer ${
+              className={`h-7 cursor-pointer rounded-md px-3 transition-all ${
                 viewMode === 'table'
-                  ? 'bg-blue-600 text-white font-semibold shadow-2xs'
+                  ? 'bg-blue-600 font-semibold text-white shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -158,87 +215,78 @@ export function DealsPage() {
         </div>
       </div>
 
-      {/* Animated Financial KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
-        <div className="crm-card crm-card-hover animate-card-rise stagger-1 rounded-xl border-t-3 border-t-blue-600 p-4 space-y-1">
+      {/* The four totals are sums: the database computes them, and a dash says "not counted". */}
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="crm-card crm-card-hover animate-card-rise stagger-1 space-y-1 rounded-xl border-t-3 border-t-blue-600 p-4">
           <p className="text-xs font-medium text-slate-500">{ar.deals.kpiOpenTotal}</p>
           <p className="text-xl font-bold text-slate-900">
-            <AnimatedCurrency amountMinor={openMinor} />
+            {snapshot ? <AnimatedCurrency amountMinor={snapshot.openValueMinor} /> : '—'}
           </p>
         </div>
-        <div className="crm-card crm-card-hover animate-card-rise stagger-2 rounded-xl border-t-3 border-t-slate-500 p-4 space-y-1">
+        <div className="crm-card crm-card-hover animate-card-rise stagger-2 space-y-1 rounded-xl border-t-3 border-t-slate-500 p-4">
           <p className="text-xs font-medium text-slate-500">{ar.deals.kpiWeightedTotal}</p>
           <p className="text-xl font-bold text-slate-600">
-            <AnimatedCurrency amountMinor={weightedMinor} />
+            {snapshot ? <AnimatedCurrency amountMinor={snapshot.weightedMinor} /> : '—'}
           </p>
         </div>
-        <div className="crm-card crm-card-hover animate-card-rise stagger-3 rounded-xl border-t-3 border-t-emerald-500 p-4 space-y-1">
+        <div className="crm-card crm-card-hover animate-card-rise stagger-3 space-y-1 rounded-xl border-t-3 border-t-emerald-500 p-4">
           <p className="text-xs font-medium text-slate-500">{ar.deals.kpiWonTotal}</p>
           <p className="text-xl font-bold text-emerald-600">
-            <AnimatedCurrency amountMinor={wonMinor} />
+            {snapshot ? <AnimatedCurrency amountMinor={snapshot.wonValueMinor} /> : '—'}
           </p>
         </div>
-        <div className="crm-card crm-card-hover animate-card-rise stagger-4 rounded-xl border-t-3 border-t-rose-500 p-4 space-y-1">
+        <div className="crm-card crm-card-hover animate-card-rise stagger-4 space-y-1 rounded-xl border-t-3 border-t-rose-500 p-4">
           <p className="text-xs font-medium text-slate-500">{ar.deals.kpiLostTotal}</p>
           <p className="text-xl font-bold text-rose-600">
-            <AnimatedCurrency amountMinor={lostMinor} />
+            {snapshot ? <AnimatedCurrency amountMinor={snapshot.lostValueMinor} /> : '—'}
           </p>
         </div>
       </div>
 
-      {/* Filters */}
-      {deals.length > 0 ? (
-        <div className="crm-card grid grid-cols-1 sm:grid-cols-3 gap-2.5 rounded-xl p-3">
-          <div className="relative">
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={ar.deals.searchPlaceholder}
-              className="h-8 w-full rounded-md border border-slate-200 bg-slate-50/70 ps-8 pe-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none"
-            />
-            <SearchIcon className="pointer-events-none absolute start-2.5 top-2 h-4 w-4 text-slate-400" />
-          </div>
-          <SearchableSelect
-            size="sm"
-            value={stageFilter}
-            onChange={setStageFilter}
-            options={[{ value: '', label: ar.common.all }, ...stageOptions]}
-            placeholder={ar.deals.filterStagePlaceholder}
-          />
-          <SearchableSelect
-            size="sm"
-            value={priorityFilter}
-            onChange={setPriorityFilter}
-            options={[{ value: '', label: ar.common.all }, ...PRIORITY_OPTIONS]}
-            placeholder={ar.deals.filterPriorityPlaceholder}
-          />
-        </div>
-      ) : null}
+      <div className="crm-card grid grid-cols-1 gap-2.5 rounded-xl p-3 sm:grid-cols-3">
+        <SearchField
+          value={state.searchInput}
+          onChange={state.setSearchInput}
+          placeholder={ar.deals.searchPlaceholder}
+        />
+        <SearchableSelect
+          size="sm"
+          value={state.filters.stage ?? ''}
+          onChange={(value) => state.setFilter('stage', value)}
+          options={[{ value: '', label: ar.common.all }, ...stageOptions]}
+          placeholder={ar.deals.filterStagePlaceholder}
+        />
+        <SearchableSelect
+          size="sm"
+          value={state.filters.priority ?? ''}
+          onChange={(value) => state.setFilter('priority', value)}
+          options={[{ value: '', label: ar.common.all }, ...PRIORITY_OPTIONS]}
+          placeholder={ar.deals.filterPriorityPlaceholder}
+        />
+      </div>
 
-      {deals.length === 0 ? (
-        <EmptyState
-          message={ar.deals.empty}
-          actionLabel={ar.deals.addButton}
-          onAction={() => navigate('/deals/new')}
+      {dealsQuery.isError && !isPermissionError(dealsQuery.error) ? (
+        <ErrorState
+          message={mapErrorToArabic(dealsQuery.error)}
+          onRetry={() => void dealsQuery.refetch()}
         />
       ) : viewMode === 'board' ? (
-        /* Daylight Tactile Stage Columns */
-        <div className="flex gap-4 overflow-x-auto min-h-[420px] pb-32">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {stages
-            .filter((s) => !stageFilter || s.id === stageFilter)
-            .map((stage, idx) => {
-              const colDeals = filteredDeals.filter((d) => d.stage_id === stage.id);
-              const colTotal = colDeals.reduce((acc, d) => acc + d.amount_minor, 0);
-
+            .filter((stage) => !state.filters.stage || stage.id === state.filters.stage)
+            .map((stage, index) => {
+              const stageIndex = stages.findIndex((entry) => entry.id === stage.id);
+              const board = boardQueries[stageIndex]?.data;
+              const cards = board?.rows ?? [];
+              const count = board?.total ?? 0;
               return (
                 <div
                   key={stage.id}
-                  className={`animate-card-rise stagger-${Math.min(idx + 1, 6)} w-74 shrink-0 rounded-xl border border-slate-200/90 border-t-3 ${getStageBorderAccentClass(
+                  className={`animate-card-rise stagger-${Math.min(index + 1, 6)} flex flex-col gap-3 rounded-xl border border-slate-200/90 border-t-3 ${getStageBorderAccentClass(
                     stage.color
-                  )} bg-slate-100/70 p-3 flex flex-col gap-3`}
+                  )} bg-slate-100/70 p-3`}
                 >
-                  <div className="rounded-lg bg-white border border-slate-200/80 p-3 shadow-2xs space-y-1.5">
+                  <div className="space-y-1.5 rounded-lg border border-slate-200/80 bg-white p-3 shadow-2xs">
                     <div className="flex items-center justify-between gap-2">
                       <span className="flex items-center gap-2 text-xs font-bold text-slate-800">
                         <span
@@ -247,77 +295,61 @@ export function DealsPage() {
                         {stage.name}
                       </span>
                       <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 tabular-nums">
-                        {colDeals.length}
+                        {board ? count : '—'}
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-[11px] text-slate-500">
-                      <span className="font-bold text-slate-900 tabular-nums">
-                        {formatMoneyEGP(colTotal)}
-                      </span>
                       <span className="tabular-nums">
                         {ar.deals.probabilityPrefix}: {stage.probability}%
                       </span>
+                      <Link
+                        to={`/deals?stage=${stage.id}`}
+                        onClick={() => setViewMode('table')}
+                        className="font-semibold text-blue-600 hover:underline"
+                      >
+                        {ar.list.showAll}
+                      </Link>
                     </div>
                   </div>
 
-                  <div className="space-y-2.5 flex-1">
-                    {colDeals.map((deal) => {
-                      const company = deal.company_id ? companyById.get(deal.company_id) : null;
-                      const contact = deal.contact_id ? contactById.get(deal.contact_id) : null;
-
-                      return (
-                        <div
-                          key={deal.id}
-                          className="crm-card crm-card-hover rounded-lg p-3.5 space-y-2.5"
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <Link
-                              to={`/deals/${deal.id}`}
-                              className="text-xs font-bold text-slate-900 hover:text-blue-600 leading-snug transition-colors"
-                            >
-                              {deal.title}
-                            </Link>
-                            <PriorityBadge priority={deal.priority} />
-                          </div>
-
-                          {company || contact ? (
-                            <p className="text-[11px] font-medium text-slate-500 truncate">
-                              {[company?.name, contact?.name].filter(Boolean).join(' • ')}
-                            </p>
-                          ) : null}
-
-                          <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-100">
-                            <span className="font-bold text-blue-600 tabular-nums whitespace-nowrap">
-                              {formatMoneyEGP(deal.amount_minor)}
-                            </span>
-                            {deal.expected_close_date ? (
-                              <span className="text-[11px] text-slate-400">
-                                {formatCairoDate(deal.expected_close_date)}
-                              </span>
-                            ) : null}
-                          </div>
-
-                          <SearchableSelect
-                            size="sm"
-                            value={deal.stage_id}
-                            options={stageOptions}
-                            onChange={(nextStageId) => {
-                              updateDeal.mutate({
-                                id: deal.id,
-                                patch: { stage_id: nextStageId },
-                              });
-                              notify(ar.common.toastStageMoved);
-                            }}
-                          />
+                  <div className="space-y-2.5">
+                    {cards.map((deal) => (
+                      <div
+                        key={deal.id}
+                        className="crm-card crm-card-hover space-y-2.5 rounded-lg p-3.5"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <Link
+                            to={`/deals/${deal.id}`}
+                            className="text-xs font-bold leading-snug text-slate-900 hover:text-blue-600"
+                          >
+                            {deal.title}
+                          </Link>
+                          <PriorityBadge priority={deal.priority} />
                         </div>
-                      );
-                    })}
+                        <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-xs">
+                          <span className="whitespace-nowrap font-bold text-blue-600 tabular-nums">
+                            {formatMoneyEGP(deal.amount_minor)}
+                          </span>
+                          {deal.expected_close_date ? (
+                            <span className="text-[11px] text-slate-400 tabular-nums">
+                              {formatCairoDate(deal.expected_close_date)}
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+                    ))}
+                    {board && count > cards.length ? (
+                      <p className="px-1 text-[11px] text-slate-500 tabular-nums">
+                        {fillTemplate(ar.list.previewNote, { shown: cards.length, count })}
+                      </p>
+                    ) : null}
                   </div>
 
                   <button
                     type="button"
                     onClick={() => navigate(`/deals/new?stageId=${stage.id}`)}
-                    className="flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-300 bg-white/60 text-xs font-medium text-slate-500 transition-all hover:border-blue-400 hover:bg-white hover:text-blue-600 active:scale-[0.98] cursor-pointer"
+                    className="flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-300 bg-white/60 text-xs font-medium text-slate-500 transition-all hover:border-blue-400 hover:bg-white hover:text-blue-600"
                   >
                     <PlusIcon />
                     <span>{ar.deals.addButton}</span>
@@ -326,76 +358,36 @@ export function DealsPage() {
               );
             })}
         </div>
+      ) : dealsQuery.isSuccess && total === 0 && !state.isFiltered ? (
+        <EmptyState
+          message={ar.deals.empty}
+          actionLabel={ar.deals.addButton}
+          onAction={() => navigate('/deals/new')}
+        />
       ) : (
-        /* Daylight Table View */
-        <div className="crm-card animate-card-rise overflow-x-auto rounded-xl">
-          <table className="w-full text-sm text-start">
-            <thead className="border-b border-slate-200 bg-slate-50/70 text-xs text-slate-500">
-              <tr>
-                <th className="px-4 py-3 font-semibold text-start">{ar.deals.titleLabel}</th>
-                <th className="px-4 py-3 font-semibold text-start">{ar.deals.companyLabel}</th>
-                <th className="px-4 py-3 font-semibold text-start">{ar.deals.stageLabel}</th>
-                <th className="px-4 py-3 font-semibold text-start">{ar.deals.amountLabel}</th>
-                <th className="px-4 py-3 font-semibold text-start">{ar.deals.priorityLabel}</th>
-                <th className="px-4 py-3 font-semibold text-start">
-                  {ar.deals.expectedCloseLabel}
-                </th>
-                <th className="px-4 py-3 font-semibold text-end">{ar.common.actions}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {filteredDeals.map((deal) => {
-                const company = deal.company_id ? companyById.get(deal.company_id) : null;
-                const contact = deal.contact_id ? contactById.get(deal.contact_id) : null;
-
-                return (
-                  <tr key={deal.id} className="transition-colors hover:bg-blue-50/35">
-                    <td className="px-4 py-3 font-semibold text-slate-900">
-                      <Link to={`/deals/${deal.id}`} className="hover:text-blue-600">
-                        {deal.title}
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3 text-xs text-slate-600">
-                      {[company?.name, contact?.name].filter(Boolean).join(' • ') || '—'}
-                    </td>
-                    <td className="px-4 py-3 min-w-[175px]">
-                      <SearchableSelect
-                        size="sm"
-                        value={deal.stage_id}
-                        options={stageOptions}
-                        onChange={(nextStageId) => {
-                          updateDeal.mutate({
-                            id: deal.id,
-                            patch: { stage_id: nextStageId },
-                          });
-                          notify(ar.common.toastStageMoved);
-                        }}
-                      />
-                    </td>
-                    <td className="px-4 py-3 text-xs font-bold text-blue-600 tabular-nums whitespace-nowrap">
-                      {formatMoneyEGP(deal.amount_minor)}
-                    </td>
-                    <td className="px-4 py-3">
-                      <PriorityBadge priority={deal.priority} />
-                    </td>
-                    <td className="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">
-                      {formatCairoDate(deal.expected_close_date)}
-                    </td>
-                    <td className="px-4 py-3 text-end">
-                      <Link
-                        to={`/deals/${deal.id}/edit`}
-                        title={ar.common.edit}
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-900"
-                      >
-                        <EditIcon />
-                      </Link>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          columns={columns}
+          rows={rows}
+          total={total}
+          isLoading={dealsQuery.isPending}
+          isFetching={dealsQuery.isFetching}
+          isFiltered={state.isFiltered}
+          emptyMessage={ar.deals.empty}
+          rowKey={(deal) => deal.id}
+          sort={state.sort}
+          dir={state.dir}
+          onSort={(key) => state.setSort(key)}
+          footer={
+            <Pager
+              page={page}
+              pageSize={state.pageSize}
+              total={total}
+              onPage={state.setPage}
+              onPageSize={state.setPageSize}
+              disabled={dealsQuery.isFetching}
+            />
+          }
+        />
       )}
     </section>
   );

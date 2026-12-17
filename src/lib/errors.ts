@@ -60,6 +60,14 @@ export function mapErrorToArabic(error: unknown): string {
     return ar.errors.notPlatformAdmin;
   }
 
+  if (msg.includes('display_name_too_long')) {
+    return ar.errors.displayNameTooLong;
+  }
+
+  if (msg.includes('member_not_found')) {
+    return ar.errors.memberNotFound;
+  }
+
   if (msg.includes('payment_plan_exists')) {
     return ar.paymentPlans.errors.exists;
   }
@@ -142,6 +150,60 @@ export function mapErrorToArabic(error: unknown): string {
 
   if (msg.includes('quotation_already_converted')) {
     return ar.quotations.errorAlreadyConverted;
+  }
+
+  if (msg.includes('quotation_needs_deal')) {
+    return ar.quotations.errorNeedsDeal;
+  }
+
+  if (msg.includes('quotation_rejected')) {
+    return ar.quotations.errorRejected;
+  }
+
+  if (msg.includes('quotation_has_no_lines')) {
+    return ar.quotations.errorNoLines;
+  }
+
+  // The invoice chain and its receipts. Each refusal has its own sentence, because the fix a
+  // user has to make differs: send the draft, remove the payments, pick a due date.
+  if (msg.includes('invoice_is_draft')) {
+    return ar.invoices.errors.draftNotPayable;
+  }
+
+  if (msg.includes('invoice_is_void') || msg.includes('invoice_already_void')) {
+    return ar.invoices.errors.voidNotPayable;
+  }
+
+  if (msg.includes('payment_exceeds_invoice')) {
+    return ar.invoices.errors.overPayment;
+  }
+
+  if (msg.includes('invoice_has_payments')) {
+    return ar.invoices.errors.hasPayments;
+  }
+
+  if (msg.includes('void_reason_required')) {
+    return ar.invoices.errors.voidReason;
+  }
+
+  if (msg.includes('invoice_needs_lines')) {
+    return ar.invoices.errors.needsLines;
+  }
+
+  if (msg.includes('invoice_due_date_required')) {
+    return ar.invoices.errors.dueDate;
+  }
+
+  if (msg.includes('invoice_must_start_as_draft')) {
+    return ar.invoices.errors.mustStartDraft;
+  }
+
+  if (msg.includes('invoice_paid_needs_payments')) {
+    return ar.invoices.errors.paidFromPayments;
+  }
+
+  if (msg.includes('invoice_delete_not_allowed')) {
+    return ar.invoices.errors.noDelete;
   }
 
   if (msg.includes('quotation_not_accepted')) {

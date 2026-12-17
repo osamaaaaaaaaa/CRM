@@ -28,7 +28,12 @@ vi.mock('../../lib/supabase', () => ({
  */
 function priceMatcher(minor: number) {
   const expected = formatMoneyEGP(minor).replace(/[\u200e\u200f\u00a0\s]/g, '');
-  return (content: string) => content.replace(/[\u200e\u200f\u00a0\s]/g, '') === expected;
+  // The amount and its currency suffix are two nodes inside the figure cell, so the
+  // matcher reads the cell's whole textContent instead of one text node.
+  return () =>
+    [...document.querySelectorAll('.rw-price__amount')].find(
+      (el) => (el.textContent ?? '').replace(/[\u200e\u200f\u00a0\s]/g, '') === expected
+    ) ?? null;
 }
 
 function renderPage() {
@@ -60,7 +65,7 @@ describe('LandingPage', () => {
     renderPage();
     for (const plan of LANDING_PLANS) {
       expect(screen.getByRole('heading', { name: ar.plans.names[plan.code] })).toBeDefined();
-      expect(screen.getByText(priceMatcher(plan.priceMonthMinor))).toBeDefined();
+      expect(priceMatcher(plan.priceMonthMinor)()).not.toBeNull();
     }
   });
 
@@ -71,7 +76,7 @@ describe('LandingPage', () => {
     await user.click(screen.getByRole('button', { name: new RegExp(ar.landing.pricing.yearly) }));
 
     for (const plan of LANDING_PLANS) {
-      expect(screen.getByText(priceMatcher(plan.priceYearMinor))).toBeDefined();
+      expect(priceMatcher(plan.priceYearMinor)()).not.toBeNull();
     }
   });
 

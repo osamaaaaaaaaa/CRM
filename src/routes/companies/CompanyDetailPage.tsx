@@ -7,10 +7,13 @@ import { formatCityLabel, formatIndustryLabel } from '../../lib/options';
 import { useTenantImageUrlQuery } from '../../features/storage/api';
 import { useCompanyQuery } from '../../features/companies/queries';
 import { useDeleteCompanyMutation } from '../../features/companies/mutations';
-import { useContactsQuery } from '../../features/contacts/queries';
+import { useContactsPageQuery } from '../../features/contacts/queries';
+import { useDealsPageQuery } from '../../features/deals/queries';
+import { useInvoicesPageQuery } from '../../features/invoices/queries';
+import { useQuery } from '@tanstack/react-query';
+import { callRpc } from '../../lib/rpc';
+import { PreviewCard } from '../../components/ui/table/PreviewCard';
 import { useTenantModules } from '../../features/modules/api';
-import { useDealsQuery } from '../../features/deals/queries';
-import { useInvoicesQuery } from '../../features/invoices/queries';
 import { displayStatus } from '../../features/invoices/status';
 import { InvoiceStatusBadge } from '../../components/ui/Badge';
 import { MailLauncher } from '../../components/mail/MailPanel';
@@ -35,10 +38,47 @@ export function CompanyDetailPage() {
   const { notify } = useToast();
 
   const companyQuery = useCompanyQuery(id);
-  const contactsQuery = useContactsQuery();
   const { isEnabled } = useTenantModules();
-  const dealsQuery = useDealsQuery();
-  const invoicesQuery = useInvoicesQuery();
+
+  /**
+   * The three related lists are the server's, filtered to this company. They used to be the
+   * whole tenant's contacts, deals and invoices loaded and then filtered in the browser, which
+   * silently showed a partial company the moment the tenant passed the fetch cap.
+   */
+  const contactsQuery = useContactsPageQuery({
+    page: 1,
+    pageSize: 25,
+    sort: 'name',
+    dir: 'asc',
+    search: '',
+    companyId: id ?? '',
+  });
+  const dealsQuery = useDealsPageQuery({
+    page: 1,
+    pageSize: 25,
+    sort: 'created_at',
+    dir: 'desc',
+    search: '',
+    companyId: id ?? '',
+  });
+  const invoicesQuery = useInvoicesPageQuery({
+    page: 1,
+    pageSize: 25,
+    sort: 'issue_date',
+    dir: 'desc',
+    search: '',
+    tab: 'all',
+    companyId: id ?? '',
+  });
+  const dealTotalsQuery = useQuery({
+    queryKey: ['companies', id ?? '', 'deal_totals'],
+    queryFn: () =>
+      callRpc<Array<{ company_id: string; deals_count: number; total_minor: number }>>(
+        'company_deal_totals',
+        { p_company_ids: [id] }
+      ),
+    enabled: Boolean(id),
+  });
   const deleteCompany = useDeleteCompanyMutation();
 
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -59,10 +99,15 @@ export function CompanyDetailPage() {
   }
   if (!company) return <NoPermissionState />;
 
-  const companyContacts = (contactsQuery.data ?? []).filter((c) => c.company_id === company.id);
-  const companyDeals = (dealsQuery.data ?? []).filter((d) => d.company_id === company.id);
-  const companyInvoices = (invoicesQuery.data ?? []).filter((i) => i.company_id === company.id);
-  const totalDealsMinor = companyDeals.reduce((acc, d) => acc + d.amount_minor, 0);
+  const PREVIEW_ROWS = 5;
+  const companyContacts = (contactsQuery.data?.rows ?? []).slice(0, PREVIEW_ROWS);
+  const companyDeals = (dealsQuery.data?.rows ?? []).slice(0, PREVIEW_ROWS);
+  const companyInvoices = (invoicesQuery.data?.rows ?? []).slice(0, PREVIEW_ROWS);
+  const contactsTotal = contactsQuery.data?.total ?? 0;
+  const dealsTotal = dealsQuery.data?.total ?? 0;
+  const invoicesTotal = invoicesQuery.data?.total ?? 0;
+  // The company's deal value, summed by company_deal_totals, not by adding up a preview.
+  const totalDealsMinor = dealTotalsQuery.data?.[0]?.total_minor ?? 0;
   // A company carries no email column of its own, so the panel opens on the first
   // contact that has one and lets him type another.
   const mailAddress = companyContacts.map((c) => c.email).find((email) => email !== null) ?? null;
@@ -202,12 +247,20 @@ export function CompanyDetailPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <div className="crm-card animate-card-rise stagger-2 rounded-xl p-5 space-y-3">
-          <h3 className="text-sm font-bold text-slate-900">{ar.companies.contactsTabTitle}</h3>
+        <PreviewCard
+          title={ar.companies.contactsTabTitle}
+          total={contactsTotal}
+          shown={companyContacts.length}
+          isLoading={contactsQuery.isLoading}
+          isError={contactsQuery.isError}
+          onRetry={() => void contactsQuery.refetch()}
+          seeAllHref={`/contacts?company=${company.id}`}
+          emptyMessage={ar.contacts.empty}
+        >
           {companyContacts.length === 0 ? (
-            <p className="py-4 text-xs text-slate-400">{ar.contacts.empty}</p>
+            <p className="px-4 py-4 text-xs text-slate-400">{ar.contacts.empty}</p>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-slate-100 px-4">
               {companyContacts.map((c) => (
                 <Link
                   key={c.id}
@@ -222,14 +275,22 @@ export function CompanyDetailPage() {
               ))}
             </div>
           )}
-        </div>
+        </PreviewCard>
 
-        <div className="crm-card animate-card-rise stagger-3 rounded-xl p-5 space-y-3">
-          <h3 className="text-sm font-bold text-slate-900">{ar.companies.dealsTabTitle}</h3>
+        <PreviewCard
+          title={ar.companies.dealsTabTitle}
+          total={dealsTotal}
+          shown={companyDeals.length}
+          isLoading={dealsQuery.isLoading}
+          isError={dealsQuery.isError}
+          onRetry={() => void dealsQuery.refetch()}
+          seeAllHref={`/deals?company=${company.id}`}
+          emptyMessage={ar.deals.empty}
+        >
           {companyDeals.length === 0 ? (
-            <p className="py-4 text-xs text-slate-400">{ar.deals.empty}</p>
+            <p className="px-4 py-4 text-xs text-slate-400">{ar.deals.empty}</p>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-slate-100 px-4">
               {companyDeals.map((d) => (
                 <Link
                   key={d.id}
@@ -244,12 +305,20 @@ export function CompanyDetailPage() {
               ))}
             </div>
           )}
-        </div>
+        </PreviewCard>
       </div>
 
-      <div className="crm-card animate-card-rise stagger-3 rounded-xl p-5 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-bold text-slate-900">{ar.companies.invoicesTabTitle}</h3>
+      <PreviewCard
+        title={ar.companies.invoicesTabTitle}
+        total={invoicesTotal}
+        shown={companyInvoices.length}
+        isLoading={invoicesQuery.isLoading}
+        isError={invoicesQuery.isError}
+        onRetry={() => void invoicesQuery.refetch()}
+        seeAllHref={`/invoices?company=${company.id}`}
+        emptyMessage={ar.invoices.empty}
+      >
+        <div className="flex flex-wrap items-center justify-end gap-2 px-4 pt-3">
           <Button
             variant="secondary"
             size="sm"
@@ -260,9 +329,9 @@ export function CompanyDetailPage() {
           </Button>
         </div>
         {companyInvoices.length === 0 ? (
-          <p className="py-4 text-xs text-slate-400">{ar.invoices.empty}</p>
+          <p className="px-4 py-4 text-xs text-slate-400">{ar.invoices.empty}</p>
         ) : (
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-slate-100 px-4">
             {companyInvoices.map((invoice) => (
               <Link
                 key={invoice.id}
@@ -282,7 +351,7 @@ export function CompanyDetailPage() {
             ))}
           </div>
         )}
-      </div>
+      </PreviewCard>
 
       <ConfirmDialog
         open={deleteOpen}

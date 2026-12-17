@@ -118,10 +118,14 @@ export function getInvoiceStatusDotClass(status: string): string {
   switch (status) {
     case 'sent':
       return 'bg-sky-500';
+    case 'partially_paid':
+      return 'bg-teal-500';
     case 'paid':
       return 'bg-emerald-500';
     case 'overdue':
       return 'bg-rose-500';
+    case 'void':
+      return 'bg-slate-300';
     default:
       return 'bg-slate-400';
   }
@@ -134,8 +138,10 @@ export function InvoiceStatusBadge({ status }: { status: string }) {
   const toneMap: Record<string, string> = {
     draft: 'border-slate-200 bg-slate-100 text-slate-600',
     sent: 'border-sky-200 bg-sky-50 text-sky-700',
+    partially_paid: 'border-teal-200 bg-teal-50 text-teal-700',
     paid: 'border-emerald-200 bg-emerald-50 text-emerald-700',
     overdue: 'border-rose-200 bg-rose-50 text-rose-700',
+    void: 'border-slate-200 bg-slate-100 text-slate-500 line-through',
   };
 
   return (

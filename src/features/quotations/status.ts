@@ -36,9 +36,13 @@ export function isEditable(quotation: Pick<Quotation, 'status' | 'invoice_id'>):
   return quotation.status === 'draft' && quotation.invoice_id === null;
 }
 
-/** Only a quotation the customer accepted becomes an invoice, and only once. */
+/**
+ * A quotation becomes one invoice, and converting it is the moment the customer said yes: a
+ * draft or a sent quotation is converted too, and the conversion records the acceptance. A
+ * rejected one has to be re-sent first, and a converted one never converts again.
+ */
 export function canConvert(quotation: Pick<Quotation, 'status' | 'invoice_id'>): boolean {
-  return quotation.status === 'accepted' && quotation.invoice_id === null;
+  return quotation.invoice_id === null && quotation.status !== 'rejected';
 }
 
 export function isConverted(quotation: Pick<Quotation, 'invoice_id'>): boolean {

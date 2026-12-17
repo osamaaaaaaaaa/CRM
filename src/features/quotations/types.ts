@@ -28,6 +28,8 @@ export interface QuotationInput {
   issue_date: string;
   valid_until: string | null;
   discount_minor: number;
+  /** The rate the quotation was written on; zero means it was quoted without VAT. */
+  vat_rate_bp: number;
   notes: string | null;
   lines: QuotationLineInput[];
 }

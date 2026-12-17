@@ -1,4 +1,5 @@
 import { supabase } from '../../lib/supabase';
+import { orSearch, rangeFor, type Page, type SortDir } from '../../lib/paging';
 import type {
   Deal,
   DealInsert,
@@ -44,6 +45,43 @@ export async function listDeals(): Promise<Deal[]> {
     .limit(200);
   if (error) throw error;
   return data;
+}
+
+export const DEAL_SORTS = [
+  'title',
+  'amount_minor',
+  'expected_close_date',
+  'priority',
+  'created_at',
+] as const;
+export type DealSort = (typeof DEAL_SORTS)[number];
+
+export interface DealListParams {
+  page: number;
+  pageSize: number;
+  sort: DealSort;
+  dir: SortDir;
+  search: string;
+  stageId?: string;
+  priority?: string;
+  companyId?: string;
+}
+
+/** One page of deals, filtered and ordered by the database. */
+export async function listDealsPage(params: DealListParams): Promise<Page<Deal>> {
+  let query = supabase.from('deals').select('*', { count: 'exact' });
+  if (params.stageId) query = query.eq('stage_id', params.stageId);
+  if (params.priority) query = query.eq('priority', params.priority);
+  if (params.companyId) query = query.eq('company_id', params.companyId);
+  const term = params.search.trim();
+  if (term) query = query.or(orSearch(['title', 'notes'], term));
+  const { from, to } = rangeFor(params.page, params.pageSize);
+  const { data, error, count } = await query
+    .order(params.sort, { ascending: params.dir === 'asc', nullsFirst: false })
+    .order('id', { ascending: true })
+    .range(from, to);
+  if (error) throw error;
+  return { rows: data ?? [], total: count ?? 0 };
 }
 
 export async function getDealById(id: string): Promise<Deal | null> {

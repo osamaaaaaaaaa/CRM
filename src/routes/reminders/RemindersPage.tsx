@@ -1,90 +1,89 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ar } from '../../i18n/ar';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDateTime } from '../../lib/format';
-import { fillTemplate } from '../../lib/template';
-import { useRemindersQuery } from '../../features/reminders/queries';
+import {
+  useActivitiesPageQuery,
+  useActivityTabCountsQuery,
+} from '../../features/activities/queries';
+import type { ActivityRow, ActivitySort, ActivityTab } from '../../features/activities/api';
 import { useNow } from '../../features/reminders/useNow';
 import { relativeDueLabel } from '../../features/reminders/relative';
 import { bucketFor } from '../../features/reminders/schedule';
-import type { Reminder } from '../../features/reminders/types';
-import { useLeadsQuery } from '../../features/leads/queries';
-import { useDealsQuery } from '../../features/deals/queries';
 import { PriorityBadge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { ClockIcon, PlusIcon } from '../../components/ui/Icons';
 import { ReminderActions } from '../../components/reminders/ReminderActions';
 import { ReminderForm } from '../../components/reminders/ReminderForm';
-import {
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  NoPermissionState,
-} from '../../components/ui/StateView';
+import { Pager } from '../../components/ui/table/Pager';
+import { SearchField } from '../../components/ui/table/SearchField';
+import { usePageClamp, useTableState } from '../../components/ui/table/useTableState';
+import { EmptyState, ErrorState, NoPermissionState } from '../../components/ui/StateView';
 
-type SectionKey = 'overdue' | 'today' | 'upcoming';
+const TABS: Array<{ key: ActivityTab; label: string; empty: string; accent: string }> = [
+  {
+    key: 'overdue',
+    label: ar.reminders.bucketOverdue,
+    empty: ar.reminders.emptyOverdue,
+    accent: 'border-s-rose-500',
+  },
+  {
+    key: 'today',
+    label: ar.reminders.bucketToday,
+    empty: ar.reminders.emptyToday,
+    accent: 'border-s-blue-500',
+  },
+  {
+    key: 'upcoming',
+    label: ar.reminders.bucketUpcoming,
+    empty: ar.reminders.emptyUpcoming,
+    accent: 'border-s-slate-300',
+  },
+];
 
 export function RemindersPage() {
   const now = useNow(30_000);
-  const remindersQuery = useRemindersQuery();
-  const leadsQuery = useLeadsQuery();
-  const dealsQuery = useDealsQuery();
+  const [params, setParams] = useSearchParams();
+  const tabParam = params.get('tab');
+  const tab: ActivityTab = TABS.some((entry) => entry.key === tabParam)
+    ? (tabParam as ActivityTab)
+    : 'today';
 
+  const state = useTableState({ defaultSort: 'due_at', defaultDir: 'asc' });
   const [composerOpen, setComposerOpen] = useState(false);
 
-  const leadById = useMemo(
-    () => new Map((leadsQuery.data ?? []).map((lead) => [lead.id, lead.name])),
-    [leadsQuery.data]
+  const remindersQuery = useActivitiesPageQuery({
+    page: state.page,
+    pageSize: state.pageSize,
+    sort: state.sort as ActivitySort,
+    dir: state.dir,
+    search: state.search,
+    tab,
+    dueOnly: true,
+  });
+  const countsQuery = useActivityTabCountsQuery({ dueOnly: true });
+
+  const rows = remindersQuery.data?.rows ?? [];
+  const total = remindersQuery.data?.total ?? 0;
+  const page = usePageClamp(
+    state.page,
+    total,
+    state.pageSize,
+    state.setPage,
+    remindersQuery.isSuccess
   );
-  const dealById = useMemo(
-    () => new Map((dealsQuery.data ?? []).map((deal) => [deal.id, deal.title])),
-    [dealsQuery.data]
-  );
+  const current = TABS.find((entry) => entry.key === tab) ?? TABS[1]!;
 
-  const sections = useMemo(() => {
-    const groups: Record<SectionKey, Reminder[]> = { overdue: [], today: [], upcoming: [] };
-    for (const item of remindersQuery.data ?? []) {
-      const bucket = bucketFor(item.due_at, item.completed_at, now);
-      if (bucket === 'done') continue;
-      groups[bucket].push(item);
-    }
-    return groups;
-  }, [remindersQuery.data, now]);
+  function setTab(next: ActivityTab) {
+    const query = new URLSearchParams(params);
+    query.set('tab', next);
+    query.delete('page');
+    setParams(query, { replace: true });
+  }
 
-  const total = sections.overdue.length + sections.today.length + sections.upcoming.length;
-
-  const sectionMeta: Array<{
-    key: SectionKey;
-    title: string;
-    empty: string;
-    accent: string;
-  }> = [
-    {
-      key: 'overdue',
-      title: fillTemplate(ar.reminders.bucketOverdueCount, { count: sections.overdue.length }),
-      empty: ar.reminders.emptyOverdue,
-      accent: 'border-s-rose-500',
-    },
-    {
-      key: 'today',
-      title: fillTemplate(ar.reminders.bucketTodayCount, { count: sections.today.length }),
-      empty: ar.reminders.emptyToday,
-      accent: 'border-s-blue-500',
-    },
-    {
-      key: 'upcoming',
-      title: fillTemplate(ar.reminders.bucketUpcomingCount, { count: sections.upcoming.length }),
-      empty: ar.reminders.emptyUpcoming,
-      accent: 'border-s-slate-300',
-    },
-  ];
-
-  function renderRow(item: Reminder) {
+  function renderRow(item: ActivityRow) {
     const overdue = bucketFor(item.due_at, item.completed_at, now) === 'overdue';
-    const leadName = item.lead_id ? leadById.get(item.lead_id) : undefined;
-    const dealTitle = item.deal_id ? dealById.get(item.deal_id) : undefined;
-
     return (
       <li
         key={item.id}
@@ -109,21 +108,21 @@ export function RemindersPage() {
               {relativeDueLabel(item.due_at, now)}
             </span>
 
-            {item.lead_id && leadName ? (
+            {item.lead ? (
               <Link
-                to={`/leads/${item.lead_id}`}
+                to={`/leads/${item.lead.id}`}
                 className="font-semibold text-blue-600 hover:underline"
               >
-                {ar.reminders.linkedLeadPrefix}: {leadName}
+                {ar.reminders.linkedLeadPrefix}: {item.lead.name}
               </Link>
             ) : null}
 
-            {item.deal_id && dealTitle ? (
+            {item.deal ? (
               <Link
-                to={`/deals/${item.deal_id}`}
+                to={`/deals/${item.deal.id}`}
                 className="font-semibold text-sky-600 hover:underline"
               >
-                {ar.reminders.linkedDealPrefix}: {dealTitle}
+                {ar.reminders.linkedDealPrefix}: {item.deal.title}
               </Link>
             ) : null}
           </div>
@@ -133,6 +132,9 @@ export function RemindersPage() {
       </li>
     );
   }
+
+  if (remindersQuery.isError && isPermissionError(remindersQuery.error))
+    return <NoPermissionState />;
 
   return (
     <section className="space-y-5">
@@ -159,42 +161,83 @@ export function RemindersPage() {
         </div>
       ) : null}
 
-      {remindersQuery.isLoading ? (
-        <LoadingState />
-      ) : remindersQuery.isError ? (
-        isPermissionError(remindersQuery.error) ? (
-          <NoPermissionState />
-        ) : (
-          <ErrorState
-            message={mapErrorToArabic(remindersQuery.error)}
-            onRetry={() => void remindersQuery.refetch()}
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <div
+          role="tablist"
+          aria-label={ar.reminders.title}
+          className="inline-flex w-full rounded-lg border border-slate-200 bg-white p-0.5 text-xs shadow-2xs sm:w-auto"
+        >
+          {TABS.map((entry) => {
+            const active = entry.key === tab;
+            const count = countsQuery.data?.[entry.key];
+            return (
+              <button
+                key={entry.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setTab(entry.key)}
+                className={`inline-flex h-8 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md px-3 transition-all sm:flex-none ${
+                  active
+                    ? 'bg-blue-600 font-semibold text-white shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <span>{entry.label}</span>
+                <span
+                  className={`rounded-full px-1.5 text-[10px] font-semibold tabular-nums ${
+                    active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  {count === undefined ? '—' : count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="sm:w-64">
+          <SearchField
+            value={state.searchInput}
+            onChange={state.setSearchInput}
+            placeholder={ar.reminders.searchPlaceholder}
           />
-        )
-      ) : total === 0 ? (
+        </div>
+      </div>
+
+      {remindersQuery.isError && !isPermissionError(remindersQuery.error) ? (
+        <ErrorState
+          message={mapErrorToArabic(remindersQuery.error)}
+          onRetry={() => void remindersQuery.refetch()}
+        />
+      ) : remindersQuery.isSuccess && total === 0 && !state.isFiltered ? (
         <EmptyState
-          message={ar.reminders.emptyAll}
+          message={tab === 'overdue' ? ar.reminders.emptyOverdue : current.empty}
           actionLabel={ar.reminders.emptyAllAction}
           onAction={() => setComposerOpen(true)}
         />
       ) : (
-        <div className="space-y-4">
-          {sectionMeta.map((section) => (
-            <div
-              key={section.key}
-              className="crm-card animate-card-rise rounded-xl overflow-hidden"
-            >
-              <div className={`border-s-4 ${section.accent} bg-slate-50/70 px-4 py-2.5`}>
-                <p className="text-xs font-bold text-slate-700">{section.title}</p>
-              </div>
-              {sections[section.key].length === 0 ? (
-                <p className="px-4 py-4 text-xs text-slate-400">{section.empty}</p>
-              ) : (
-                <ul className="divide-y divide-slate-100">
-                  {sections[section.key].map((item) => renderRow(item))}
-                </ul>
-              )}
+        <div className={`crm-card rounded-xl border-s-4 ${current.accent}`}>
+          {remindersQuery.isPending ? (
+            <div className="space-y-2 p-4">
+              {Array.from({ length: 4 }).map((_, index) => (
+                <div key={index} className="h-12 animate-shimmer rounded-lg" />
+              ))}
             </div>
-          ))}
+          ) : rows.length === 0 ? (
+            <p className="px-4 py-10 text-center text-xs text-slate-400">{current.empty}</p>
+          ) : (
+            <ul className="divide-y divide-slate-100">{rows.map(renderRow)}</ul>
+          )}
+
+          <Pager
+            page={page}
+            pageSize={state.pageSize}
+            total={total}
+            onPage={state.setPage}
+            onPageSize={state.setPageSize}
+            disabled={remindersQuery.isFetching}
+          />
         </div>
       )}
 

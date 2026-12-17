@@ -1,5 +1,87 @@
 import { supabase } from '../../lib/supabase';
-import type { Invoice, InvoiceInput, InvoiceLine, InvoiceStatus } from './types';
+import { orSearch, rangeFor, type Page, type SortDir } from '../../lib/paging';
+import type { Invoice, InvoiceInput, InvoiceLine } from './types';
+
+export const INVOICE_SORTS = ['issue_date', 'due_date', 'total_minor', 'number', 'buyer_name'] as const;
+export type InvoiceSort = (typeof INVOICE_SORTS)[number];
+
+/**
+ * The invoice tabs. `overdue` is a sent invoice past its due date; `partially_paid` and `void`
+ * are the chain's own statuses, so the tabs and the rows cannot disagree about what exists.
+ */
+export type InvoiceTab = 'all' | 'draft' | 'sent' | 'partially_paid' | 'paid' | 'overdue' | 'void';
+
+/** An invoice row with its receipts, so the balance is computed from this invoice's own rows. */
+export type InvoiceListRow = Invoice & { payments: Array<{ amount_minor: number }> };
+
+export interface InvoiceListParams {
+  page: number;
+  pageSize: number;
+  sort: InvoiceSort;
+  dir: SortDir;
+  search: string;
+  tab: InvoiceTab;
+  companyId?: string;
+}
+
+export async function listInvoicesPage(params: InvoiceListParams): Promise<Page<InvoiceListRow>> {
+  // The receipts come with the row: an invoice's balance is the sum of its own payments, so it
+  // never needs the tenant's whole payment ledger loaded in the browser.
+  let query = supabase
+    .from('invoices')
+    .select('*, payments:invoice_payments(amount_minor)', { count: 'exact' });
+  const today = new Date().toISOString().slice(0, 10);
+  if (params.tab === 'draft') query = query.eq('status', 'draft');
+  if (params.tab === 'sent') query = query.eq('status', 'sent').gte('due_date', today);
+  if (params.tab === 'partially_paid') query = query.eq('status', 'partially_paid');
+  if (params.tab === 'paid') query = query.eq('status', 'paid');
+  if (params.tab === 'void') query = query.eq('status', 'void');
+  if (params.tab === 'overdue') query = query.eq('status', 'sent').lt('due_date', today);
+  if (params.companyId) query = query.eq('company_id', params.companyId);
+  const term = params.search.trim();
+  if (term) query = query.or(orSearch(['number', 'buyer_name'], term));
+  const { from, to } = rangeFor(params.page, params.pageSize);
+  const { data, error, count } = await query
+    .order(params.sort, { ascending: params.dir === 'asc', nullsFirst: false })
+    .order('id', { ascending: true })
+    .range(from, to);
+  if (error) throw error;
+  return { rows: (data ?? []) as unknown as InvoiceListRow[], total: count ?? 0 };
+}
+
+/** How many invoices sit in each tab, counted by the server. */
+export async function countInvoicesByTab(): Promise<Record<InvoiceTab, number>> {
+  const today = new Date().toISOString().slice(0, 10);
+  const build = (apply?: (query: ReturnType<typeof baseQuery>) => void) => {
+    const query = baseQuery();
+    apply?.(query);
+    return query;
+  };
+  function baseQuery() {
+    return supabase.from('invoices').select('id', { count: 'exact', head: true });
+  }
+  const [all, draft, sent, partial, paid, overdue, voided] = await Promise.all([
+    build(),
+    build((q) => q.eq('status', 'draft')),
+    build((q) => q.eq('status', 'sent').gte('due_date', today)),
+    build((q) => q.eq('status', 'partially_paid')),
+    build((q) => q.eq('status', 'paid')),
+    build((q) => q.eq('status', 'sent').lt('due_date', today)),
+    build((q) => q.eq('status', 'void')),
+  ]);
+  for (const result of [all, draft, sent, partial, paid, overdue, voided]) {
+    if (result.error) throw result.error;
+  }
+  return {
+    all: all.count ?? 0,
+    draft: draft.count ?? 0,
+    sent: sent.count ?? 0,
+    partially_paid: partial.count ?? 0,
+    paid: paid.count ?? 0,
+    overdue: overdue.count ?? 0,
+    void: voided.count ?? 0,
+  };
+}
 
 const LIST_LIMIT = 500;
 
@@ -54,8 +136,10 @@ function headerPatch(input: InvoiceInput) {
     company_id: input.company_id || null,
     contact_id: input.contact_id || null,
     deal_id: input.deal_id || null,
+    quotation_id: input.quotation_id || null,
     issue_date: input.issue_date,
     due_date: input.due_date || null,
+    vat_rate_bp: input.vat_rate_bp,
     notes: input.notes?.trim() || null,
   };
 }
@@ -66,6 +150,10 @@ function headerPatch(input: InvoiceInput) {
  * The discount is written after the lines exist: the database refuses a discount larger
  * than the subtotal, and an invoice with no lines yet has a subtotal of zero. The row that
  * comes back is re-read, so every total is the one the database computed.
+ *
+ * If the lines cannot be written, the numbered invoice is cancelled rather than left behind:
+ * a number that has been issued is never deleted, so the only honest way to drop a header that
+ * never got its lines is to void it with the reason.
  */
 export async function createInvoice(input: InvoiceInput): Promise<Invoice> {
   const { data: created, error: headerError } = await supabase
@@ -79,8 +167,10 @@ export async function createInvoice(input: InvoiceInput): Promise<Invoice> {
   if (rows.length > 0) {
     const { error: linesError } = await supabase.from('invoice_lines').insert(rows);
     if (linesError) {
-      // Never leave a numbered invoice behind with no lines.
-      await supabase.from('invoices').delete().eq('id', created.id);
+      await supabase.rpc('void_invoice', {
+        p_invoice_id: created.id,
+        p_reason: 'لم تكتمل بنود الفاتورة',
+      });
       throw linesError;
     }
   }
@@ -128,10 +218,17 @@ export async function updateInvoice(id: string, input: InvoiceInput): Promise<In
   return saved;
 }
 
-export async function updateInvoiceStatus(id: string, status: InvoiceStatus): Promise<Invoice> {
+/**
+ * Move an invoice between the two states the editor owns.
+ *
+ * `paid` and `partially_paid` are deliberately not accepted here: they are the database's
+ * reading of the recorded payments, and a screen that could set them by hand would let an
+ * invoice claim money that was never received.
+ */
+export async function updateInvoiceStatus(id: string, status: 'draft' | 'sent'): Promise<Invoice> {
   const { data, error } = await supabase
     .from('invoices')
-    .update({ status, paid_at: status === 'paid' ? new Date().toISOString() : null })
+    .update({ status })
     .eq('id', id)
     .select('*')
     .single();
@@ -139,7 +236,15 @@ export async function updateInvoiceStatus(id: string, status: InvoiceStatus): Pr
   return data;
 }
 
-export async function deleteInvoice(id: string): Promise<void> {
-  const { error } = await supabase.from('invoices').delete().eq('id', id);
+/**
+ * Cancel an invoice. The number stays on the record and is never reused, which is what keeps
+ * the series unbroken; the reason is required and shows on the invoice afterwards.
+ */
+export async function voidInvoice(id: string, reason: string): Promise<Invoice> {
+  const { data, error } = await supabase.rpc('void_invoice', {
+    p_invoice_id: id,
+    p_reason: reason,
+  });
   if (error) throw error;
+  return data as Invoice;
 }

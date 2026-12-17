@@ -1,21 +1,28 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ar } from '../../i18n/ar';
-import { fillTemplate } from '../../lib/template';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDateTime } from '../../lib/format';
-import { useUnitVisitsQuery } from '../../features/visits/queries';
+import {
+  useUnitVisitsQuery,
+  useVisitTabCounts,
+} from '../../features/visits/queries';
+import type { VisitRow, VisitSort, VisitTab } from '../../features/visits/api';
 import {
   useCreateUnitVisitMutation,
   useUpdateUnitVisitMutation,
 } from '../../features/visits/mutations';
-import { isOpen, visitBucket, type VisitBucket } from '../../features/visits/schedule';
+import { isOpen } from '../../features/visits/schedule';
 import type { UnitVisit } from '../../features/visits/types';
 import { useUnitOptionsQuery } from '../../features/reservations/queries';
 import { useLeadsQuery } from '../../features/leads/queries';
-import { useNow } from '../../features/reminders/useNow';
+import { canWriteBusiness } from '../../features/auth/permissions';
 import { Button } from '../../components/ui/Button';
+import { Pager } from '../../components/ui/table/Pager';
+import { SearchField } from '../../components/ui/table/SearchField';
+import { usePageClamp, useTableState } from '../../components/ui/table/useTableState';
 import { Input, Textarea } from '../../components/ui/Input';
+import { MomentField } from '../../components/ui/DateField';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { useToast } from '../../components/ui/useToast';
 import {
@@ -32,44 +39,56 @@ const STATUS_KEYS = {
   no_show: 'statusNoShow',
 } as const;
 
-export function VisitsPage() {
-  const now = useNow(30_000);
-  const visitsQuery = useUnitVisitsQuery();
+const TABS: VisitTab[] = ['today', 'upcoming', 'past'];
+
+export function VisitsPage({ tenantRole }: { tenantRole: string | null }) {
   const unitsQuery = useUnitOptionsQuery();
   const leadsQuery = useLeadsQuery();
   const createVisit = useCreateUnitVisitMutation();
   const updateVisit = useUpdateUnitVisitMutation();
   const { notify } = useToast();
   const [dialogOpen, setDialogOpen] = useState(false);
+  const canWrite = canWriteBusiness(tenantRole);
+
+  const [params, setParams] = useSearchParams();
+  const tabParam = params.get('tab');
+  const tab: VisitTab = tabParam === 'today' ? 'today' : tabParam === 'past' ? 'past' : 'upcoming';
+
+  const state = useTableState({
+    defaultSort: 'scheduled_at',
+    defaultDir: tab === 'past' ? 'desc' : 'asc',
+    filterKeys: ['status', 'project', 'lead'],
+  });
+
+  const visitsQuery = useUnitVisitsQuery({
+    tab,
+    page: state.page,
+    pageSize: state.pageSize,
+    sort: state.sort as VisitSort,
+    dir: state.dir,
+    search: state.search,
+    status: state.filters.status || undefined,
+    projectId: state.filters.project || undefined,
+    leadId: state.filters.lead || undefined,
+  });
+  const tabCountsQuery = useVisitTabCounts();
+
+  const rows = visitsQuery.data?.rows ?? [];
+  const total = visitsQuery.data?.total ?? 0;
+  const page = usePageClamp(state.page, total, state.pageSize, state.setPage, visitsQuery.isSuccess);
+  const counts = tabCountsQuery.data;
 
   const unitLabel = useMemo(
     () => new Map((unitsQuery.data ?? []).map((unit) => [unit.id, unit.label])),
     [unitsQuery.data]
   );
-  const leadName = useMemo(
-    () => new Map((leadsQuery.data ?? []).map((lead) => [lead.id, lead.name])),
-    [leadsQuery.data]
-  );
 
-  const groups = useMemo(() => {
-    const buckets: Record<VisitBucket, UnitVisit[]> = { today: [], upcoming: [], past: [] };
-    for (const visit of visitsQuery.data ?? []) buckets[visitBucket(visit, now)].push(visit);
-    buckets.past = buckets.past.slice(-10).reverse();
-    return buckets;
-  }, [visitsQuery.data, now]);
-
-  if (visitsQuery.isLoading) return <LoadingState />;
-  if (visitsQuery.isError) {
-    if (isPermissionError(visitsQuery.error)) return <NoPermissionState />;
-    return (
-      <ErrorState
-        message={mapErrorToArabic(visitsQuery.error)}
-        onRetry={() => void visitsQuery.refetch()}
-      />
-    );
+  function setTab(next: VisitTab) {
+    const query = new URLSearchParams(params);
+    query.set('tab', next);
+    query.delete('page');
+    setParams(query, { replace: true });
   }
-
-  const total = (visitsQuery.data ?? []).length;
 
   function setStatus(visit: UnitVisit, status: string) {
     updateVisit
@@ -86,7 +105,7 @@ export function VisitsPage() {
       );
   }
 
-  function renderRow(visit: UnitVisit) {
+  function renderRow(visit: VisitRow) {
     const statusKey = STATUS_KEYS[(visit.status as keyof typeof STATUS_KEYS) ?? 'scheduled'];
     return (
       <li
@@ -111,20 +130,27 @@ export function VisitsPage() {
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
-            <span>{formatCairoDateTime(visit.scheduled_at)}</span>
-            {visit.unit_id ? <span>{unitLabel.get(visit.unit_id) ?? '—'}</span> : null}
-            {visit.lead_id && leadName.get(visit.lead_id) ? (
+            {/* The chain's display source: the mirrored activity's instant, falling back to
+                the stored column. The tab window and the sort use the same expression, so a
+                row cannot print a date that belongs in another tab. */}
+            <span className="tabular-nums">
+              {formatCairoDateTime(visit.effective_scheduled_at ?? visit.scheduled_at)}
+            </span>
+            {visit.unit_id ? (
+              <span>{unitLabel.get(visit.unit_id) ?? visit.unit?.code ?? '—'}</span>
+            ) : null}
+            {visit.lead ? (
               <Link
-                to={`/leads/${visit.lead_id}`}
+                to={`/leads/${visit.lead.id}`}
                 className="font-semibold text-blue-600 hover:underline"
               >
-                {leadName.get(visit.lead_id)}
+                {visit.lead.name}
               </Link>
             ) : null}
           </div>
         </div>
 
-        {isOpen(visit) ? (
+        {canWrite && isOpen(visit) ? (
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             <Button variant="secondary" onClick={() => setStatus(visit, 'done')}>
               {ar.realEstate.visits.doneButton}
@@ -141,26 +167,27 @@ export function VisitsPage() {
     );
   }
 
-  const sections: Array<{ key: VisitBucket; title: string; empty: string; accent: string }> = [
-    {
-      key: 'today',
-      title: fillTemplate(ar.realEstate.visits.todayTitle, { count: groups.today.length }),
-      empty: ar.realEstate.visits.emptyToday,
-      accent: 'border-s-blue-500',
-    },
-    {
-      key: 'upcoming',
-      title: fillTemplate(ar.realEstate.visits.upcomingTitle, { count: groups.upcoming.length }),
-      empty: ar.realEstate.visits.emptyUpcoming,
-      accent: 'border-s-slate-300',
-    },
-    {
-      key: 'past',
-      title: fillTemplate(ar.realEstate.visits.pastTitle, { count: groups.past.length }),
-      empty: ar.realEstate.visits.emptyPast,
-      accent: 'border-s-slate-200',
-    },
-  ];
+  const tabLabel: Record<VisitTab, string> = {
+    today: ar.realEstate.visits.tabToday,
+    upcoming: ar.realEstate.visits.tabUpcoming,
+    past: ar.realEstate.visits.tabPast,
+  };
+
+  const emptyForTab: Record<VisitTab, string> = {
+    today: ar.realEstate.visits.emptyToday,
+    upcoming: ar.realEstate.visits.emptyUpcoming,
+    past: ar.realEstate.visits.emptyPast,
+  };
+
+  if (visitsQuery.isError) {
+    if (isPermissionError(visitsQuery.error)) return <NoPermissionState />;
+    return (
+      <ErrorState
+        message={mapErrorToArabic(visitsQuery.error)}
+        onRetry={() => void visitsQuery.refetch()}
+      />
+    );
+  }
 
   return (
     <section className="space-y-5">
@@ -169,36 +196,67 @@ export function VisitsPage() {
           <h2 className="text-base font-bold text-slate-900">{ar.realEstate.visits.title}</h2>
           <p className="text-xs text-slate-500">{ar.realEstate.visits.subtitle}</p>
         </div>
-        <Button onClick={() => setDialogOpen(true)}>{ar.realEstate.visits.newButton}</Button>
+        {canWrite ? (
+          <Button onClick={() => setDialogOpen(true)}>{ar.realEstate.visits.newButton}</Button>
+        ) : null}
       </div>
 
       <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] leading-5 text-slate-600">
         {ar.realEstate.visits.timelineNote}
       </p>
 
-      {total === 0 ? (
-        <div className="crm-card rounded-xl">
-          <EmptyState message={ar.realEstate.visits.empty} />
-        </div>
-      ) : (
-        sections.map((section) => (
-          <div
-            key={section.key}
-            className={`crm-card overflow-hidden rounded-xl border-s-2 ${section.accent}`}
-          >
-            <div className="border-b border-slate-100 px-4 py-3">
-              <h3 className="text-sm font-bold text-slate-900">{section.title}</h3>
-            </div>
-            {groups[section.key].length === 0 ? (
-              <p className="px-4 py-6 text-center text-xs text-slate-400">{section.empty}</p>
-            ) : (
-              <ul className="divide-y divide-slate-100">
-                {groups[section.key].map((visit) => renderRow(visit))}
-              </ul>
-            )}
+      <div className="crm-card space-y-3 rounded-xl p-3">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[1fr_auto] sm:items-center">
+          <SearchField
+            value={state.searchInput}
+            onChange={state.setSearchInput}
+            placeholder={ar.realEstate.visits.searchPlaceholder}
+          />
+          <div className="flex flex-wrap items-center gap-1.5">
+            {TABS.map((value) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setTab(value)}
+                className={`inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-xs transition-all ${
+                  tab === value
+                    ? 'border-blue-600 bg-blue-600 font-semibold text-white shadow-xs shadow-blue-600/20'
+                    : 'border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-700'
+                }`}
+              >
+                <span>{tabLabel[value]}</span>
+                <span
+                  className={`tabular-nums ${tab === value ? 'text-white/80' : 'text-slate-400'}`}
+                >
+                  {counts ? counts[value] : '—'}
+                </span>
+              </button>
+            ))}
           </div>
-        ))
-      )}
+        </div>
+      </div>
+
+      <div className="crm-card overflow-hidden rounded-xl">
+        {visitsQuery.isPending ? (
+          <LoadingState />
+        ) : rows.length === 0 ? (
+          <EmptyState message={state.isFiltered ? ar.common.noResults : emptyForTab[tab]} />
+        ) : (
+          <>
+            <ul className={`divide-y divide-slate-100 ${visitsQuery.isFetching ? 'opacity-60' : ''}`}>
+              {rows.map((visit) => renderRow(visit))}
+            </ul>
+            <Pager
+              page={page}
+              pageSize={state.pageSize}
+              total={total}
+              onPage={state.setPage}
+              onPageSize={state.setPageSize}
+              disabled={visitsQuery.isFetching}
+            />
+          </>
+        )}
+      </div>
 
       {dialogOpen ? (
         <VisitDialog
@@ -258,7 +316,7 @@ function VisitDialog({ units, leads, busy, onClose, onSubmit }: VisitDialogProps
       unit_id: unitId || null,
       lead_id: leadId,
       title: unitId ? (units.find((unit) => unit.id === unitId)?.label ?? null) : null,
-      scheduled_at: new Date(when).toISOString(),
+      scheduled_at: when,
       duration_minutes: duration,
       notes: notes.trim() || null,
     });
@@ -289,13 +347,7 @@ function VisitDialog({ units, leads, busy, onClose, onSubmit }: VisitDialogProps
               ...units.map((unit) => ({ value: unit.id, label: unit.label })),
             ]}
           />
-          <Input
-            label={ar.realEstate.visits.whenLabel}
-            type="datetime-local"
-            dir="ltr"
-            value={when}
-            onChange={(event) => setWhen(event.target.value)}
-          />
+          <MomentField label={ar.realEstate.visits.whenLabel} value={when} onChange={setWhen} />
           <Input
             label={ar.realEstate.visits.durationLabel}
             type="number"

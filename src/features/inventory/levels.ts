@@ -13,6 +13,17 @@ export function stockLevel(
 }
 
 /**
+ * An item that needs reordering: at or under its reorder level, or with nothing left. The
+ * header count and the "under the minimum" filter both ask this one question, so they cannot
+ * print two different numbers for the same shelf.
+ */
+export function needsReorder(
+  item: Pick<StockItemWithStock, 'on_hand_milli' | 'reorder_level_milli'>
+): boolean {
+  return stockLevel(item) !== 'ok';
+}
+
+/**
  * The balance after each movement, newest first, given the quantity on hand the ledger
  * currently sums to. The last row of the list carries the balance before the first one.
  */

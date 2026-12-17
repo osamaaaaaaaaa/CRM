@@ -7,6 +7,7 @@ import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { minorToEgpInput, parseEgpToMinor } from '../../lib/format';
 import { CITY_OPTIONS, INDUSTRY_OPTIONS } from '../../lib/options';
 import { zodResolver } from '../../lib/zodResolver';
+import { isPhoneInput, phoneFromInput, toPhoneInput } from '../../lib/phone';
 import { useCompanyQuery } from '../../features/companies/queries';
 import {
   useCustomFieldsQuery,
@@ -33,15 +34,10 @@ import { useToast } from '../../components/ui/useToast';
 import { ArrowBackIcon } from '../../components/ui/Icons';
 import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui/StateView';
 
-const phoneRegex = /^\+[1-9][0-9]{7,14}$/;
-
 const companySchema = z.object({
   name: z.string().trim().min(1, ar.validation.required).max(160),
   industry: z.string(),
-  phone: z
-    .string()
-    .trim()
-    .refine((v) => v === '' || phoneRegex.test(v), ar.validation.invalidPhone),
+  phone: z.string().trim().refine(isPhoneInput, ar.validation.invalidPhone),
   website: z.string().trim(),
   city: z.string(),
   address: z.string().trim(),
@@ -108,7 +104,7 @@ export function CompanyFormPage({ tenantId }: { tenantId: string }) {
     reset({
       name: c.name,
       industry: c.industry ?? '',
-      phone: c.phone ?? '',
+      phone: toPhoneInput(c.phone),
       website: c.website ?? '',
       city: c.city ?? '',
       address: c.address ?? '',
@@ -159,7 +155,7 @@ export function CompanyFormPage({ tenantId }: { tenantId: string }) {
     const payload = {
       name: values.name.trim(),
       industry: values.industry || null,
-      phone: values.phone || null,
+      phone: phoneFromInput(values.phone),
       website: values.website || null,
       city: values.city || null,
       address: values.address || null,
@@ -284,7 +280,7 @@ export function CompanyFormPage({ tenantId }: { tenantId: string }) {
               label={ar.companies.phoneLabel}
               type="tel"
               dir="ltr"
-              placeholder="+201001234567"
+              placeholder="01012345678"
               error={errors.phone?.message}
               {...register('phone')}
             />
@@ -329,7 +325,7 @@ export function CompanyFormPage({ tenantId }: { tenantId: string }) {
             {ar.common.cancel}
           </Button>
           <Button type="submit" disabled={isSubmitting}>
-            {ar.common.save}
+            {isSubmitting ? ar.common.saving : ar.common.save}
           </Button>
         </div>
       </form>

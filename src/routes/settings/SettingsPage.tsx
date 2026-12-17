@@ -5,7 +5,9 @@ import { ar } from '../../i18n/ar';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { CITY_OPTIONS, INDUSTRY_OPTIONS } from '../../lib/options';
 import { zodResolver } from '../../lib/zodResolver';
+import { isPhoneInput, phoneFromInput, toPhoneInput } from '../../lib/phone';
 import { useActiveTenantQuery, useUpdateTenantMutation } from '../../features/settings/api';
+import { canManageTenant } from '../../features/auth/permissions';
 import { ModulesSection } from './ModulesSection';
 import { Button } from '../../components/ui/Button';
 import { ImageUploader } from '../../components/ui/ImageUploader';
@@ -14,8 +16,6 @@ import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { useToast } from '../../components/ui/useToast';
 import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui/StateView';
 
-const phoneRegex = /^\+[1-9][0-9]{7,14}$/;
-
 const settingsSchema = z.object({
   name: z
     .string()
@@ -23,13 +23,21 @@ const settingsSchema = z.object({
     .min(2, ar.validation.companyNameLength)
     .max(120, ar.validation.companyNameLength),
   industry: z.string(),
-  phone: z
-    .string()
-    .trim()
-    .refine((v) => v === '' || phoneRegex.test(v), ar.validation.invalidPhone),
+  phone: z.string().trim().refine(isPhoneInput, ar.validation.invalidPhone),
   city: z.string(),
   address: z.string().trim(),
   tax_number: z.string().trim(),
+  vat_rate_percent: z
+    .string()
+    .trim()
+    .refine(
+      (value) =>
+        value === '' ||
+        (/^\d{1,3}([.,]\d{1,2})?$/.test(value) && Number(value.replace(',', '.')) <= 100),
+      {
+        message: ar.settings.vatRateError,
+      }
+    ),
   commercial_register: z.string().trim(),
   logo_path: z.string().nullable(),
 });
@@ -48,7 +56,7 @@ export function SettingsPage({
   const updateTenant = useUpdateTenantMutation();
 
   const [serverError, setServerError] = useState<string | null>(null);
-  const canEdit = tenantRole === 'owner' || tenantRole === 'admin';
+  const canEdit = canManageTenant(tenantRole);
 
   const {
     register,
@@ -66,6 +74,7 @@ export function SettingsPage({
       city: '',
       address: '',
       tax_number: '',
+      vat_rate_percent: '',
       commercial_register: '',
       logo_path: null,
     },
@@ -77,10 +86,11 @@ export function SettingsPage({
     reset({
       name: t.name,
       industry: t.industry ?? '',
-      phone: t.phone ?? '',
+      phone: toPhoneInput(t.phone),
       city: t.city ?? '',
       address: t.address ?? '',
       tax_number: t.tax_number ?? '',
+      vat_rate_percent: String((t.vat_rate_bp ?? 1400) / 100),
       commercial_register: t.commercial_register ?? '',
       logo_path: t.logo_path,
     });
@@ -96,6 +106,10 @@ export function SettingsPage({
       />
     );
   }
+  // Company settings are the owner's and the admin's, the same answer the database gives
+  // when the write arrives. A viewer gets the refusal the activity log shows, not a form
+  // that would only be turned down at save.
+  if (!canManageTenant(tenantRole)) return <NoPermissionState />;
   if (!tenantQuery.data) return <NoPermissionState />;
 
   async function onSubmit(values: SettingsFormValues) {
@@ -107,10 +121,13 @@ export function SettingsPage({
         patch: {
           name: values.name.trim(),
           industry: values.industry || null,
-          phone: values.phone || null,
+          phone: phoneFromInput(values.phone),
           city: values.city || null,
           address: values.address || null,
           tax_number: values.tax_number || null,
+          vat_rate_bp: Math.round(
+            Number((values.vat_rate_percent || '14').replace(',', '.')) * 100
+          ),
           commercial_register: values.commercial_register || null,
           logo_path: values.logo_path,
         },
@@ -133,7 +150,6 @@ export function SettingsPage({
           {ar.settings.readOnlyNotice}
         </div>
       ) : null}
-
       <form
         onSubmit={handleSubmit(onSubmit)}
         noValidate
@@ -184,6 +200,14 @@ export function SettingsPage({
               disabled={!canEdit}
               {...register('commercial_register')}
             />
+            <Input
+              label={ar.settings.vatRateLabel}
+              inputMode="decimal"
+              suffix={ar.settings.vatRateSuffix}
+              error={errors.vat_rate_percent?.message}
+              disabled={!canEdit}
+              {...register('vat_rate_percent')}
+            />
           </div>
         </div>
 
@@ -196,7 +220,7 @@ export function SettingsPage({
               label={ar.settings.phoneLabel}
               type="tel"
               dir="ltr"
-              placeholder="+201001234567"
+              placeholder="01012345678"
               disabled={!canEdit}
               error={errors.phone?.message}
               {...register('phone')}
@@ -215,9 +239,10 @@ export function SettingsPage({
         {serverError ? <p className="text-xs font-medium text-rose-600">{serverError}</p> : null}
 
         {canEdit ? (
-          <div className="flex justify-end border-t border-slate-100 pt-4">
+          <div className="flex flex-col gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-[11px] text-slate-400">{ar.settings.saveScopeHint}</p>
             <Button type="submit" disabled={isSubmitting}>
-              {ar.common.save}
+              {isSubmitting ? ar.common.saving : ar.settings.saveCompanyButton}
             </Button>
           </div>
         ) : null}

@@ -1,91 +1,88 @@
-import { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ar } from '../../i18n/ar';
+import { canWriteBusiness } from '../../features/auth/permissions';
+import { fillTemplate } from '../../lib/template';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
-import { formatCairoDateTime, isOverdue, isTodayInCairo } from '../../lib/format';
+import { formatCairoDateTime, isOverdue } from '../../lib/format';
 import { ACTIVITY_KIND_OPTIONS, formatActivityKind } from '../../lib/options';
-import { useActivitiesQuery } from '../../features/activities/queries';
+import {
+  useActivitiesPageQuery,
+  useActivityTabCountsQuery,
+} from '../../features/activities/queries';
+import type { ActivitySort, ActivityTab } from '../../features/activities/api';
 import {
   useDeleteActivityMutation,
   useUpdateActivityMutation,
 } from '../../features/activities/mutations';
-import { useLeadsQuery } from '../../features/leads/queries';
-import { useDealsQuery } from '../../features/deals/queries';
-import { useContactsQuery } from '../../features/contacts/queries';
-import { useCompaniesQuery } from '../../features/companies/queries';
 import { PriorityBadge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { useToast } from '../../components/ui/useToast';
-import { CheckIcon, EditIcon, PlusIcon, SearchIcon, TrashIcon } from '../../components/ui/Icons';
-import {
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  NoPermissionState,
-} from '../../components/ui/StateView';
+import { CheckIcon, EditIcon, PlusIcon, TrashIcon } from '../../components/ui/Icons';
+import { Pager } from '../../components/ui/table/Pager';
+import { SearchField } from '../../components/ui/table/SearchField';
+import { usePageClamp, useTableState } from '../../components/ui/table/useTableState';
+import { EmptyState, ErrorState, NoPermissionState } from '../../components/ui/StateView';
 
-type TabKey = 'all' | 'pending' | 'today' | 'overdue' | 'completed';
+const TABS: Array<{ key: ActivityTab; label: string }> = [
+  { key: 'all', label: ar.activities.tabAll },
+  { key: 'pending', label: ar.activities.tabPending },
+  { key: 'today', label: ar.activities.tabToday },
+  { key: 'overdue', label: ar.activities.tabOverdue },
+  { key: 'completed', label: ar.activities.tabCompleted },
+];
 
-export function ActivitiesPage() {
+export function ActivitiesPage({ tenantRole }: { tenantRole: string | null }) {
+  // The chain's viewer gate: a viewer reads the list and cannot add or complete an activity.
+  const canWrite = canWriteBusiness(tenantRole);
   const navigate = useNavigate();
   const { notify } = useToast();
-  const activitiesQuery = useActivitiesQuery();
-  const leadsQuery = useLeadsQuery();
-  const dealsQuery = useDealsQuery();
-  const contactsQuery = useContactsQuery();
-  const companiesQuery = useCompaniesQuery();
+  const [params, setParams] = useSearchParams();
+  const tabParam = params.get('tab') as ActivityTab | null;
+  const tab: ActivityTab = TABS.some((entry) => entry.key === tabParam)
+    ? (tabParam as ActivityTab)
+    : 'all';
 
+  const state = useTableState({
+    defaultSort: 'due_at',
+    defaultDir: 'asc',
+    filterKeys: ['kind'],
+  });
+
+  const listParams = {
+    page: state.page,
+    pageSize: state.pageSize,
+    sort: state.sort as ActivitySort,
+    dir: state.dir,
+    search: state.search,
+    kind: state.filters.kind ?? '',
+    tab,
+  };
+
+  const activitiesQuery = useActivitiesPageQuery(listParams);
+  const countsQuery = useActivityTabCountsQuery();
   const updateActivity = useUpdateActivityMutation();
   const deleteActivity = useDeleteActivityMutation();
-
-  const [tab, setTab] = useState<TabKey>('all');
-  const [kindFilter, setKindFilter] = useState('');
-  const [search, setSearch] = useState('');
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
 
-  const activities = useMemo(() => activitiesQuery.data ?? [], [activitiesQuery.data]);
-
-  const leadById = useMemo(
-    () => new Map((leadsQuery.data ?? []).map((l) => [l.id, l.name])),
-    [leadsQuery.data]
-  );
-  const dealById = useMemo(
-    () => new Map((dealsQuery.data ?? []).map((d) => [d.id, d.title])),
-    [dealsQuery.data]
-  );
-  const contactById = useMemo(
-    () => new Map((contactsQuery.data ?? []).map((c) => [c.id, c.name])),
-    [contactsQuery.data]
-  );
-  const companyById = useMemo(
-    () => new Map((companiesQuery.data ?? []).map((c) => [c.id, c.name])),
-    [companiesQuery.data]
+  const rows = activitiesQuery.data?.rows ?? [];
+  const total = activitiesQuery.data?.total ?? 0;
+  const page = usePageClamp(
+    state.page,
+    total,
+    state.pageSize,
+    state.setPage,
+    activitiesQuery.isSuccess
   );
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return activities.filter((a) => {
-      if (kindFilter && a.kind !== kindFilter) return false;
-      if (tab === 'pending' && a.completed_at) return false;
-      if (tab === 'completed' && !a.completed_at) return false;
-      if (tab === 'overdue' && !isOverdue(a.due_at, a.completed_at)) return false;
-      if (tab === 'today' && !isTodayInCairo(a.due_at)) return false;
-      if (!q) return true;
-      return (
-        a.subject.toLowerCase().includes(q) || (a.description?.toLowerCase().includes(q) ?? false)
-      );
-    });
-  }, [activities, kindFilter, tab, search]);
-
-  const tabs: Array<{ key: TabKey; label: string }> = [
-    { key: 'all', label: ar.activities.tabAll },
-    { key: 'pending', label: ar.activities.tabPending },
-    { key: 'today', label: ar.activities.tabToday },
-    { key: 'overdue', label: ar.activities.tabOverdue },
-    { key: 'completed', label: ar.activities.tabCompleted },
-  ];
+  function setTab(next: ActivityTab) {
+    const query = new URLSearchParams(params);
+    query.set('tab', next);
+    query.delete('page');
+    setParams(query, { replace: true });
+  }
 
   async function handleConfirmDelete() {
     if (!deleteTargetId) return;
@@ -94,6 +91,9 @@ export function ActivitiesPage() {
     notify(ar.common.toastDeleted);
   }
 
+  if (activitiesQuery.isError && isPermissionError(activitiesQuery.error))
+    return <NoPermissionState />;
+
   return (
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -101,192 +101,203 @@ export function ActivitiesPage() {
           <h2 className="text-lg font-bold text-slate-900">{ar.activities.title}</h2>
           <p className="text-xs text-slate-500">{ar.activities.subtitle}</p>
         </div>
-        <Button onClick={() => navigate('/activities/new')}>
-          <PlusIcon />
-          {ar.activities.addButton}
-        </Button>
+        {canWrite ? (
+          <Button onClick={() => navigate('/activities/new')}>
+            <PlusIcon />
+            {ar.activities.addButton}
+          </Button>
+        ) : null}
       </div>
 
-      <div className="crm-card rounded-xl p-3.5 space-y-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {tabs.map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              onClick={() => setTab(t.key)}
-              className={`h-7 rounded-lg px-3 text-xs transition-all cursor-pointer ${
-                tab === t.key
-                  ? 'bg-blue-600 text-white font-semibold shadow-2xs'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
+      <div className="crm-card space-y-3 rounded-xl p-3.5">
+        <div
+          role="tablist"
+          aria-label={ar.activities.title}
+          className="flex flex-wrap items-center gap-1.5"
+        >
+          {TABS.map((entry) => {
+            const active = entry.key === tab;
+            const count = countsQuery.data?.[entry.key];
+            return (
+              <button
+                key={entry.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setTab(entry.key)}
+                className={`inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-xs transition-all ${
+                  active
+                    ? 'bg-blue-600 font-semibold text-white shadow-2xs'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                }`}
+              >
+                <span>{entry.label}</span>
+                <span
+                  className={`rounded-full px-1.5 text-[10px] font-semibold tabular-nums ${
+                    active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  {count === undefined ? '—' : count}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div className="relative">
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={ar.activities.searchPlaceholder}
-              className="h-8 w-full rounded-md border border-slate-200 bg-slate-50/70 ps-8 pe-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none"
-            />
-            <SearchIcon className="pointer-events-none absolute start-2.5 top-2 h-4 w-4 text-slate-400" />
-          </div>
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <SearchField
+            value={state.searchInput}
+            onChange={state.setSearchInput}
+            placeholder={ar.activities.searchPlaceholder}
+          />
           <SearchableSelect
             size="sm"
-            value={kindFilter}
-            onChange={setKindFilter}
+            value={state.filters.kind ?? ''}
+            onChange={(value) => state.setFilter('kind', value)}
             options={[{ value: '', label: ar.common.all }, ...ACTIVITY_KIND_OPTIONS]}
             placeholder={ar.activities.filterKindPlaceholder}
           />
         </div>
       </div>
 
-      {activitiesQuery.isLoading ? (
-        <LoadingState />
-      ) : activitiesQuery.isError ? (
-        isPermissionError(activitiesQuery.error) ? (
-          <NoPermissionState />
-        ) : (
-          <ErrorState
-            message={mapErrorToArabic(activitiesQuery.error)}
-            onRetry={() => void activitiesQuery.refetch()}
-          />
-        )
-      ) : filtered.length === 0 ? (
+      {activitiesQuery.isError && !isPermissionError(activitiesQuery.error) ? (
+        <ErrorState
+          message={mapErrorToArabic(activitiesQuery.error)}
+          onRetry={() => void activitiesQuery.refetch()}
+        />
+      ) : activitiesQuery.isSuccess && total === 0 && !state.isFiltered ? (
         <EmptyState
           message={ar.activities.empty}
-          actionLabel={ar.activities.addButton}
-          onAction={() => navigate('/activities/new')}
+          actionLabel={canWrite ? ar.activities.addButton : undefined}
+          onAction={canWrite ? () => navigate('/activities/new') : undefined}
         />
       ) : (
-        <div className="crm-card animate-card-rise rounded-xl divide-y divide-slate-100">
-          {filtered.map((act) => {
-            const done = Boolean(act.completed_at);
-            const overdue = isOverdue(act.due_at, act.completed_at);
+        <div className="crm-card rounded-xl">
+          {activitiesQuery.isPending ? (
+            <div className="space-y-2 p-4">
+              {Array.from({ length: 5 }).map((_, index) => (
+                <div key={index} className="h-12 animate-shimmer rounded-lg" />
+              ))}
+            </div>
+          ) : rows.length === 0 ? (
+            <p className="px-4 py-10 text-center text-xs text-slate-400">{ar.list.emptyFiltered}</p>
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {rows.map((act) => {
+                const done = Boolean(act.completed_at);
+                const overdue = isOverdue(act.due_at, act.completed_at);
+                const related = act.lead
+                  ? { href: `/leads/${act.lead.id}`, label: act.lead.name }
+                  : act.deal
+                    ? { href: `/deals/${act.deal.id}`, label: act.deal.title }
+                    : act.contact
+                      ? { href: `/contacts/${act.contact.id}`, label: act.contact.name }
+                      : act.company
+                        ? { href: `/companies/${act.company.id}`, label: act.company.name }
+                        : null;
 
-            return (
-              <div
-                key={act.id}
-                className="flex flex-wrap items-start justify-between gap-3 p-4 transition-colors hover:bg-blue-50/30"
-              >
-                <div className="flex items-start gap-3 min-w-0 flex-1">
-                  <button
-                    type="button"
-                    aria-label={ar.activities.toggleCompleteAria}
-                    onClick={() => {
-                      updateActivity.mutate({
-                        id: act.id,
-                        patch: { completed_at: done ? null : new Date().toISOString() },
-                      });
-                      if (!done) notify(ar.common.toastTaskCompleted);
-                    }}
-                    className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-all active:scale-90 cursor-pointer ${
-                      done
-                        ? 'animate-check-pop border-emerald-500 bg-emerald-500 text-white shadow-2xs'
-                        : 'border-slate-300 bg-white hover:border-blue-500'
-                    }`}
+                return (
+                  <li
+                    key={act.id}
+                    className="flex flex-wrap items-start justify-between gap-3 p-4 transition-colors hover:bg-blue-50/30"
                   >
-                    {done ? <CheckIcon className="h-3 w-3" /> : null}
-                  </button>
-
-                  <div className="space-y-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-md border border-blue-100 bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
-                        {formatActivityKind(act.kind)}
-                      </span>
-                      <p
-                        className={`text-sm font-semibold ${
-                          done ? 'line-through text-slate-400' : 'text-slate-900'
+                    <div className="flex min-w-0 flex-1 items-start gap-3">
+                      <button
+                        type="button"
+                        aria-label={ar.activities.toggleCompleteAria}
+                        onClick={() => {
+                          updateActivity.mutate({
+                            id: act.id,
+                            patch: { completed_at: done ? null : new Date().toISOString() },
+                          });
+                          if (!done) notify(ar.common.toastTaskCompleted);
+                        }}
+                        className={`mt-0.5 flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-md border transition-all active:scale-90 ${
+                          done
+                            ? 'animate-check-pop border-emerald-500 bg-emerald-500 text-white shadow-2xs'
+                            : 'border-slate-300 bg-white hover:border-blue-500'
                         }`}
                       >
-                        {act.subject}
-                      </p>
-                      <PriorityBadge priority={act.priority} />
+                        {done ? <CheckIcon className="h-3 w-3" /> : null}
+                      </button>
+
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded-md border border-blue-100 bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
+                            {formatActivityKind(act.kind)}
+                          </span>
+                          <p
+                            className={`text-sm font-semibold ${
+                              done ? 'text-slate-400 line-through' : 'text-slate-900'
+                            }`}
+                          >
+                            {act.subject}
+                          </p>
+                          <PriorityBadge priority={act.priority} />
+                        </div>
+                        <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
+                          {act.due_at ? (
+                            <span className={overdue ? 'font-semibold text-rose-600' : ''}>
+                              {fillTemplate(ar.activities.duePrefix, {
+                                date: formatCairoDateTime(act.due_at),
+                              })}
+                            </span>
+                          ) : null}
+                          {related ? (
+                            <Link
+                              to={related.href}
+                              className="font-semibold text-blue-600 hover:underline"
+                            >
+                              {related.label}
+                            </Link>
+                          ) : null}
+                        </div>
+                      </div>
                     </div>
 
-                    {act.description ? (
-                      <p className="text-xs text-slate-500">{act.description}</p>
-                    ) : null}
-
-                    <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-400 pt-0.5">
-                      <span className={overdue ? 'text-rose-600 font-semibold' : ''}>
-                        {formatCairoDateTime(act.due_at ?? act.created_at)}
-                      </span>
-
-                      {act.deal_id && dealById.has(act.deal_id) ? (
-                        <Link
-                          to={`/deals/${act.deal_id}`}
-                          className="font-semibold text-blue-600 hover:underline"
-                        >
-                          {dealById.get(act.deal_id)}
-                        </Link>
-                      ) : null}
-
-                      {act.lead_id && leadById.has(act.lead_id) ? (
-                        <Link
-                          to={`/leads/${act.lead_id}`}
-                          className="font-semibold text-sky-600 hover:underline"
-                        >
-                          {leadById.get(act.lead_id)}
-                        </Link>
-                      ) : null}
-
-                      {act.contact_id && contactById.has(act.contact_id) ? (
-                        <Link
-                          to={`/contacts/${act.contact_id}`}
-                          className="font-medium text-slate-700 hover:underline"
-                        >
-                          {contactById.get(act.contact_id)}
-                        </Link>
-                      ) : null}
-
-                      {act.company_id && companyById.has(act.company_id) ? (
-                        <Link
-                          to={`/companies/${act.company_id}`}
-                          className="font-medium text-slate-700 hover:underline"
-                        >
-                          {companyById.get(act.company_id)}
-                        </Link>
-                      ) : null}
+                    <div className="flex shrink-0 items-center gap-1">
+                      <Link
+                        to={`/activities/${act.id}/edit`}
+                        title={ar.common.edit}
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-900"
+                      >
+                        <EditIcon />
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTargetId(act.id)}
+                        title={ar.common.delete}
+                        className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100"
+                      >
+                        <TrashIcon />
+                      </button>
                     </div>
-                  </div>
-                </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
 
-                <div className="flex items-center gap-1">
-                  <Link
-                    to={`/activities/${act.id}/edit`}
-                    title={ar.common.edit}
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-900"
-                  >
-                    <EditIcon />
-                  </Link>
-                  <button
-                    type="button"
-                    title={ar.common.delete}
-                    onClick={() => setDeleteTargetId(act.id)}
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-400 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
-                  >
-                    <TrashIcon />
-                  </button>
-                </div>
-              </div>
-            );
-          })}
+          <Pager
+            page={page}
+            pageSize={state.pageSize}
+            total={total}
+            onPage={state.setPage}
+            onPageSize={state.setPageSize}
+            disabled={activitiesQuery.isFetching}
+          />
         </div>
       )}
 
       <ConfirmDialog
-        open={Boolean(deleteTargetId)}
+        open={deleteTargetId !== null}
         title={ar.activities.deleteConfirmTitle}
         message={ar.activities.deleteConfirmMessage}
-        isPending={deleteActivity.isPending}
-        onConfirm={() => void handleConfirmDelete()}
+        confirmLabel={ar.common.delete}
         onCancel={() => setDeleteTargetId(null)}
+        onConfirm={() => {
+          void handleConfirmDelete();
+        }}
       />
     </section>
   );

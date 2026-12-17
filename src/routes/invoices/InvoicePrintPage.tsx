@@ -81,6 +81,9 @@ export function InvoicePrintPage() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div>
             <p className="text-[11px] text-slate-400">{ar.invoices.print.numberLabel}</p>
+            {invoice.quotation_id ? (
+              <p className="text-[11px] text-slate-500">{ar.invoices.print.fromQuotation}</p>
+            ) : null}
             <p className="text-xs font-semibold text-slate-800 tabular-nums">{invoice.number}</p>
           </div>
           <div>

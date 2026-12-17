@@ -392,3 +392,130 @@ export function buildDashboardTrend(input: DashboardTrendInput): DashboardTrend 
 
   return trend;
 }
+
+/** The shape `report_snapshot(from, to)` returns, already summed by the database. */
+export interface ReportSnapshotPayload {
+  summary: {
+    leads: number;
+    deals: number;
+    openValueMinor: number;
+    weightedMinor: number;
+    wonCount: number;
+    wonValueMinor: number;
+    lostCount: number;
+    conversionPct: number | null;
+  };
+  pipeline: Array<{
+    stageId: string;
+    name: string;
+    color: string;
+    isWon: boolean;
+    isLost: boolean;
+    probability: number;
+    count: number;
+    valueMinor: number;
+    weightedMinor: number;
+  }>;
+  sources: Array<{
+    key: string;
+    leads: number;
+    converted: number;
+    won: number;
+    sharePct: number;
+    conversionPct: number | null;
+  }>;
+  funnel: { leads: number; engaged: number; deal: number; won: number };
+  hasData: boolean;
+}
+
+/** One Cairo day from `report_daily(from, to)`. */
+export interface ReportDayRow {
+  day: string;
+  leadsCreated: number;
+  dealsCreated: number;
+  wonValueMinor: number;
+}
+
+/**
+ * The same `ReportData` the screen already renders, assembled from the database's totals.
+ *
+ * The trend is the only part that still needs a little arithmetic here: the database says what
+ * happened on each Cairo day, and the screen decides whether those days are drawn one by one
+ * or folded into weeks or months. Bucketing a few hundred day rows is not the same as summing
+ * a tenant's records, which is what used to happen and what this replaces.
+ */
+export function reportFromSnapshot(
+  snapshot: ReportSnapshotPayload,
+  days: readonly ReportDayRow[],
+  bounds: RangeBounds,
+  bucketSize: BucketSize
+): ReportData {
+  const funnelCounts: Array<{ key: FunnelKey; count: number }> = [
+    { key: 'leads', count: snapshot.funnel.leads },
+    { key: 'engaged', count: snapshot.funnel.engaged },
+    { key: 'deal', count: snapshot.funnel.deal },
+    { key: 'won', count: snapshot.funnel.won },
+  ];
+
+  const funnel: FunnelStep[] = funnelCounts.map((step, index) => {
+    const previous = index === 0 ? null : funnelCounts[index - 1];
+    return {
+      key: step.key,
+      count: step.count,
+      rateFromPrevPct: previous ? percent(step.count, previous.count) : null,
+    };
+  });
+
+  const starts = buildBuckets(bounds.fromKey, bounds.toKey, bucketSize);
+  const points: TrendPoint[] = starts.map((key) => ({
+    key,
+    label: bucketLabel(key, bucketSize),
+    leads: 0,
+    deals: 0,
+    wonValueMinor: 0,
+  }));
+
+  for (const day of days) {
+    const index = bucketIndexOf(day.day, starts);
+    const point = index >= 0 ? points[index] : undefined;
+    if (!point) continue;
+    point.leads += day.leadsCreated;
+    point.deals += day.dealsCreated;
+    point.wonValueMinor += day.wonValueMinor;
+  }
+
+  return {
+    summary: {
+      leads: snapshot.summary.leads,
+      deals: snapshot.summary.deals,
+      openValueMinor: snapshot.summary.openValueMinor,
+      weightedMinor: snapshot.summary.weightedMinor,
+      wonCount: snapshot.summary.wonCount,
+      wonValueMinor: snapshot.summary.wonValueMinor,
+      lostCount: snapshot.summary.lostCount,
+      conversionPct: snapshot.summary.conversionPct,
+    },
+    pipeline: snapshot.pipeline.map((row) => ({
+      stageId: row.stageId,
+      name: row.name,
+      color: row.color,
+      isWon: row.isWon,
+      isLost: row.isLost,
+      probability: row.probability,
+      count: row.count,
+      valueMinor: row.valueMinor,
+      weightedMinor: row.weightedMinor,
+    })),
+    sources: snapshot.sources.map((row) => ({
+      key: row.key,
+      leads: row.leads,
+      converted: row.converted,
+      won: row.won,
+      sharePct: row.sharePct,
+      conversionPct: row.conversionPct,
+    })),
+    funnel,
+    trend: { bucket: bucketSize, points },
+    hasData: snapshot.hasData,
+  };
+}

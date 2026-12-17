@@ -1,53 +1,144 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ar } from '../../i18n/ar';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatMoneyEGP } from '../../lib/format';
 import { formatCityLabel, formatIndustryLabel, INDUSTRY_OPTIONS } from '../../lib/options';
-import { useCompaniesQuery } from '../../features/companies/queries';
-import { useDealsQuery } from '../../features/deals/queries';
+import { useCompaniesPageQuery, useCompanyDealTotalsQuery } from '../../features/companies/queries';
+import type { CompanySort } from '../../features/companies/api';
+import type { Company } from '../../features/companies/types';
 import { Button } from '../../components/ui/Button';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
-import { CompaniesIcon, EditIcon, PlusIcon, SearchIcon } from '../../components/ui/Icons';
-import {
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  NoPermissionState,
-} from '../../components/ui/StateView';
+import { CompaniesIcon, EditIcon, PlusIcon } from '../../components/ui/Icons';
+import { DataTable, type Column } from '../../components/ui/table/DataTable';
+import { Pager } from '../../components/ui/table/Pager';
+import { SearchField } from '../../components/ui/table/SearchField';
+import { usePageClamp, useTableState } from '../../components/ui/table/useTableState';
+import { EmptyState, ErrorState, NoPermissionState } from '../../components/ui/StateView';
 
 export function CompaniesPage() {
   const navigate = useNavigate();
-  const companiesQuery = useCompaniesQuery();
-  const dealsQuery = useDealsQuery();
+  const state = useTableState({
+    defaultSort: 'created_at',
+    defaultDir: 'desc',
+    filterKeys: ['industry'],
+  });
 
-  const [search, setSearch] = useState('');
-  const [industryFilter, setIndustryFilter] = useState('');
+  const params = {
+    page: state.page,
+    pageSize: state.pageSize,
+    sort: state.sort as CompanySort,
+    dir: state.dir,
+    search: state.search,
+    industry: state.filters.industry ?? '',
+  };
 
-  const companies = useMemo(() => companiesQuery.data ?? [], [companiesQuery.data]);
+  const companiesQuery = useCompaniesPageQuery(params);
+  const rows = companiesQuery.data?.rows ?? [];
+  const total = companiesQuery.data?.total ?? 0;
+  const page = usePageClamp(
+    state.page,
+    total,
+    state.pageSize,
+    state.setPage,
+    companiesQuery.isSuccess
+  );
 
-  const dealsTotalByCompany = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const d of dealsQuery.data ?? []) {
-      if (d.company_id) {
-        map.set(d.company_id, (map.get(d.company_id) ?? 0) + d.amount_minor);
-      }
-    }
-    return map;
-  }, [dealsQuery.data]);
+  const ids = useMemo(() => rows.map((company) => company.id), [rows]);
+  const totalsQuery = useCompanyDealTotalsQuery(ids);
+  const totalsById = useMemo(
+    () => new Map((totalsQuery.data ?? []).map((row) => [row.company_id, row])),
+    [totalsQuery.data]
+  );
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return companies.filter((c) => {
-      if (industryFilter && c.industry !== industryFilter) return false;
-      if (!q) return true;
-      return (
-        c.name.toLowerCase().includes(q) ||
-        (c.tax_number?.toLowerCase().includes(q) ?? false) ||
-        (c.commercial_register?.toLowerCase().includes(q) ?? false)
-      );
-    });
-  }, [companies, search, industryFilter]);
+  const columns: Array<Column<Company>> = [
+    {
+      key: 'name',
+      header: ar.companies.nameLabel,
+      sortKey: 'name',
+      cell: (company) => (
+        <Link to={`/companies/${company.id}`} className="group flex items-center gap-2.5">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-blue-100 bg-blue-50 text-blue-600">
+            <CompaniesIcon className="h-4 w-4" />
+          </span>
+          <div className="min-w-0">
+            <p className="truncate font-semibold text-slate-900 group-hover:text-blue-600">
+              {company.name}
+            </p>
+            {company.phone ? (
+              <p className="truncate text-[11px] text-slate-500 tabular-nums" dir="ltr">
+                {company.phone}
+              </p>
+            ) : null}
+          </div>
+        </Link>
+      ),
+    },
+    {
+      key: 'industry',
+      header: ar.companies.industryLabel,
+      sortKey: 'industry',
+      hideBelow: 'sm',
+      cell: (company) => (
+        <span className="text-xs text-slate-600">{formatIndustryLabel(company.industry)}</span>
+      ),
+    },
+    {
+      key: 'city',
+      header: ar.companies.cityLabel,
+      sortKey: 'city',
+      hideBelow: 'md',
+      cell: (company) => (
+        <span className="text-xs text-slate-600">{formatCityLabel(company.city)}</span>
+      ),
+    },
+    {
+      key: 'tax',
+      header: ar.companies.taxNumberLabel,
+      hideBelow: 'lg',
+      cell: (company) => (
+        <span className="text-xs text-slate-500 tabular-nums" dir="ltr">
+          {company.tax_number ?? '—'}
+        </span>
+      ),
+    },
+    {
+      key: 'deals',
+      header: ar.companies.totalDealsValueLabel,
+      align: 'end',
+      cell: (company) => {
+        const totals = totalsById.get(company.id);
+        if (!totalsQuery.data) {
+          return <span className="text-xs text-slate-400">—</span>;
+        }
+        return (
+          <div className="text-end">
+            <p className="text-xs font-semibold text-slate-900 tabular-nums">
+              {formatMoneyEGP(totals?.total_minor ?? 0)}
+            </p>
+            <p className="text-[11px] text-slate-500 tabular-nums">{totals?.deals_count ?? 0}</p>
+          </div>
+        );
+      },
+    },
+    {
+      key: 'actions',
+      header: ar.common.actions,
+      align: 'end',
+      cell: (company) => (
+        <Link
+          to={`/companies/${company.id}/edit`}
+          title={ar.common.edit}
+          className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-900"
+        >
+          <EditIcon />
+        </Link>
+      ),
+    },
+  ];
+
+  if (companiesQuery.isError && isPermissionError(companiesQuery.error))
+    return <NoPermissionState />;
 
   return (
     <section className="space-y-5">
@@ -62,116 +153,56 @@ export function CompaniesPage() {
         </Button>
       </div>
 
-      {companies.length > 0 ? (
-        <div className="crm-card grid grid-cols-1 sm:grid-cols-2 gap-2.5 rounded-xl p-3">
-          <div className="relative">
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={ar.companies.searchPlaceholder}
-              className="h-8 w-full rounded-md border border-slate-200 bg-slate-50/70 ps-8 pe-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none"
-            />
-            <SearchIcon className="pointer-events-none absolute start-2.5 top-2 h-4 w-4 text-slate-400" />
-          </div>
-          <SearchableSelect
-            size="sm"
-            value={industryFilter}
-            onChange={setIndustryFilter}
-            options={[{ value: '', label: ar.common.all }, ...INDUSTRY_OPTIONS]}
-            placeholder={ar.companies.filterIndustryPlaceholder}
-          />
-        </div>
-      ) : null}
+      <div className="crm-card grid grid-cols-1 gap-2.5 rounded-xl p-3 sm:grid-cols-2">
+        <SearchField
+          value={state.searchInput}
+          onChange={state.setSearchInput}
+          placeholder={ar.companies.searchPlaceholder}
+        />
+        <SearchableSelect
+          size="sm"
+          value={state.filters.industry ?? ''}
+          onChange={(value) => state.setFilter('industry', value)}
+          options={[{ value: '', label: ar.common.all }, ...INDUSTRY_OPTIONS]}
+          placeholder={ar.companies.filterIndustryPlaceholder}
+        />
+      </div>
 
-      {companiesQuery.isLoading ? (
-        <LoadingState />
-      ) : companiesQuery.isError ? (
-        isPermissionError(companiesQuery.error) ? (
-          <NoPermissionState />
-        ) : (
-          <ErrorState
-            message={mapErrorToArabic(companiesQuery.error)}
-            onRetry={() => void companiesQuery.refetch()}
-          />
-        )
-      ) : companies.length === 0 ? (
+      {companiesQuery.isError && !isPermissionError(companiesQuery.error) ? (
+        <ErrorState
+          message={mapErrorToArabic(companiesQuery.error)}
+          onRetry={() => void companiesQuery.refetch()}
+        />
+      ) : companiesQuery.isSuccess && total === 0 && !state.isFiltered ? (
         <EmptyState
           message={ar.companies.empty}
           actionLabel={ar.companies.addButton}
           onAction={() => navigate('/companies/new')}
         />
-      ) : filtered.length === 0 ? (
-        <EmptyState message={ar.common.noResults} />
       ) : (
-        <div className="crm-card animate-card-rise overflow-x-auto rounded-xl">
-          <table className="w-full text-sm text-start">
-            <thead className="border-b border-slate-200 bg-slate-50/70 text-xs text-slate-500">
-              <tr>
-                <th className="px-4 py-3 font-semibold text-start">{ar.companies.nameLabel}</th>
-                <th className="px-4 py-3 font-semibold text-start">{ar.companies.industryLabel}</th>
-                <th className="px-4 py-3 font-semibold text-start">{ar.companies.cityLabel}</th>
-                <th className="px-4 py-3 font-semibold text-start">
-                  {ar.companies.taxNumberLabel}
-                </th>
-                <th className="px-4 py-3 font-semibold text-start">
-                  {ar.companies.totalDealsValueLabel}
-                </th>
-                <th className="px-4 py-3 font-semibold text-end">{ar.common.actions}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {filtered.map((company) => {
-                const dealsMinor = dealsTotalByCompany.get(company.id) ?? 0;
-                return (
-                  <tr key={company.id} className="transition-colors hover:bg-blue-50/35">
-                    <td className="px-4 py-3">
-                      <Link
-                        to={`/companies/${company.id}`}
-                        className="flex items-center gap-2.5 group"
-                      >
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-blue-100 bg-blue-50 text-blue-600 transition-transform group-hover:scale-105">
-                          <CompaniesIcon className="h-4 w-4" />
-                        </span>
-                        <div>
-                          <p className="font-semibold text-slate-900 group-hover:text-blue-600">
-                            {company.name}
-                          </p>
-                          {company.phone ? (
-                            <p className="text-xs text-slate-500" dir="ltr">
-                              {company.phone}
-                            </p>
-                          ) : null}
-                        </div>
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3 text-xs text-slate-600">
-                      {formatIndustryLabel(company.industry)}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-slate-500">
-                      {formatCityLabel(company.city)}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-slate-500 tabular-nums">
-                      {company.tax_number ?? '—'}
-                    </td>
-                    <td className="px-4 py-3 text-xs font-bold text-blue-600 tabular-nums whitespace-nowrap">
-                      {dealsMinor > 0 ? formatMoneyEGP(dealsMinor) : '—'}
-                    </td>
-                    <td className="px-4 py-3 text-end">
-                      <Link
-                        to={`/companies/${company.id}/edit`}
-                        title={ar.common.edit}
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-900"
-                      >
-                        <EditIcon />
-                      </Link>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          columns={columns}
+          rows={rows}
+          total={total}
+          isLoading={companiesQuery.isPending}
+          isFetching={companiesQuery.isFetching}
+          isFiltered={state.isFiltered}
+          emptyMessage={ar.companies.empty}
+          rowKey={(company) => company.id}
+          sort={state.sort}
+          dir={state.dir}
+          onSort={(key) => state.setSort(key)}
+          footer={
+            <Pager
+              page={page}
+              pageSize={state.pageSize}
+              total={total}
+              onPage={state.setPage}
+              onPageSize={state.setPageSize}
+              disabled={companiesQuery.isFetching}
+            />
+          }
+        />
       )}
     </section>
   );

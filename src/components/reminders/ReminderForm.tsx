@@ -4,15 +4,14 @@ import { mapErrorToArabic } from '../../lib/errors';
 import { useCreateReminderMutation } from '../../features/reminders/mutations';
 import {
   REMINDER_PRESETS,
-  parseDateTimeInputValue,
   presetDueAt,
-  toDateTimeInputValue,
   type ReminderPreset,
 } from '../../features/reminders/schedule';
 import { useLeadsQuery } from '../../features/leads/queries';
 import { useDealsQuery } from '../../features/deals/queries';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
+import { MomentField } from '../ui/DateField';
 import { SearchableSelect } from '../ui/SearchableSelect';
 import { useToast } from '../ui/useToast';
 
@@ -47,7 +46,7 @@ export function ReminderForm({
   const [subject, setSubject] = useState(defaultSubject);
   const [preset, setPreset] = useState<ReminderPreset | null>('tomorrow_morning');
   const [dueValue, setDueValue] = useState(() =>
-    toDateTimeInputValue(presetDueAt('tomorrow_morning', new Date()))
+    presetDueAt('tomorrow_morning', new Date()).toISOString()
   );
   const [linkedLeadId, setLinkedLeadId] = useState(leadId ?? '');
   const [linkedDealId, setLinkedDealId] = useState(dealId ?? '');
@@ -71,7 +70,7 @@ export function ReminderForm({
 
   function choosePreset(next: ReminderPreset) {
     setPreset(next);
-    setDueValue(toDateTimeInputValue(presetDueAt(next, new Date())));
+    setDueValue(presetDueAt(next, new Date()).toISOString());
     setError(null);
   }
 
@@ -81,8 +80,8 @@ export function ReminderForm({
       setError(ar.reminders.errorSubject);
       return;
     }
-    const due = parseDateTimeInputValue(dueValue);
-    if (!due) {
+    const due = dueValue ? new Date(dueValue) : null;
+    if (!due || Number.isNaN(due.getTime())) {
       setError(ar.reminders.errorDue);
       return;
     }
@@ -115,14 +114,11 @@ export function ReminderForm({
           maxLength={200}
           onChange={(event) => setSubject(event.target.value)}
         />
-        <Input
-          name="reminder_due"
+        <MomentField
           label={ar.reminders.dueLabel}
-          type="datetime-local"
-          dir="ltr"
           value={dueValue}
-          onChange={(event) => {
-            setDueValue(event.target.value);
+          onChange={(iso) => {
+            setDueValue(iso);
             setPreset(null);
             setError(null);
           }}

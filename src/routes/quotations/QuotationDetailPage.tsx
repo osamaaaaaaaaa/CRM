@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ar } from '../../i18n/ar';
+import { fillTemplate } from '../../lib/template';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDate, formatCairoDateTime, formatMoneyEGP } from '../../lib/format';
 import { useQuotationLinesQuery, useQuotationQuery } from '../../features/quotations/queries';
+import { useDealsQuery } from '../../features/deals/queries';
 import {
   useConvertQuotationMutation,
   useDeleteQuotationMutation,
+  useUpdateQuotationMutation,
   useUpdateQuotationStatusMutation,
 } from '../../features/quotations/mutations';
 import {
@@ -20,6 +23,7 @@ import { formatQuantity } from '../../features/invoices/totals';
 import { QuotationStatusBadge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { useToast } from '../../components/ui/useToast';
 import {
   ArrowBackIcon,
@@ -41,12 +45,15 @@ export function QuotationDetailPage() {
 
   const quotationQuery = useQuotationQuery(id);
   const linesQuery = useQuotationLinesQuery(id);
+  const dealsQuery = useDealsQuery();
   const updateStatus = useUpdateQuotationStatusMutation();
+  const updateQuotation = useUpdateQuotationMutation();
   const convert = useConvertQuotationMutation();
   const deleteQuotation = useDeleteQuotationMutation();
 
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [convertOpen, setConvertOpen] = useState(false);
+  const [dealDraft, setDealDraft] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
 
   if (quotationQuery.isLoading || linesQuery.isLoading) return <LoadingState />;
@@ -63,6 +70,9 @@ export function QuotationDetailPage() {
 
   const quotation = quotationQuery.data;
   const lines = linesQuery.data ?? [];
+  /** The first ten lines; the print view carries the rest, so the totals stay on screen. */
+  const PREVIEW_LINES = 10;
+  const shownLines = lines.slice(0, PREVIEW_LINES);
   const status = displayStatus(quotation);
   const editable = isEditable(quotation);
   const convertible = canConvert(quotation);
@@ -95,6 +105,48 @@ export function QuotationDetailPage() {
       navigate(`/invoices/${invoiceId}`);
     } catch (error) {
       setConvertOpen(false);
+      setActionError(mapErrorToArabic(error));
+    }
+  }
+
+  /**
+   * An old quotation written before the deal was required still has no deal. Linking one here
+   * is what makes it convertible, so the screen offers it instead of a dead button.
+   */
+  async function handleLinkDeal() {
+    setActionError(null);
+    if (!dealDraft) {
+      setActionError(ar.quotations.errorDealRequired);
+      return;
+    }
+    try {
+      await updateQuotation.mutateAsync({
+        id: quotation.id,
+        input: {
+          buyer_name: quotation.buyer_name,
+          buyer_tax_number: quotation.buyer_tax_number,
+          buyer_address: quotation.buyer_address,
+          seller_name: quotation.seller_name,
+          seller_tax_number: quotation.seller_tax_number,
+          seller_address: quotation.seller_address,
+          company_id: quotation.company_id,
+          contact_id: quotation.contact_id,
+          deal_id: dealDraft,
+          issue_date: quotation.issue_date,
+          valid_until: quotation.valid_until,
+          discount_minor: quotation.discount_minor,
+          vat_rate_bp: quotation.vat_rate_bp,
+          notes: quotation.notes,
+          lines: lines.map((line) => ({
+            description: line.description,
+            item_code: line.item_code,
+            quantity_milli: line.quantity_milli,
+            unit_price_minor: line.unit_price_minor,
+          })),
+        },
+      });
+      notify(ar.quotations.toastDealLinked);
+    } catch (error) {
       setActionError(mapErrorToArabic(error));
     }
   }
@@ -185,7 +237,18 @@ export function QuotationDetailPage() {
               </Button>
             ))}
             {convertible ? (
-              <Button size="sm" onClick={() => setConvertOpen(true)}>
+              <Button
+                size="sm"
+                disabled={quotation.deal_id === null || lines.length === 0}
+                title={
+                  quotation.deal_id === null
+                    ? ar.quotations.convertNeedsDealHint
+                    : lines.length === 0
+                      ? ar.quotations.convertNeedsLinesHint
+                      : undefined
+                }
+                onClick={() => setConvertOpen(true)}
+              >
                 <ConvertToInvoiceIcon />
                 {ar.quotations.convertButton}
               </Button>
@@ -202,7 +265,35 @@ export function QuotationDetailPage() {
           </div>
         </div>
 
-        {quotation.status === 'accepted' && !converted ? (
+        {!converted && quotation.deal_id === null ? (
+          <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5">
+            <p className="text-xs text-amber-800">{ar.quotations.convertNeedsDealHint}</p>
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="min-w-[220px] flex-1">
+                <SearchableSelect
+                  label={ar.quotations.linkDealTitle}
+                  value={dealDraft}
+                  onChange={setDealDraft}
+                  options={(dealsQuery.data ?? []).map((deal) => ({
+                    value: deal.id,
+                    label: deal.title,
+                  }))}
+                  size="sm"
+                />
+              </div>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={updateQuotation.isPending}
+                onClick={() => void handleLinkDeal()}
+              >
+                {ar.quotations.linkDealButton}
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
+        {!converted && quotation.deal_id !== null && quotation.status !== 'rejected' ? (
           <p className="rounded-lg border border-emerald-200 bg-emerald-50 p-2.5 text-xs text-emerald-800">
             {ar.quotations.convertNeedsAcceptHint}
           </p>
@@ -303,7 +394,7 @@ export function QuotationDetailPage() {
                 </td>
               </tr>
             ) : (
-              lines.map((line) => (
+              shownLines.map((line) => (
                 <tr key={line.id}>
                   <td className="px-4 py-3">
                     <p className="font-medium text-slate-800">{line.description}</p>
@@ -327,6 +418,19 @@ export function QuotationDetailPage() {
             )}
           </tbody>
         </table>
+        {lines.length > PREVIEW_LINES ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-4 py-2.5">
+            <p className="text-[11px] text-slate-500">
+              {fillTemplate(ar.list.previewHidden, { count: lines.length - PREVIEW_LINES })}
+            </p>
+            <Link
+              to={`/quotations/${quotation.id}/print`}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:underline"
+            >
+              {ar.list.showAll}
+            </Link>
+          </div>
+        ) : null}
       </div>
 
       <div className="crm-card animate-card-rise stagger-2 space-y-3 rounded-xl p-5">

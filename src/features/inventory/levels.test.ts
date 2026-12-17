@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { movementBalances, stockLevel } from './levels';
+import { movementBalances, needsReorder, stockLevel } from './levels';
 
 describe('stockLevel', () => {
   it('flags an item with nothing on hand as out', () => {
@@ -15,6 +15,15 @@ describe('stockLevel', () => {
   it('leaves an item above its reorder level alone', () => {
     expect(stockLevel({ on_hand_milli: 5001, reorder_level_milli: 5000 })).toBe('ok');
     expect(stockLevel({ on_hand_milli: 1, reorder_level_milli: 0 })).toBe('ok');
+  });
+});
+
+describe('needsReorder', () => {
+  it('counts the empty shelf and the shelf at its minimum as one list', () => {
+    // The two items the inventory screen disagreed about: one empty, one at the minimum.
+    expect(needsReorder({ on_hand_milli: 0, reorder_level_milli: 5000 })).toBe(true);
+    expect(needsReorder({ on_hand_milli: 5000, reorder_level_milli: 5000 })).toBe(true);
+    expect(needsReorder({ on_hand_milli: 6000, reorder_level_milli: 5000 })).toBe(false);
   });
 });
 

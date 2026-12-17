@@ -6,11 +6,9 @@ import { formatCairoDate, formatMoneyEGP } from '../../lib/format';
 import { fillTemplate } from '../../lib/template';
 import { useCollectionsQuery } from '../../features/collections/queries';
 import type { AgingBucket } from '../../features/collections/aging';
-import { useUpdateInvoiceStatusMutation } from '../../features/invoices/mutations';
 import { InvoiceStatusBadge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { AnimatedCurrency } from '../../components/ui/Motion';
-import { useToast } from '../../components/ui/useToast';
 import {
   CheckIcon,
   CollectionsIcon,
@@ -19,6 +17,7 @@ import {
   WhatsAppIcon,
 } from '../../components/ui/Icons';
 import { PaymentReminderDialog } from '../../components/collections/PaymentReminderDialog';
+import { PaymentDialog } from '../../components/invoices/PaymentDialog';
 import {
   EmptyState,
   ErrorState,
@@ -30,14 +29,12 @@ type BucketFilter = 'all' | AgingBucket;
 
 export function CollectionsPage() {
   const navigate = useNavigate();
-  const { notify } = useToast();
   const { invoicesQuery, view, reconciliation, contactsByInvoice } = useCollectionsQuery();
-  const updateStatus = useUpdateInvoiceStatusMutation();
 
   const [bucket, setBucket] = useState<BucketFilter>('all');
   const [search, setSearch] = useState('');
   const [reminderId, setReminderId] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const [paymentId, setPaymentId] = useState<string | null>(null);
 
   const query = search.trim().toLowerCase();
   const matches = useMemo(
@@ -81,15 +78,10 @@ export function CollectionsPage() {
     : null;
   const reminderContact = reminderId ? contactsByInvoice.get(reminderId) : undefined;
 
-  async function markPaid(invoiceId: string) {
-    setActionError(null);
-    try {
-      await updateStatus.mutateAsync({ id: invoiceId, status: 'paid' });
-      notify(ar.collections.toastPaid);
-    } catch (error) {
-      setActionError(mapErrorToArabic(error));
-    }
-  }
+  // Recording a receipt is the same dialog the invoice screen uses, on the row's own balance.
+  const paymentRow = paymentId
+    ? (view.rows.find((row) => row.invoice.id === paymentId) ?? null)
+    : null;
 
   const headerBlock = (
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -147,12 +139,6 @@ export function CollectionsPage() {
   return (
     <section className="space-y-5">
       {headerBlock}
-
-      {actionError ? (
-        <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700">
-          {actionError}
-        </div>
-      ) : null}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="crm-card animate-card-rise rounded-xl p-4">
@@ -451,9 +437,19 @@ export function CollectionsPage() {
                                 : ar.collections.notLate}
                             </p>
                           </div>
-                          <p className="text-sm font-bold text-slate-900 tabular-nums">
-                            {formatMoneyEGP(row.invoice.total_minor)}
-                          </p>
+                          <div className="text-end">
+                            <p className="text-sm font-bold text-slate-900 tabular-nums">
+                              {formatMoneyEGP(row.remainingMinor)}
+                            </p>
+                            {row.paidMinor > 0 ? (
+                              <p className="text-[11px] text-emerald-700 tabular-nums">
+                                {fillTemplate(ar.collections.paidOfTotal, {
+                                  paid: formatMoneyEGP(row.paidMinor),
+                                  total: formatMoneyEGP(row.invoice.total_minor),
+                                })}
+                              </p>
+                            ) : null}
+                          </div>
                         </div>
                         <div className="flex flex-wrap items-center gap-1.5">
                           <Button
@@ -464,11 +460,7 @@ export function CollectionsPage() {
                             <WhatsAppIcon />
                             {ar.collections.remindButton}
                           </Button>
-                          <Button
-                            size="sm"
-                            onClick={() => void markPaid(row.invoice.id)}
-                            disabled={updateStatus.isPending}
-                          >
+                          <Button size="sm" onClick={() => setPaymentId(row.invoice.id)}>
                             <CheckIcon />
                             {ar.collections.markPaidButton}
                           </Button>
@@ -536,7 +528,15 @@ export function CollectionsPage() {
                             </span>
                           </td>
                           <td className="px-4 py-3 text-xs font-bold text-slate-900 tabular-nums whitespace-nowrap">
-                            {formatMoneyEGP(row.invoice.total_minor)}
+                            {formatMoneyEGP(row.remainingMinor)}
+                            {row.paidMinor > 0 ? (
+                              <p className="text-[11px] font-medium text-emerald-700">
+                                {fillTemplate(ar.collections.paidOfTotal, {
+                                  paid: formatMoneyEGP(row.paidMinor),
+                                  total: formatMoneyEGP(row.invoice.total_minor),
+                                })}
+                              </p>
+                            ) : null}
                           </td>
                           <td className="px-4 py-3">
                             <div className="flex items-center justify-end gap-1.5">
@@ -548,11 +548,7 @@ export function CollectionsPage() {
                                 <WhatsAppIcon />
                                 {ar.collections.remindButton}
                               </Button>
-                              <Button
-                                size="sm"
-                                onClick={() => void markPaid(row.invoice.id)}
-                                disabled={updateStatus.isPending}
-                              >
+                              <Button size="sm" onClick={() => setPaymentId(row.invoice.id)}>
                                 <CheckIcon />
                                 {ar.collections.markPaidButton}
                               </Button>
@@ -568,6 +564,14 @@ export function CollectionsPage() {
           </div>
         </>
       )}
+
+      {paymentRow ? (
+        <PaymentDialog
+          invoice={paymentRow.invoice}
+          remainingMinor={paymentRow.remainingMinor}
+          onClose={() => setPaymentId(null)}
+        />
+      ) : null}
 
       {reminderRow ? (
         <PaymentReminderDialog

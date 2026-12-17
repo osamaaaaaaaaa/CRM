@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { visitBucket } from './schedule';
+import { effectiveScheduledAt, visitBucket } from './schedule';
 import type { UnitVisit } from './types';
 
 function visit(scheduledAt: string, status = 'scheduled'): UnitVisit {
@@ -26,6 +26,30 @@ function visit(scheduledAt: string, status = 'scheduled'): UnitVisit {
 
 // 2026-12-16 12:00 in Cairo is 10:00 UTC.
 const now = new Date('2026-12-16T10:00:00.000Z');
+
+describe('a visit reads its time from the activity it mirrors', () => {
+  it('uses the linked activity when the two disagree', () => {
+    // The production row: the visit was written 20:41Z, its activity says 18:41Z.
+    const stored = { ...visit('2026-12-14T20:41:46.737Z'), activity_id: 'a1' };
+    const due = new Map([['a1', '2026-12-14T18:41:00.000Z']]);
+    expect(effectiveScheduledAt(stored, due)).toBe('2026-12-14T18:41:00.000Z');
+  });
+
+  it('falls back to the visit when it has no activity', () => {
+    expect(effectiveScheduledAt(visit('2026-12-14T20:41:46.737Z'), new Map())).toBe(
+      '2026-12-14T20:41:46.737Z'
+    );
+  });
+
+  it('buckets by the same moment it prints', () => {
+    // Stored, the visit is yesterday; its activity says tomorrow morning. The screen files it
+    // under what it prints, so the bucket and the printed time never disagree.
+    const stored = { ...visit('2026-12-15T20:41:00.000Z'), activity_id: 'a2' };
+    const due = new Map([['a2', '2026-12-17T07:00:00.000Z']]);
+    expect(visitBucket(stored, now, due)).toBe('upcoming');
+    expect(visitBucket(stored, now)).toBe('past');
+  });
+});
 
 describe('visit buckets', () => {
   it('puts a visit later today under today', () => {

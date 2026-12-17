@@ -1,16 +1,19 @@
-import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ar } from '../../i18n/ar';
 import { fillTemplate } from '../../lib/template';
 import { formatCairoDateTime } from '../../lib/format';
-import { useCallsQuery } from '../../features/calls/queries';
-import { useLeadsQuery } from '../../features/leads/queries';
-import { useDealsQuery } from '../../features/deals/queries';
+import { mapErrorToArabic } from '../../lib/errors';
+import { useCallsPageQuery, useCallStatusCountsQuery } from '../../features/calls/queries';
+import type { CallListRow, CallSort } from '../../features/calls/api';
 import { useTeamQuery } from '../../features/team/queries';
 import { CallStatusBadge, CallToneBadge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { PhoneIcon, ReportsIcon } from '../../components/ui/Icons';
-import { EmptyState, ErrorState, LoadingState } from '../../components/ui/StateView';
+import { DataTable, type Column } from '../../components/ui/table/DataTable';
+import { Pager } from '../../components/ui/table/Pager';
+import { SearchField } from '../../components/ui/table/SearchField';
+import { usePageClamp, useTableState } from '../../components/ui/table/useTableState';
+import { EmptyState, ErrorState } from '../../components/ui/StateView';
 
 function durationLabel(seconds: number | null): string {
   if (seconds === null) return '—';
@@ -23,52 +26,130 @@ function durationLabel(seconds: number | null): string {
   });
 }
 
+const STATUS_OPTIONS = ['uploaded', 'transcribing', 'transcribed', 'failed', 'analysed'];
+
 /**
  * كل المكالمات اللي على الشركة: العميل أو الصفقة، المندوب، المدة، ومزاج العميل.
- * الفلتر بالمندوب هو اللي بيتسأل عنه أكتر، فمكانه فوق الجدول على طول.
+ * الفلتر بالمندوب والحالة بيتنفذوا على السيرفر، والعدّاد اللي فوق من عدّاد الداتابيز مش من
+ * الصفحة اللي على الشاشة.
  */
 export function CallsPage() {
   const navigate = useNavigate();
-  const callsQuery = useCallsQuery();
-  const leadsQuery = useLeadsQuery();
-  const dealsQuery = useDealsQuery();
+  const state = useTableState({
+    defaultSort: 'recorded_at',
+    defaultDir: 'desc',
+    filterKeys: ['owner', 'status'],
+  });
+  const ownerId = state.filters.owner ?? '';
+  const status = state.filters.status ?? '';
+
+  const callsQuery = useCallsPageQuery({
+    page: state.page,
+    pageSize: state.pageSize,
+    sort: state.sort as CallSort,
+    dir: state.dir,
+    search: state.search,
+    ownerId,
+    status,
+  });
+  const countsQuery = useCallStatusCountsQuery(ownerId);
   const teamQuery = useTeamQuery();
-  const [repId, setRepId] = useState('');
 
-  const leadsById = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const lead of leadsQuery.data ?? []) map.set(lead.id, lead.name);
-    return map;
-  }, [leadsQuery.data]);
+  const rows = callsQuery.data?.rows ?? [];
+  const total = callsQuery.data?.total ?? 0;
+  const page = usePageClamp(state.page, total, state.pageSize, state.setPage, callsQuery.isSuccess);
+  const counts = countsQuery.data;
 
-  const dealsById = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const deal of dealsQuery.data ?? []) map.set(deal.id, deal.title);
-    return map;
-  }, [dealsQuery.data]);
+  const repNameById = new Map<string, string>();
+  for (const member of teamQuery.data ?? []) repNameById.set(member.user_id, member.email);
 
-  const repNameById = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const member of teamQuery.data ?? []) map.set(member.user_id, member.email);
-    return map;
-  }, [teamQuery.data]);
-
-  const rows = useMemo(() => {
-    const all = callsQuery.data ?? [];
-    return repId === '' ? all : all.filter((call) => call.owner_id === repId);
-  }, [callsQuery.data, repId]);
-
-  const analysed = rows.filter((call) => call.status === 'analysed').length;
-
-  if (callsQuery.isLoading) return <LoadingState />;
-  if (callsQuery.isError) {
-    return (
-      <ErrorState message={ar.calls.errors.generic} onRetry={() => void callsQuery.refetch()} />
-    );
+  function recordName(call: CallListRow): string {
+    if (call.lead_id) return call.lead?.name ?? ar.calls.leadFallback;
+    if (call.deal_id) return call.deal?.title ?? ar.calls.dealFallback;
+    return ar.calls.recordMissing;
   }
 
+  const columns: Array<Column<CallListRow>> = [
+    {
+      key: 'record',
+      header: ar.calls.tableRecord,
+      cell: (call) => (
+        <div className="min-w-0">
+          <p className="font-semibold text-slate-900">{recordName(call)}</p>
+          <p className="text-[11px] text-slate-400">
+            {call.lead_id ? ar.calls.lead : ar.calls.deal}
+          </p>
+        </div>
+      ),
+    },
+    {
+      key: 'rep',
+      header: ar.calls.tableRep,
+      hideBelow: 'sm',
+      cell: (call) => (
+        <span className="text-xs text-slate-600">
+          {call.owner_id ? (repNameById.get(call.owner_id) ?? '—') : '—'}
+        </span>
+      ),
+    },
+    {
+      key: 'when',
+      header: ar.calls.tableWhen,
+      sortKey: 'recorded_at',
+      cell: (call) => (
+        <span className="text-xs text-slate-600 tabular-nums">
+          {formatCairoDateTime(call.recorded_at)}
+        </span>
+      ),
+    },
+    {
+      key: 'duration',
+      header: ar.calls.tableDuration,
+      sortKey: 'duration_seconds',
+      hideBelow: 'md',
+      cell: (call) => (
+        <span className="text-xs text-slate-600 tabular-nums">
+          {durationLabel(call.duration_seconds)}
+        </span>
+      ),
+    },
+    {
+      key: 'tone',
+      header: ar.calls.tableTone,
+      hideBelow: 'lg',
+      cell: (call) =>
+        call.tone ? <CallToneBadge tone={call.tone} /> : <span className="text-slate-400">—</span>,
+    },
+    {
+      key: 'intent',
+      header: ar.calls.tableIntent,
+      sortKey: 'intent_score',
+      hideBelow: 'lg',
+      cell: (call) => (
+        <span className="text-xs text-slate-600 tabular-nums">
+          {call.intent_score === null ? '—' : `${call.intent_score}/100`}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      header: ar.calls.tableStatus,
+      cell: (call) => <CallStatusBadge status={call.status} />,
+    },
+    {
+      key: 'open',
+      header: '',
+      align: 'end',
+      cell: (call) => (
+        <Button variant="ghost" size="sm" onClick={() => navigate(`/calls/${call.id}`)}>
+          {ar.calls.open}
+        </Button>
+      ),
+    },
+  ];
+
   return (
-    <section className="max-w-5xl mx-auto space-y-5">
+    <section className="mx-auto max-w-5xl space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-lg font-bold text-slate-900">
@@ -86,109 +167,109 @@ export function CallsPage() {
         </Link>
       </div>
 
-      <div className="crm-card rounded-xl p-4 flex flex-wrap items-end gap-3">
-        <div className="w-64">
-          <label
-            className="mb-1 block text-[11px] font-semibold text-slate-500"
-            htmlFor="rep-filter"
-          >
-            {ar.calls.repFilter}
-          </label>
-          <select
-            id="rep-filter"
-            value={repId}
-            onChange={(event) => setRepId(event.target.value)}
-            className="h-9 w-full rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-700"
-          >
-            <option value="">{ar.calls.allReps}</option>
-            {(teamQuery.data ?? []).map((member) => (
-              <option key={member.user_id} value={member.user_id}>
-                {member.email}
-              </option>
-            ))}
-          </select>
-        </div>
-        <p className="text-[11px] text-slate-500">
-          {fillTemplate(ar.calls.counts, {
-            total: String(rows.length),
-            analysed: String(analysed),
-          })}
-        </p>
+      <div className="crm-card grid grid-cols-1 gap-2.5 rounded-xl p-3 sm:grid-cols-3">
+        <SearchField
+          value={state.searchInput}
+          onChange={state.setSearchInput}
+          placeholder={ar.common.searchPlaceholder}
+        />
+        <select
+          aria-label={ar.calls.repFilter}
+          value={ownerId}
+          onChange={(event) => state.setFilter('owner', event.target.value)}
+          className="h-8 w-full rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-700"
+        >
+          <option value="">{ar.calls.allReps}</option>
+          {(teamQuery.data ?? []).map((member) => (
+            <option key={member.user_id} value={member.user_id}>
+              {member.email}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label={ar.calls.tableStatus}
+          value={status}
+          onChange={(event) => state.setFilter('status', event.target.value)}
+          className="h-8 w-full rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-700"
+        >
+          <option value="">{ar.common.all}</option>
+          {STATUS_OPTIONS.map((value) => (
+            <option key={value} value={value}>
+              {ar.calls.statuses[value as keyof typeof ar.calls.statuses] ?? value}
+            </option>
+          ))}
+        </select>
       </div>
 
-      {rows.length === 0 ? (
+      <p className="text-[11px] text-slate-500 tabular-nums">
+        {counts
+          ? fillTemplate(ar.calls.counts, {
+              total: String(counts.all ?? 0),
+              analysed: String(counts.analysed ?? 0),
+            })
+          : ' '}
+      </p>
+
+      {callsQuery.isError ? (
+        <ErrorState
+          message={mapErrorToArabic(callsQuery.error)}
+          onRetry={() => void callsQuery.refetch()}
+        />
+      ) : counts && counts.all === 0 ? (
         <EmptyState
           message={ar.calls.pageEmpty}
           actionLabel={ar.calls.pageEmptyAction}
           onAction={() => navigate('/leads')}
         />
       ) : (
-        <div className="crm-card overflow-x-auto rounded-xl">
-          <table className="w-full text-right text-xs">
-            <thead className="bg-slate-50 text-slate-500">
-              <tr>
-                <th className="px-3 py-2 font-semibold">{ar.calls.tableRecord}</th>
-                <th className="px-3 py-2 font-semibold">{ar.calls.tableRep}</th>
-                <th className="px-3 py-2 font-semibold">{ar.calls.tableWhen}</th>
-                <th className="px-3 py-2 font-semibold">{ar.calls.tableDuration}</th>
-                <th className="px-3 py-2 font-semibold">{ar.calls.tableTone}</th>
-                <th className="px-3 py-2 font-semibold">{ar.calls.tableIntent}</th>
-                <th className="px-3 py-2 font-semibold">{ar.calls.tableStatus}</th>
-                <th className="px-3 py-2 font-semibold" />
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((call) => {
-                const recordName = call.lead_id
-                  ? (leadsById.get(call.lead_id) ?? ar.calls.leadFallback)
-                  : call.deal_id
-                    ? (dealsById.get(call.deal_id) ?? ar.calls.dealFallback)
-                    : ar.calls.recordMissing;
-                return (
-                  <tr key={call.id} className="border-t border-slate-100 hover:bg-slate-50/60">
-                    <td className="px-3 py-2">
-                      <span className="font-medium text-slate-800">{recordName}</span>
-                      <span className="ms-1 text-[10px] text-slate-400">
-                        {call.lead_id ? ar.calls.lead : ar.calls.deal}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2 text-slate-600">
-                      {call.owner_id ? (repNameById.get(call.owner_id) ?? '—') : '—'}
-                    </td>
-                    <td className="px-3 py-2 text-slate-600">
-                      {formatCairoDateTime(call.recorded_at)}
-                    </td>
-                    <td className="px-3 py-2 text-slate-600">
-                      {durationLabel(call.duration_seconds)}
-                    </td>
-                    <td className="px-3 py-2">
-                      {call.tone ? (
-                        <CallToneBadge tone={call.tone} />
-                      ) : (
-                        <span className="text-slate-400">—</span>
-                      )}
-                    </td>
-                    <td className="px-3 py-2 text-slate-600">
-                      {call.intent_score === null ? '—' : `${call.intent_score}/100`}
-                    </td>
-                    <td className="px-3 py-2">
-                      <CallStatusBadge status={call.status} />
-                    </td>
-                    <td className="px-3 py-2">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => navigate(`/calls/${call.id}`)}
-                      >
-                        {ar.calls.open}
-                      </Button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          columns={columns}
+          rows={rows}
+          total={total}
+          isLoading={callsQuery.isPending}
+          isFetching={callsQuery.isFetching}
+          isFiltered={state.isFiltered}
+          emptyMessage={ar.calls.pageEmpty}
+          rowKey={(call) => call.id}
+          sort={state.sort}
+          dir={state.dir}
+          onSort={(key) => state.setSort(key)}
+          renderCard={(call) => (
+            <div className="space-y-2">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-slate-900">{recordName(call)}</p>
+                  <p className="text-[11px] text-slate-400">
+                    {call.lead_id ? ar.calls.lead : ar.calls.deal} ·{' '}
+                    {call.owner_id ? (repNameById.get(call.owner_id) ?? '—') : '—'}
+                  </p>
+                </div>
+                <CallStatusBadge status={call.status} />
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
+                <span className="tabular-nums">{formatCairoDateTime(call.recorded_at)}</span>
+                <span className="tabular-nums">{durationLabel(call.duration_seconds)}</span>
+                {call.tone ? <CallToneBadge tone={call.tone} /> : null}
+                <span className="tabular-nums">
+                  {call.intent_score === null ? '—' : `${call.intent_score}/100`}
+                </span>
+              </div>
+              <Button variant="ghost" size="sm" onClick={() => navigate(`/calls/${call.id}`)}>
+                {ar.calls.open}
+              </Button>
+            </div>
+          )}
+          footer={
+            <Pager
+              page={page}
+              pageSize={state.pageSize}
+              total={total}
+              onPage={state.setPage}
+              onPageSize={state.setPageSize}
+              disabled={callsQuery.isFetching}
+            />
+          }
+        />
       )}
 
       <div className="crm-card rounded-xl p-4">

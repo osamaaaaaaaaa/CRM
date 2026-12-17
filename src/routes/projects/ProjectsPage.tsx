@@ -1,55 +1,125 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ar } from '../../i18n/ar';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDate, formatMoneyEGP } from '../../lib/format';
-import { useProjectsQuery } from '../../features/projects/queries';
-import { useUnitsQuery } from '../../features/units/queries';
-import { countUnitsByStatus } from '../../features/units/types';
-import { useTenantImageUrlQuery } from '../../features/storage/api';
+import type { Project } from '../../features/projects/types';
+import type { ProjectSort } from '../../features/projects/api';
+import { useProjectUnitStatsQuery, useProjectsPageQuery } from '../../features/projects/queries';
 import { Button } from '../../components/ui/Button';
-import { PlusIcon, ProjectsIcon, SearchIcon } from '../../components/ui/Icons';
-import {
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  NoPermissionState,
-} from '../../components/ui/StateView';
-
-function ProjectCover({ path }: { path: string | null }) {
-  const urlQuery = useTenantImageUrlQuery(path);
-  const url = path ? (urlQuery.data ?? null) : null;
-
-  if (url) {
-    return <img src={url} alt="" className="h-32 w-full object-cover" />;
-  }
-
-  return (
-    <div className="flex h-32 w-full items-center justify-center bg-linear-to-b from-blue-50 to-slate-50 text-blue-300">
-      <ProjectsIcon className="h-9 w-9" />
-    </div>
-  );
-}
+import { PlusIcon } from '../../components/ui/Icons';
+import { DataTable, type Column } from '../../components/ui/table/DataTable';
+import { Pager } from '../../components/ui/table/Pager';
+import { SearchField } from '../../components/ui/table/SearchField';
+import { usePageClamp, useTableState } from '../../components/ui/table/useTableState';
+import { EmptyState, ErrorState, NoPermissionState } from '../../components/ui/StateView';
 
 export function ProjectsPage() {
   const navigate = useNavigate();
-  const projectsQuery = useProjectsQuery();
-  const unitsQuery = useUnitsQuery();
-  const [search, setSearch] = useState('');
+  const state = useTableState({ defaultSort: 'created_at', defaultDir: 'desc' });
 
-  const projects = useMemo(() => projectsQuery.data ?? [], [projectsQuery.data]);
-  const units = useMemo(() => unitsQuery.data ?? [], [unitsQuery.data]);
+  const params = {
+    page: state.page,
+    pageSize: state.pageSize,
+    sort: state.sort as ProjectSort,
+    dir: state.dir,
+    search: state.search,
+  };
+  const projectsQuery = useProjectsPageQuery(params);
+  const rows = projectsQuery.data?.rows ?? [];
+  const total = projectsQuery.data?.total ?? 0;
+  const page = usePageClamp(
+    state.page,
+    total,
+    state.pageSize,
+    state.setPage,
+    projectsQuery.isSuccess
+  );
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return projects;
-    return projects.filter(
-      (project) =>
-        project.name.toLowerCase().includes(q) ||
-        (project.developer?.toLowerCase().includes(q) ?? false) ||
-        (project.location?.toLowerCase().includes(q) ?? false)
-    );
-  }, [projects, search]);
+  // Unit counts come from the database for the projects on this page, so a project with a
+  // thousand units reads a thousand and not the length of a capped list.
+  const ids = useMemo(() => rows.map((project) => project.id), [rows]);
+  const statsQuery = useProjectUnitStatsQuery(ids);
+  const statsById = useMemo(
+    () => new Map((statsQuery.data ?? []).map((stat) => [stat.project_id, stat])),
+    [statsQuery.data]
+  );
+
+  const columns: Array<Column<Project>> = [
+    {
+      key: 'name',
+      header: ar.projects.colName,
+      sortKey: 'name',
+      cell: (project) => (
+        <div className="min-w-0">
+          <Link
+            to={`/projects/${project.id}`}
+            className="font-semibold text-slate-900 hover:text-blue-600"
+          >
+            {project.name}
+          </Link>
+          {project.developer ? (
+            <p className="truncate text-[11px] text-slate-500">{project.developer}</p>
+          ) : null}
+        </div>
+      ),
+    },
+    {
+      key: 'location',
+      header: ar.projects.colLocation,
+      sortKey: 'location',
+      hideBelow: 'sm',
+      cell: (project) => <span className="text-xs text-slate-600">{project.location ?? '—'}</span>,
+    },
+    {
+      key: 'units',
+      header: ar.projects.colUnits,
+      align: 'end',
+      cell: (project) => {
+        const stat = statsById.get(project.id);
+        return (
+          <div className="text-end">
+            <p className="text-sm font-semibold text-slate-900 tabular-nums">
+              {stat ? stat.total_count : '—'}
+            </p>
+            {stat && stat.min_price_minor !== null && stat.max_price_minor !== null ? (
+              <p className="text-[11px] text-slate-500 tabular-nums">
+                {formatMoneyEGP(stat.min_price_minor)} - {formatMoneyEGP(stat.max_price_minor)}
+              </p>
+            ) : (
+              <p className="text-[11px] text-slate-400">{ar.projects.noPriceRange}</p>
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      key: 'start',
+      header: ar.projects.colStartDate,
+      sortKey: 'start_date',
+      hideBelow: 'md',
+      cell: (project) => (
+        <span className="whitespace-nowrap text-xs text-slate-600 tabular-nums">
+          {formatCairoDate(project.start_date)}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      header: ar.common.actions,
+      align: 'end',
+      cell: (project) => (
+        <Link
+          to={`/projects/${project.id}`}
+          className="text-xs font-semibold text-blue-600 hover:underline"
+        >
+          {ar.projects.openButton}
+        </Link>
+      ),
+    },
+  ];
+
+  if (projectsQuery.isError && isPermissionError(projectsQuery.error)) return <NoPermissionState />;
 
   return (
     <section className="space-y-5">
@@ -64,111 +134,52 @@ export function ProjectsPage() {
         </Button>
       </div>
 
-      {projects.length > 0 ? (
-        <div className="crm-card rounded-xl p-3">
-          <div className="relative max-w-sm">
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={ar.projects.searchPlaceholder}
-              className="h-8 w-full rounded-md border border-slate-200 bg-slate-50/70 ps-8 pe-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none"
-            />
-            <SearchIcon className="pointer-events-none absolute start-2.5 top-2 h-4 w-4 text-slate-400" />
-          </div>
-        </div>
-      ) : null}
-
-      {projectsQuery.isLoading || unitsQuery.isLoading ? (
-        <LoadingState />
-      ) : projectsQuery.isError ? (
-        isPermissionError(projectsQuery.error) ? (
-          <NoPermissionState />
-        ) : (
-          <ErrorState
-            message={mapErrorToArabic(projectsQuery.error)}
-            onRetry={() => void projectsQuery.refetch()}
+      <div className="crm-card rounded-xl p-3">
+        <div className="max-w-sm">
+          <SearchField
+            value={state.searchInput}
+            onChange={state.setSearchInput}
+            placeholder={ar.projects.searchPlaceholder}
           />
-        )
-      ) : projects.length === 0 ? (
+        </div>
+      </div>
+
+      {projectsQuery.isError && !isPermissionError(projectsQuery.error) ? (
+        <ErrorState
+          message={mapErrorToArabic(projectsQuery.error)}
+          onRetry={() => void projectsQuery.refetch()}
+        />
+      ) : projectsQuery.isSuccess && total === 0 && !state.isFiltered ? (
         <EmptyState
           message={ar.projects.empty}
           actionLabel={ar.projects.addButton}
           onAction={() => navigate('/projects/new')}
         />
-      ) : filtered.length === 0 ? (
-        <EmptyState message={ar.common.noResults} />
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {filtered.map((project) => {
-            const projectUnits = units.filter((unit) => unit.project_id === project.id);
-            const counts = countUnitsByStatus(projectUnits);
-            const priced = projectUnits.filter((unit) => unit.price_minor > 0);
-            const minPrice = priced.length
-              ? Math.min(...priced.map((unit) => unit.price_minor))
-              : null;
-            const maxPrice = priced.length
-              ? Math.max(...priced.map((unit) => unit.price_minor))
-              : null;
-
-            return (
-              <Link
-                key={project.id}
-                to={`/projects/${project.id}`}
-                className="crm-card animate-card-rise group overflow-hidden rounded-xl transition-transform duration-200 hover:-translate-y-0.5"
-              >
-                <ProjectCover path={project.cover_path} />
-                <div className="space-y-3 p-4">
-                  <div>
-                    <p className="text-sm font-bold text-slate-900 group-hover:text-blue-600">
-                      {project.name}
-                    </p>
-                    <p className="text-xs text-slate-500">
-                      {[project.developer, project.location].filter(Boolean).join(' · ') ||
-                        ar.projects.developerLabel}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                    <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-medium text-emerald-700">
-                      {ar.units.kpiAvailable} {counts.available}
-                    </span>
-                    <span className="rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 font-medium text-amber-700">
-                      {ar.units.kpiReserved} {counts.reserved}
-                    </span>
-                    <span className="rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 font-medium text-sky-700">
-                      {ar.units.kpiContracted} {counts.contracted}
-                    </span>
-                    <span className="rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 font-medium text-slate-600">
-                      {ar.units.kpiSold} {counts.sold}
-                    </span>
-                  </div>
-
-                  <dl className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-3 text-xs">
-                    <div>
-                      <dt className="text-slate-500">{ar.projects.unitsCountLabel}</dt>
-                      <dd className="font-semibold text-slate-900">{projectUnits.length}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-slate-500">{ar.projects.priceRangeLabel}</dt>
-                      <dd className="font-semibold text-slate-900">
-                        {minPrice === null || maxPrice === null
-                          ? ar.projects.noPriceRange
-                          : `${formatMoneyEGP(minPrice)} - ${formatMoneyEGP(maxPrice)}`}
-                      </dd>
-                    </div>
-                    <div className="col-span-2">
-                      <dt className="text-slate-500">{ar.projects.startDateLabel}</dt>
-                      <dd className="font-semibold text-slate-900">
-                        {formatCairoDate(project.start_date)}
-                      </dd>
-                    </div>
-                  </dl>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
+        <DataTable
+          columns={columns}
+          rows={rows}
+          total={total}
+          isLoading={projectsQuery.isPending}
+          isFetching={projectsQuery.isFetching}
+          isFiltered={state.isFiltered}
+          emptyMessage={ar.projects.empty}
+          rowKey={(project) => project.id}
+          sort={state.sort}
+          dir={state.dir}
+          onSort={(key) => state.setSort(key)}
+          onRowClick={(project) => navigate(`/projects/${project.id}`)}
+          footer={
+            <Pager
+              page={page}
+              pageSize={state.pageSize}
+              total={total}
+              onPage={state.setPage}
+              onPageSize={state.setPageSize}
+              disabled={projectsQuery.isFetching}
+            />
+          }
+        />
       )}
     </section>
   );

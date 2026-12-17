@@ -2,14 +2,16 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ar } from '../../i18n/ar';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
-import { formatCairoDateTime, formatMoneyEGP, toWhatsAppUrl } from '../../lib/format';
-import { formatActivityKind, formatCityLabel, formatSourceLabel } from '../../lib/options';
+import { formatMoneyEGP, toWhatsAppUrl } from '../../lib/format';
+import { formatCityLabel, formatSourceLabel } from '../../lib/options';
 import { useContactQuery } from '../../features/contacts/queries';
 import { useDeleteContactMutation } from '../../features/contacts/mutations';
 import { useCompaniesQuery } from '../../features/companies/queries';
 import { useDealsQuery } from '../../features/deals/queries';
-import { useActivitiesQuery } from '../../features/activities/queries';
+import { canWriteFollowUp } from '../../features/activities/permissions';
+import { FollowUpLog } from '../../components/activities/FollowUpLog';
 import { useTenantModules } from '../../features/modules/api';
+import { MatchPanel } from '../../components/matching/MatchPanel';
 import { MailLauncher } from '../../components/mail/MailPanel';
 import type { MailTarget } from '../../features/mail/types';
 import { Button } from '../../components/ui/Button';
@@ -26,7 +28,13 @@ import {
 } from '../../components/ui/Icons';
 import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui/StateView';
 
-export function ContactDetailPage() {
+export function ContactDetailPage({
+  tenantRole,
+  currentUserId,
+}: {
+  tenantRole: string | null;
+  currentUserId: string | null;
+}) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { notify } = useToast();
@@ -34,7 +42,6 @@ export function ContactDetailPage() {
   const contactQuery = useContactQuery(id);
   const companiesQuery = useCompaniesQuery();
   const dealsQuery = useDealsQuery();
-  const activitiesQuery = useActivitiesQuery();
   const { isEnabled } = useTenantModules();
   const deleteContact = useDeleteContactMutation();
 
@@ -55,7 +62,6 @@ export function ContactDetailPage() {
   const contact = contactQuery.data;
   const company = (companiesQuery.data ?? []).find((c) => c.id === contact.company_id);
   const contactDeals = (dealsQuery.data ?? []).filter((d) => d.contact_id === contact.id);
-  const contactActivities = (activitiesQuery.data ?? []).filter((a) => a.contact_id === contact.id);
   const waUrl = toWhatsAppUrl(contact.whatsapp ?? contact.phone);
   const mailTarget: MailTarget = {
     recordName: contact.name,
@@ -217,42 +223,34 @@ export function ContactDetailPage() {
           </div>
         </div>
 
-        <div className="crm-card animate-card-rise stagger-3 rounded-xl p-5 space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-900">
-              {ar.contacts.linkedActivitiesTitle}
-            </h3>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => navigate(`/activities/new?contactId=${contact.id}`)}
-            >
-              <PlusIcon />
-              {ar.leads.logActivityButton}
-            </Button>
-          </div>
+      </div>
 
-          {contactActivities.length === 0 ? (
-            <p className="py-8 text-center text-xs text-slate-400">{ar.activities.empty}</p>
-          ) : (
-            <div className="space-y-2.5">
-              {contactActivities.map((act) => (
-                <div
-                  key={act.id}
-                  className="rounded-lg border border-slate-200/80 bg-slate-50/60 p-3 space-y-1"
-                >
-                  <div className="flex justify-between text-[11px] text-slate-400">
-                    <span className="text-blue-600 font-semibold">
-                      {formatActivityKind(act.kind)}
-                    </span>
-                    <span>{formatCairoDateTime(act.due_at ?? act.created_at)}</span>
-                  </div>
-                  <p className="text-xs font-semibold text-slate-800">{act.subject}</p>
-                </div>
-              ))}
-            </div>
-          )}
+      {/* Tools come after the record itself: matching and the log are not why the page is open. */}
+      <div className="space-y-3 pt-1">
+        <div className="space-y-1">
+          <h3 className="text-sm font-bold text-slate-900">{ar.contacts.toolsTitle}</h3>
+          <p className="text-xs text-slate-500">{ar.contacts.toolsHint}</p>
         </div>
+        {isEnabled('units') ? (
+          <MatchPanel
+            kind="contact"
+            recordId={contact.id}
+            customerName={contact.name}
+            phones={[contact.whatsapp, contact.phone, company?.phone]}
+            leadId={null}
+            dealId={null}
+            contactId={contact.id}
+            companyId={contact.company_id}
+          />
+        ) : null}
+        <FollowUpLog
+          kind="contact"
+          recordId={contact.id}
+          title={ar.contacts.linkedActivitiesTitle}
+          fullLogHref={`/activities/new?contactId=${contact.id}`}
+          canWrite={canWriteFollowUp(tenantRole)}
+          currentUserId={currentUserId}
+        />
       </div>
 
       <ConfirmDialog

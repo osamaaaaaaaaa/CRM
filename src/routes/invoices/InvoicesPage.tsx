@@ -1,15 +1,24 @@
-import { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useMemo } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ar } from '../../i18n/ar';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDate, formatMoneyEGP } from '../../lib/format';
 import { fillTemplate } from '../../lib/template';
-import { useInvoicesQuery } from '../../features/invoices/queries';
+import {
+  useInvoicesPageQuery,
+  useInvoiceTabCountsQuery,
+} from '../../features/invoices/queries';
+import { useCollectionsTotalsQuery } from '../../features/collections/queries';
+import type { InvoiceListRow, InvoiceSort, InvoiceTab } from '../../features/invoices/api';
+import { Pager } from '../../components/ui/table/Pager';
+import { SearchField } from '../../components/ui/table/SearchField';
+import { usePageClamp, useTableState } from '../../components/ui/table/useTableState';
 import { displayStatus, isOverdue, todayInCairo } from '../../features/invoices/status';
+import { remainingMinor } from '../../features/payments/state';
 import { InvoiceStatusBadge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { AnimatedCurrency } from '../../components/ui/Motion';
-import { InvoicesIcon, PlusIcon, PrintIcon, SearchIcon } from '../../components/ui/Icons';
+import { InvoicesIcon, PlusIcon, PrintIcon } from '../../components/ui/Icons';
 import {
   EmptyState,
   ErrorState,
@@ -17,70 +26,94 @@ import {
   NoPermissionState,
 } from '../../components/ui/StateView';
 
-type StatusTab = 'all' | 'draft' | 'sent' | 'paid' | 'overdue';
+type StatusTab = 'all' | 'draft' | 'sent' | 'partially_paid' | 'paid' | 'overdue' | 'void';
 
-const TABS: StatusTab[] = ['all', 'draft', 'sent', 'paid', 'overdue'];
+const TABS: StatusTab[] = ['all', 'draft', 'sent', 'partially_paid', 'paid', 'overdue', 'void'];
 
 export function InvoicesPage() {
   const navigate = useNavigate();
-  const invoicesQuery = useInvoicesQuery();
-  const [search, setSearch] = useState('');
-  const [tab, setTab] = useState<StatusTab>('all');
-
   const today = todayInCairo();
-  const invoices = useMemo(() => invoicesQuery.data ?? [], [invoicesQuery.data]);
+  const [params, setParams] = useSearchParams();
+  const rawTab = params.get('status') ?? '';
+  const tab: InvoiceTab = (TABS as string[]).includes(rawTab) ? (rawTab as InvoiceTab) : 'all';
 
-  const withStatus = useMemo(
-    () => invoices.map((invoice) => ({ invoice, status: displayStatus(invoice, today) })),
-    [invoices, today]
+  const state = useTableState({
+    defaultSort: 'issue_date',
+    defaultDir: 'desc',
+    filterKeys: ['status', 'company'],
+  });
+
+  const invoicesQuery = useInvoicesPageQuery({
+    page: state.page,
+    pageSize: state.pageSize,
+    sort: state.sort as InvoiceSort,
+    dir: state.dir,
+    search: state.search,
+    tab,
+    companyId: state.filters.company || undefined,
+  });
+  const tabCountsQuery = useInvoiceTabCountsQuery();
+  const totalsQuery = useCollectionsTotalsQuery(today);
+
+  const rows = invoicesQuery.data?.rows ?? [];
+  const total = invoicesQuery.data?.total ?? 0;
+  const page = usePageClamp(
+    state.page,
+    total,
+    state.pageSize,
+    state.setPage,
+    invoicesQuery.isSuccess
   );
 
-  const counts = useMemo(() => {
-    const base: Record<StatusTab, number> = {
-      all: withStatus.length,
-      draft: 0,
-      sent: 0,
-      paid: 0,
-      overdue: 0,
-    };
-    for (const row of withStatus) base[row.status] += 1;
-    return base;
-  }, [withStatus]);
+  /**
+   * Every figure on this screen is the database's: the tab counters are head counts, the tiles
+   * come from collections_totals, and a row's balance is the sum of its own receipts, which
+   * arrive with the row. Nothing here adds up the page.
+   */
+  const counts = tabCountsQuery.data;
+  const totals = totalsQuery.data;
 
-  const totals = useMemo(() => {
-    let collectedMinor = 0;
-    let outstandingMinor = 0;
-    let overdueMinor = 0;
-    for (const row of withStatus) {
-      if (row.status === 'draft') continue;
-      if (row.status === 'paid') {
-        collectedMinor += row.invoice.total_minor;
-        continue;
-      }
-      outstandingMinor += row.invoice.total_minor;
-      if (row.status === 'overdue') overdueMinor += row.invoice.total_minor;
-    }
-    return { collectedMinor, outstandingMinor, overdueMinor };
-  }, [withStatus]);
+  const filtered = useMemo(
+    () =>
+      rows.map((invoice: InvoiceListRow) => {
+        const paidMinor = (invoice.payments ?? []).reduce(
+          (sum, payment) => sum + payment.amount_minor,
+          0
+        );
+        const totalMinor = Math.round(invoice.total_minor);
+        return {
+          invoice,
+          status: displayStatus(invoice, today),
+          balance: {
+            paidMinor,
+            remainingMinor: remainingMinor(invoice.total_minor, paidMinor),
+            settled: remainingMinor(invoice.total_minor, paidMinor) === 0,
+            percentPaid:
+              totalMinor <= 0
+                ? 100
+                : Math.min(100, Math.round((paidMinor / totalMinor) * 100)),
+          },
+        };
+      }),
+    [rows, today]
+  );
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return withStatus.filter((row) => {
-      if (tab !== 'all' && row.status !== tab) return false;
-      if (!q) return true;
-      return (
-        row.invoice.number.toLowerCase().includes(q) ||
-        row.invoice.buyer_name.toLowerCase().includes(q)
-      );
-    });
-  }, [withStatus, search, tab]);
+  function setTab(next: InvoiceTab) {
+    const query = new URLSearchParams(params);
+    if (next === 'all') query.delete('status');
+    else query.set('status', next);
+    query.delete('page');
+    setParams(query, { replace: true });
+  }
 
   const tabLabel: Record<StatusTab, string> = {
     all: ar.invoices.filterAll,
     draft: ar.invoices.statuses.draft,
     sent: ar.invoices.statuses.sent,
+    partially_paid: ar.invoices.statuses.partially_paid,
     paid: ar.invoices.statuses.paid,
     overdue: ar.invoices.statuses.overdue,
+    void: ar.invoices.statuses.void,
   };
 
   return (
@@ -107,7 +140,7 @@ export function InvoicesPage() {
             onRetry={() => void invoicesQuery.refetch()}
           />
         )
-      ) : invoices.length === 0 ? (
+      ) : counts && counts.all === 0 ? (
         <EmptyState
           message={ar.invoices.empty}
           actionLabel={ar.invoices.addButton}
@@ -118,30 +151,30 @@ export function InvoicesPage() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="crm-card animate-card-rise rounded-xl p-4">
               <p className="text-xs font-medium text-slate-500">{ar.invoices.kpiCount}</p>
-              <p className="mt-1 text-2xl font-bold text-slate-900 tabular-nums">{counts.all}</p>
+              <p className="mt-1 text-2xl font-bold text-slate-900 tabular-nums">{counts ? counts.all : '—'}</p>
               <p className="mt-0.5 text-[11px] text-slate-400">
-                {fillTemplate(ar.invoices.kpiCountHint, { drafts: counts.draft })}
+                {counts ? fillTemplate(ar.invoices.kpiCountHint, { drafts: counts.draft }) : ' '}
               </p>
             </div>
             <div className="crm-card animate-card-rise stagger-1 rounded-xl p-4">
               <p className="text-xs font-medium text-slate-500">{ar.invoices.kpiCollected}</p>
               <p className="mt-1 text-2xl font-bold text-emerald-600">
-                <AnimatedCurrency amountMinor={totals.collectedMinor} />
+                {totals ? <AnimatedCurrency amountMinor={totals.collectedMinor} /> : '—'}
               </p>
             </div>
             <div className="crm-card animate-card-rise stagger-2 rounded-xl p-4">
               <p className="text-xs font-medium text-slate-500">{ar.invoices.kpiOutstanding}</p>
               <p className="mt-1 text-2xl font-bold text-blue-600">
-                <AnimatedCurrency amountMinor={totals.outstandingMinor} />
+                {totals ? <AnimatedCurrency amountMinor={totals.outstandingMinor} /> : '—'}
               </p>
             </div>
             <div className="crm-card animate-card-rise stagger-3 rounded-xl p-4">
               <p className="text-xs font-medium text-slate-500">{ar.invoices.kpiOverdue}</p>
               <p className="mt-1 text-2xl font-bold text-rose-600">
-                <AnimatedCurrency amountMinor={totals.overdueMinor} />
+                {totals ? <AnimatedCurrency amountMinor={totals.overdueMinor} /> : '—'}
               </p>
               <p className="mt-0.5 text-[11px] text-slate-400">
-                {fillTemplate(ar.invoices.kpiOverdueHint, { count: counts.overdue })}
+                {counts ? fillTemplate(ar.invoices.kpiOverdueHint, { count: counts.overdue }) : ' '}
               </p>
             </div>
           </div>
@@ -163,22 +196,17 @@ export function InvoicesPage() {
                   <span
                     className={`tabular-nums ${tab === value ? 'text-white/80' : 'text-slate-400'}`}
                   >
-                    {counts[value]}
+                    {counts ? counts[value] : '—'}
                   </span>
                 </button>
               ))}
             </div>
 
-            <div className="relative">
-              <input
-                type="search"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder={ar.invoices.searchPlaceholder}
-                className="h-8 w-full rounded-md border border-slate-200 bg-slate-50/70 ps-8 pe-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none"
-              />
-              <SearchIcon className="pointer-events-none absolute start-2.5 top-2 h-4 w-4 text-slate-400" />
-            </div>
+            <SearchField
+              value={state.searchInput}
+              onChange={state.setSearchInput}
+              placeholder={ar.invoices.searchPlaceholder}
+            />
           </div>
 
           {filtered.length === 0 ? (
@@ -186,7 +214,7 @@ export function InvoicesPage() {
           ) : (
             <>
               <div className="space-y-2.5 md:hidden">
-                {filtered.map(({ invoice, status }) => (
+                {filtered.map(({ invoice, status, balance }) => (
                   <div
                     key={invoice.id}
                     className="crm-card animate-card-rise space-y-2.5 rounded-xl p-3.5"
@@ -213,9 +241,21 @@ export function InvoicesPage() {
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
-                        <p className="text-sm font-bold text-slate-900 tabular-nums">
-                          {formatMoneyEGP(invoice.total_minor)}
-                        </p>
+                        <div className="text-end">
+                          <p className="text-sm font-bold text-slate-900 tabular-nums">
+                            {formatMoneyEGP(invoice.total_minor)}
+                          </p>
+                          {balance.paidMinor > 0 ? (
+                            <p className="text-[11px] text-amber-700 tabular-nums">
+                              {balance.remainingMinor > 0
+                                ? fillTemplate(ar.invoices.paidOfTotal, {
+                                    paid: formatMoneyEGP(balance.paidMinor),
+                                    total: formatMoneyEGP(invoice.total_minor),
+                                  })
+                                : ar.invoices.paidFull}
+                            </p>
+                          ) : null}
+                        </div>
                         <Link
                           to={`/invoices/${invoice.id}/print`}
                           title={ar.invoices.printButton}
@@ -255,7 +295,7 @@ export function InvoicesPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {filtered.map(({ invoice, status }) => (
+                    {filtered.map(({ invoice, status, balance }) => (
                       <tr key={invoice.id} className="transition-colors hover:bg-blue-50/35">
                         <td className="px-4 py-3">
                           <Link
@@ -292,6 +332,16 @@ export function InvoicesPage() {
                         </td>
                         <td className="px-4 py-3 text-xs font-bold text-slate-900 tabular-nums whitespace-nowrap">
                           {formatMoneyEGP(invoice.total_minor)}
+                          {balance.paidMinor > 0 ? (
+                          <p className="text-[11px] font-medium text-amber-700">
+                            {balance.remainingMinor > 0
+                              ? fillTemplate(ar.invoices.paidOfTotal, {
+                                  paid: formatMoneyEGP(balance.paidMinor),
+                                  total: formatMoneyEGP(invoice.total_minor),
+                                })
+                              : ar.invoices.paidFull}
+                          </p>
+                        ) : null}
                         </td>
                         <td className="px-4 py-3">
                           <div className="flex items-center justify-end gap-1.5">
@@ -315,6 +365,14 @@ export function InvoicesPage() {
                   </tbody>
                 </table>
               </div>
+              <Pager
+                page={page}
+                pageSize={state.pageSize}
+                total={total}
+                onPage={state.setPage}
+                onPageSize={state.setPageSize}
+                disabled={invoicesQuery.isFetching}
+              />
             </>
           )}
         </>

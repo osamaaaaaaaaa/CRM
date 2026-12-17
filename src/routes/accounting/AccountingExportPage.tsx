@@ -19,7 +19,7 @@ import {
   type ExportSection,
 } from '../../features/accounting/types';
 import { Button } from '../../components/ui/Button';
-import { Input } from '../../components/ui/Input';
+import { DateField } from '../../components/ui/DateField';
 import { useToast } from '../../components/ui/useToast';
 import {
   EmptyState,
@@ -150,24 +150,12 @@ export function AccountingExportPage({ tenantRole }: { tenantRole: string | null
 
         {preset === 'custom' ? (
           <div className="grid max-w-sm grid-cols-2 gap-2">
-            <Input
+            <DateField
               label={ar.accounting.customFrom}
-              name="accounting-from"
-              type="date"
-              dir="ltr"
               value={customFrom}
-              max={customTo || undefined}
-              onChange={(event) => setCustomFrom(event.target.value)}
+              onChange={setCustomFrom}
             />
-            <Input
-              label={ar.accounting.customTo}
-              name="accounting-to"
-              type="date"
-              dir="ltr"
-              value={customTo}
-              min={customFrom || undefined}
-              onChange={(event) => setCustomTo(event.target.value)}
-            />
+            <DateField label={ar.accounting.customTo} value={customTo} onChange={setCustomTo} />
           </div>
         ) : null}
 

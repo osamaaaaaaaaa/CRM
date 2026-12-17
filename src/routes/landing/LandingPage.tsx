@@ -1,22 +1,14 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import '../../styles/landing.css';
 import { ar } from '../../i18n/ar';
-import { CheckIcon } from '../../components/ui/Icons';
-import { ProductWindow } from '../../components/landing/ProductWindow';
-import { PricingSection } from '../../components/landing/PricingSection';
-import {
-  FaqSection,
-  FeaturesSection,
-  FinalCtaSection,
-  HowSection,
-} from '../../components/landing/sections';
-
-const GRID_STYLE = {
-  backgroundImage:
-    'linear-gradient(to right, rgba(255,255,255,0.055) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.055) 1px, transparent 1px)',
-  backgroundSize: '56px 56px',
-  maskImage: 'radial-gradient(ellipse 70% 60% at 50% 0%, black, transparent)',
-  WebkitMaskImage: 'radial-gradient(ellipse 70% 60% at 50% 0%, black, transparent)',
-};
+import { Brand } from '../../components/landing/Mark';
+import { HeroWindow } from '../../components/landing/HeroWindow';
+import { CloseWires, FlowWires } from '../../components/landing/Wires';
+import { LedgerSection } from '../../components/landing/LedgerSection';
+import { PriceTable } from '../../components/landing/PriceTable';
+import { useLandingMotion } from '../../components/landing/motion';
+import { CountText } from '../../components/landing/motion-figures';
 
 const NAV_LINKS = [
   { href: '#features', label: ar.landing.nav.features },
@@ -25,63 +17,43 @@ const NAV_LINKS = [
   { href: '#faq', label: ar.landing.nav.faq },
 ];
 
-function Brand({ tone }: { tone: 'dark' | 'light' }) {
-  return (
-    <span className="flex items-center gap-2.5">
-      <img src="/logo.png" alt="" className="h-9 w-9 rounded-lg shadow-sm" />
-      <span>
-        <span
-          className={`block text-sm font-bold leading-tight ${
-            tone === 'dark' ? 'text-white' : 'text-slate-900'
-          }`}
-        >
-          {ar.app.title}
-        </span>
-        <span
-          className={`block text-[10px] ${tone === 'dark' ? 'text-blue-300' : 'text-slate-500'}`}
-        >
-          {ar.app.subtitle}
-        </span>
-      </span>
-    </span>
-  );
-}
-
 function Header() {
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-blue-950/85 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8">
-        <Link
-          to="/"
-          className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
-        >
-          <Brand tone="dark" />
+    <header className="rw-head">
+      <div className="rw-head__bar" />
+      <div className="rw-wrap rw-head__in">
+        <Link to="/" aria-label={ar.app.title}>
+          <Brand />
         </Link>
 
-        <nav className="hidden items-center gap-7 lg:flex">
+        <nav className="rw-nav">
           {NAV_LINKS.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              className="text-xs font-medium text-blue-200 transition-colors hover:text-white"
-            >
+            <a key={link.href} href={link.href}>
               {link.label}
             </a>
           ))}
         </nav>
 
-        <div className="flex items-center gap-2">
-          <Link
-            to="/login"
-            className="rounded-md px-2 py-1.5 text-[11px] font-medium text-blue-100 transition-colors hover:text-white sm:text-xs"
-          >
+        <div className="rw-head__actions">
+          <details className="rw-menu">
+            <summary aria-label={ar.landing.nav.menu}>
+              <span />
+              <span />
+              <span />
+            </summary>
+            <div className="rw-menu__list">
+              {NAV_LINKS.map((link) => (
+                <a key={link.href} href={link.href}>
+                  {link.label}
+                </a>
+              ))}
+            </div>
+          </details>
+          <Link to="/login" className="rw-head__signin">
             {ar.landing.nav.signIn}
           </Link>
-          <Link
-            to="/login?mode=signup"
-            className="inline-flex h-9 items-center rounded-md bg-emerald-400 px-4 text-xs font-bold text-blue-950 transition-colors hover:bg-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-blue-950"
-          >
-            {ar.landing.nav.start}
+          <Link to="/login?mode=signup" className="rw-btn rw-btn--accent rw-btn--sm">
+            {ar.landing.hero.ctaPrimary}
           </Link>
         </div>
       </div>
@@ -90,169 +62,293 @@ function Header() {
 }
 
 function Hero() {
-  const trust = [
-    ar.landing.hero.trustNoCard,
-    ar.landing.hero.trustIsolated,
-    ar.landing.hero.trustArabic,
-  ];
+  const { hero } = ar.landing;
 
   return (
-    <section className="relative overflow-hidden bg-blue-950 pb-24 pt-14 text-white sm:pt-20 lg:pb-44">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={GRID_STYLE} />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-40 start-1/4 h-96 w-96 rounded-full bg-blue-600/25 blur-[120px]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-32 end-0 h-80 w-80 rounded-full bg-emerald-400/15 blur-[110px]"
-      />
-
-      <div className="relative mx-auto grid max-w-7xl items-center gap-16 px-5 sm:px-8 lg:grid-cols-[1fr_1.12fr] lg:gap-12">
-        <div className="animate-card-rise">
-          <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-medium text-blue-100">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            {ar.landing.hero.eyebrow}
+    <section className="rw-hero">
+      <div className="rw-wrap rw-hero__block">
+        <div>
+          <p className="rw-eyebrow" data-reveal>
+            <i className="rw-eyebrow__mark" aria-hidden="true" />
+            {hero.eyebrow}
           </p>
-
-          <h1 className="mt-5 text-3xl font-bold leading-[1.3] tracking-tight sm:text-4xl lg:text-[2.9rem]">
-            <span className="block text-white">{ar.landing.hero.titleFirst}</span>
-            <span className="block text-emerald-300">{ar.landing.hero.titleSecond}</span>
+          <h1 className="rw-h1" data-reveal data-d="1">
+            <span>{hero.titleFirst}</span>
+            <span>{hero.titleSecond}</span>
+            <em>
+              {hero.titleEmphasis}
+              <svg
+                className="rw-wave"
+                viewBox="0 0 340 32"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path
+                  pathLength="1"
+                  d="M6 22C33 3 61 3 88 16C116 29 143 29 171 16C198 3 226 3 254 16C281 29 309 29 336 16"
+                />
+              </svg>
+            </em>
           </h1>
 
-          <p className="mt-5 max-w-xl text-sm leading-relaxed text-blue-200 sm:text-[15px]">
-            {ar.landing.hero.subtitle}
+          <p className="rw-lede" data-reveal data-d="2">
+            {hero.subtitle}
           </p>
 
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Link
-              to="/login?mode=signup"
-              className="inline-flex h-12 items-center justify-center rounded-md bg-emerald-400 px-7 text-sm font-bold text-blue-950 shadow-lg shadow-emerald-500/20 transition-all hover:bg-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-blue-950"
-            >
-              {ar.landing.hero.ctaPrimary}
+          <div className="rw-cta" data-reveal data-d="3">
+            <Link to="/login?mode=signup" className="rw-btn rw-btn--accent">
+              {hero.ctaPrimary}
             </Link>
-            <a
-              href="#pricing"
-              className="inline-flex h-12 items-center justify-center rounded-md border border-white/20 px-7 text-sm font-semibold text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
-            >
-              {ar.landing.hero.ctaSecondary}
+            <a href="#pricing" className="rw-link">
+              {hero.ctaSecondary}
             </a>
           </div>
-
-          <ul className="mt-7 flex flex-wrap gap-x-5 gap-y-2">
-            {trust.map((item) => (
-              <li key={item} className="flex items-center gap-1.5 text-[11px] text-blue-200">
-                <CheckIcon className="h-3 w-3 text-emerald-400" />
-                {item}
-              </li>
-            ))}
-          </ul>
         </div>
+      </div>
 
-        <div className="animate-card-rise stagger-2">
-          <ProductWindow />
+      <div className="rw-stage">
+        <div className="rw-stage__win">
+          <HeroWindow />
+        </div>
+        <div className="rw-wrap rw-stage__foot">
+          <p className="rw-caption">{hero.caption}</p>
+          <p className="rw-micro">
+            <span>{hero.trustNoCard}</span>
+            <span>{hero.trustIsolated}</span>
+            <span>{hero.trustArabic}</span>
+          </p>
         </div>
       </div>
     </section>
   );
 }
 
-function BuiltFor() {
+function FlowSection() {
+  const { flow } = ar.landing;
+  const [hot, setHot] = useState<number | null>(null);
+
   return (
-    <div className="border-b border-slate-200 bg-white py-6">
-      <div className="mx-auto flex max-w-7xl flex-col items-center gap-3 px-5 sm:flex-row sm:justify-between sm:px-8">
-        <p className="text-xs font-medium text-slate-500">{ar.landing.hero.builtForLabel}</p>
-        <div className="flex flex-wrap justify-center gap-2">
-          {Object.values(ar.businessTypes).map((type) => (
-            <span
-              key={type}
-              className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-medium text-slate-600"
-            >
-              {type}
-            </span>
+    <section id="flow" className="rw-band">
+      <div className="rw-wrap rw-flow">
+        <div>
+          <p className="rw-eyebrow" data-reveal>
+            <i className="rw-eyebrow__mark" aria-hidden="true" />
+            {flow.eyebrow}
+          </p>
+          <h2 className="rw-h2" data-reveal data-d="1">
+            {flow.title}
+          </h2>
+          <p className="rw-body" data-reveal data-d="2">
+            {flow.body}
+          </p>
+          <p className="rw-caption">{flow.note}</p>
+        </div>
+
+        <div className="rw-diagram">
+          <div className="rw-streams">
+            {flow.streams.map((stream, index) => (
+              <div
+                className="rw-stream"
+                key={stream.name}
+                data-reveal
+                data-hot={hot === index ? '1' : undefined}
+                tabIndex={0}
+                onMouseEnter={() => setHot(index)}
+                onMouseLeave={() => setHot(null)}
+                onFocus={() => setHot(index)}
+                onBlur={() => setHot(null)}
+              >
+                <span className="rw-stream__name">{stream.name}</span>
+                <span className="rw-stream__n rw-num">
+                  <CountText text={stream.count} />
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <FlowWires active={hot} />
+
+          <div className="rw-diagram__box">
+            <span className="rw-sheet__label">{flow.boxLabel}</span>
+            <div className="rw-diagram__total rw-num">
+              <CountText text={flow.boxTotal} />
+            </div>
+            <div className="rw-diagram__unit">{flow.boxUnit}</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function HowSection() {
+  const { how } = ar.landing;
+
+  return (
+    <section id="how" className="rw-sec">
+      <div className="rw-wrap">
+        <div className="rw-sec__head rw-sec__head--stack">
+          <div>
+            <p className="rw-eyebrow" data-reveal>
+              <i className="rw-eyebrow__mark" aria-hidden="true" />
+              {how.eyebrow}
+            </p>
+            <h2 className="rw-h2" data-reveal data-d="1">
+              {how.title}
+            </h2>
+          </div>
+          <div>
+            <p className="rw-body" data-reveal data-d="2">
+              {how.body}
+            </p>
+          </div>
+        </div>
+
+        <div className="rw-steps">
+          {how.steps.map((step, index) => (
+            <div className="rw-step" key={step.title} data-reveal>
+              <span className="rw-step__n rw-num">{String(index + 1).padStart(2, '0')}</span>
+              <h3 className="rw-step__t">{step.title}</h3>
+              <p className="rw-step__b">{step.body}</p>
+            </div>
           ))}
         </div>
       </div>
-    </div>
+    </section>
+  );
+}
+
+function FaqSection() {
+  const { faq } = ar.landing;
+
+  return (
+    <section id="faq" className="rw-sec rw-sec--rules">
+      <div className="rw-wrap">
+        <div className="rw-sec__head rw-sec__head--center">
+          <div>
+            <p className="rw-eyebrow" data-reveal>
+              <i className="rw-eyebrow__mark" aria-hidden="true" />
+              {faq.eyebrow}
+            </p>
+            <h2 className="rw-h2" data-reveal data-d="1">
+              {faq.title}
+            </h2>
+          </div>
+          <div>
+            <p className="rw-body" data-reveal data-d="2">
+              {faq.subtitle}
+            </p>
+          </div>
+        </div>
+
+        <div className="rw-faq">
+          {faq.items.map((item) => (
+            <details key={item.question} data-reveal>
+              <summary>{item.question}</summary>
+              <p className="rw-faq__a">{item.answer}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ClosingSection() {
+  const { finalCta } = ar.landing;
+
+  return (
+    <section className="rw-close">
+      <CloseWires />
+      <div className="rw-wrap rw-close__in">
+        <div>
+          <h2 data-reveal>{finalCta.title}</h2>
+          <p data-reveal data-d="1">
+            {finalCta.body}
+          </p>
+        </div>
+        <div data-reveal data-d="2">
+          <Link to="/login?mode=signup" className="rw-btn rw-btn--accent">
+            {finalCta.primary}
+          </Link>
+          <p className="rw-close__links">
+            <Link to="/login">{finalCta.secondary}</Link>
+          </p>
+        </div>
+      </div>
+    </section>
   );
 }
 
 function Footer() {
+  const { footer } = ar.landing;
+
   return (
-    <footer className="border-t border-slate-200 bg-white pb-10 pt-12">
-      <div className="mx-auto grid max-w-7xl gap-8 px-5 sm:grid-cols-2 sm:px-8 lg:grid-cols-4">
-        <div className="lg:col-span-2">
-          <Brand tone="light" />
-          <p className="mt-3 max-w-sm text-xs leading-relaxed text-slate-500">
-            {ar.landing.footer.tagline}
-          </p>
-          <p className="mt-2 max-w-sm text-[11px] leading-relaxed text-slate-400">
-            {ar.landing.footer.dataNote}
-          </p>
+    <footer className="rw-foot">
+      <div className="rw-wrap">
+        <div className="rw-foot__grid">
+          <div>
+            <Brand />
+            <p className="rw-foot__tag">{footer.tagline}</p>
+          </div>
+
+          <div>
+            <h3>{footer.productTitle}</h3>
+            <ul>
+              <li>
+                <a href="#features">{footer.features}</a>
+              </li>
+              <li>
+                <a href="#pricing">{footer.pricing}</a>
+              </li>
+              <li>
+                <a href="#faq">{footer.faq}</a>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <h3>{footer.accountTitle}</h3>
+            <ul>
+              <li>
+                <Link to="/login">{footer.login}</Link>
+              </li>
+              <li>
+                <Link to="/login?mode=signup">{footer.signup}</Link>
+              </li>
+            </ul>
+          </div>
         </div>
 
-        <div>
-          <p className="text-xs font-bold text-slate-900">{ar.landing.footer.productTitle}</p>
-          <ul className="mt-3 space-y-2">
-            <li>
-              <a href="#features" className="text-xs text-slate-500 hover:text-blue-600">
-                {ar.landing.footer.features}
-              </a>
-            </li>
-            <li>
-              <a href="#pricing" className="text-xs text-slate-500 hover:text-blue-600">
-                {ar.landing.footer.pricing}
-              </a>
-            </li>
-            <li>
-              <a href="#faq" className="text-xs text-slate-500 hover:text-blue-600">
-                {ar.landing.footer.faq}
-              </a>
-            </li>
-          </ul>
+        <div className="rw-foot__base">
+          <span>{footer.rights}</span>
+          <span>{footer.dataNote}</span>
         </div>
-
-        <div>
-          <p className="text-xs font-bold text-slate-900">{ar.landing.footer.accountTitle}</p>
-          <ul className="mt-3 space-y-2">
-            <li>
-              <Link to="/login" className="text-xs text-slate-500 hover:text-blue-600">
-                {ar.landing.footer.login}
-              </Link>
-            </li>
-            <li>
-              <Link to="/login?mode=signup" className="text-xs text-slate-500 hover:text-blue-600">
-                {ar.landing.footer.signup}
-              </Link>
-            </li>
-          </ul>
-        </div>
-      </div>
-
-      <div className="mx-auto mt-10 max-w-7xl border-t border-slate-100 px-5 pt-6 text-[11px] text-slate-400 sm:px-8">
-        {ar.landing.footer.rights}
       </div>
     </footer>
   );
 }
 
 /**
- * The public front door. It is a static page: no query, no session read, so a visitor on a
- * slow phone gets the headline before any network round trip. `App` sends a signed-in user
- * past it to the workspace, so the app's own landing spot does not change.
+ * The public front door. It is a static page: no query beyond the live plan
+ * prices, no session read, so a visitor on a slow phone gets the headline before
+ * any network round trip. `App` sends a signed-in user past it to the workspace.
  */
 export function LandingPage() {
+  const root = useLandingMotion<HTMLDivElement>();
+
   return (
-    <div className="min-h-screen bg-white">
+    <div className="rw" ref={root}>
       <Header />
       <main>
         <Hero />
-        <BuiltFor />
-        <FeaturesSection />
+        <FlowSection />
+        <LedgerSection />
         <HowSection />
-        <PricingSection />
+        <PriceTable />
         <FaqSection />
-        <FinalCtaSection />
+        <ClosingSection />
       </main>
       <Footer />
     </div>

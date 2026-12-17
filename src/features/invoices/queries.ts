@@ -1,5 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
-import { getInvoiceById, listInvoiceLines, listInvoices } from './api';
+import { useServerPage } from '../table/queries';
+import {
+  countInvoicesByTab,
+  getInvoiceById,
+  listInvoiceLines,
+  listInvoices,
+  listInvoicesPage,
+  type InvoiceListParams,
+} from './api';
 
 export const invoicesKeys = {
   all: ['invoices'] as const,
@@ -12,6 +20,14 @@ export function useInvoicesQuery() {
     queryKey: invoicesKeys.all,
     queryFn: listInvoices,
   });
+}
+
+export function useInvoicesPageQuery(params: InvoiceListParams) {
+  return useServerPage(['invoices', 'page', params], () => listInvoicesPage(params));
+}
+
+export function useInvoiceTabCountsQuery() {
+  return useQuery({ queryKey: ['invoices', 'tab_counts'], queryFn: countInvoicesByTab });
 }
 
 export function useInvoiceQuery(id: string | undefined) {

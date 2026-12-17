@@ -1,12 +1,19 @@
+import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ar } from '../../i18n/ar';
-import { formatCairoDate, formatMoneyEGP, isOverdue } from '../../lib/format';
+import { formatCairoDate, formatMoneyEGP, formatPercent, isOverdue } from '../../lib/format';
 import { formatActivityKind } from '../../lib/options';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { useTenantModules } from '../../features/modules/api';
 import { useLeadsQuery } from '../../features/leads/queries';
-import { useReportRowsQuery } from '../../features/reports/queries';
-import { buildDashboardTrend } from '../../features/reports/aggregate';
+import {
+  useDashboardDealTotalsQuery,
+  useDashboardSnapshotQuery,
+  useLeadStatusCountsQuery,
+  useOverdueActivitiesCountQuery,
+  useReportDailyQuery,
+} from '../../features/overview/queries';
+import { todayInCairo } from '../../features/invoices/status';
 import { useDealsQuery, useStagesQuery } from '../../features/deals/queries';
 import { useActivitiesQuery } from '../../features/activities/queries';
 import { useUpdateActivityMutation } from '../../features/activities/mutations';
@@ -20,6 +27,7 @@ import {
   Sparkline,
 } from '../../components/ui/Motion';
 import { useToast } from '../../components/ui/useToast';
+import { fillTemplate } from '../../lib/template';
 import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui/StateView';
 
 export function OverviewPage() {
@@ -35,7 +43,20 @@ export function OverviewPage() {
   const stagesQuery = useStagesQuery({ enabled: dealsOn });
   const dealsQuery = useDealsQuery({ enabled: dealsOn });
   const activitiesQuery = useActivitiesQuery();
-  const reportRowsQuery = useReportRowsQuery({ enabled: dealsOn || leadsOn });
+  const today = todayInCairo();
+  const trendFrom = (() => {
+    const start = new Date(`${today}T00:00:00Z`);
+    start.setUTCDate(start.getUTCDate() - 27);
+    return start.toISOString().slice(0, 10);
+  })();
+  const snapshotQuery = useDashboardSnapshotQuery(today);
+  const leadCountsQuery = useLeadStatusCountsQuery();
+  const dealTotalsQuery = useDashboardDealTotalsQuery();
+  const dailyQuery = useReportDailyQuery(trendFrom, today);
+  // One timestamp for the mount: a fresh `toISOString()` each render would make a new query
+  // key every time and refetch forever.
+  const nowIso = useMemo(() => new Date().toISOString(), []);
+  const overdueQuery = useOverdueActivitiesCountQuery(nowIso, true);
   const updateActivity = useUpdateActivityMutation();
 
   if (
@@ -43,7 +64,10 @@ export function OverviewPage() {
     stagesQuery.isLoading ||
     dealsQuery.isLoading ||
     activitiesQuery.isLoading ||
-    reportRowsQuery.isLoading
+    snapshotQuery.isLoading ||
+    leadCountsQuery.isLoading ||
+    dealTotalsQuery.isLoading ||
+    dailyQuery.isLoading
   ) {
     return <LoadingState />;
   }
@@ -53,7 +77,11 @@ export function OverviewPage() {
     stagesQuery.error ??
     dealsQuery.error ??
     activitiesQuery.error ??
-    reportRowsQuery.error;
+    snapshotQuery.error ??
+    leadCountsQuery.error ??
+    dealTotalsQuery.error ??
+    dailyQuery.error ??
+    overdueQuery.error;
   if (firstError) {
     if (isPermissionError(firstError)) return <NoPermissionState />;
     return (
@@ -64,7 +92,11 @@ export function OverviewPage() {
           void stagesQuery.refetch();
           void dealsQuery.refetch();
           void activitiesQuery.refetch();
-          void reportRowsQuery.refetch();
+          void snapshotQuery.refetch();
+          void leadCountsQuery.refetch();
+          void dealTotalsQuery.refetch();
+          void dailyQuery.refetch();
+          void overdueQuery.refetch();
         }}
       />
     );
@@ -74,80 +106,89 @@ export function OverviewPage() {
   const stages = stagesQuery.data ?? [];
   const deals = dealsQuery.data ?? [];
   const activities = activitiesQuery.data ?? [];
-  // The KPI numbers and the stage chart read every row in the tenant, not the
-  // newest page the list screens load, so the dashboard agrees with the reports.
-  const allLeads = reportRowsQuery.data?.leads ?? [];
-  const allDeals = reportRowsQuery.data?.deals ?? [];
-  const dashboardTrend = buildDashboardTrend({
-    deals: allDeals,
-    stages,
-    activities,
-    now: new Date(),
-  });
+
+  /**
+   * Every figure on this screen is the database's: the tiles from `dashboard_snapshot`, the
+   * funnel from `lead_status_counts`, the stage chart and the two deal counters from
+   * `dashboard_deal_totals`, and the sparklines from `report_daily`. The lists at the bottom
+   * are the only rows loaded here, and they are bounded previews of five.
+   */
+  const snapshot = snapshotQuery.data;
+  const leadCounts = leadCountsQuery.data;
+  const dealTotals = dealTotalsQuery.data;
+
+  const openMinor = snapshot?.openValueMinor ?? 0;
+  const weightedMinor = snapshot?.weightedMinor ?? 0;
+  const wonMinor = snapshot?.wonValueMinor ?? 0;
+  const openDealsCount = dealTotals?.openCount ?? 0;
+  const wonDealsCount = dealTotals?.wonCount ?? 0;
+
+  const pendingActivities = activities.filter((a) => !a.completed_at);
+  const overdueCount = overdueQuery.data ?? 0;
 
   const stageById = new Map(stages.map((s) => [s.id, s]));
 
-  let openMinor = 0;
-  let weightedMinor = 0;
-  let wonMinor = 0;
-  let openDealsCount = 0;
-  let wonDealsCount = 0;
-
-  for (const deal of allDeals) {
-    const stage = stageById.get(deal.stage_id);
-    if (stage?.is_won) {
-      wonMinor += deal.amount_minor;
-      wonDealsCount += 1;
-    } else if (!stage?.is_lost) {
-      openMinor += deal.amount_minor;
-      weightedMinor += Math.round((deal.amount_minor * (stage?.probability ?? 0)) / 100);
-      openDealsCount += 1;
-    }
-  }
-
-  const pendingActivities = activities.filter((a) => !a.completed_at);
-  const overdueCount = pendingActivities.filter((a) => isOverdue(a.due_at, a.completed_at)).length;
-
-  const stageRows = stages.map((stage) => {
-    const stageDeals = allDeals.filter((d) => d.stage_id === stage.id);
-    const totalMinor = stageDeals.reduce((acc, d) => acc + d.amount_minor, 0);
-    return {
-      stage,
-      count: stageDeals.length,
-      totalMinor,
-    };
-  });
+  const stageRows = (dealTotals?.stages ?? [])
+    .map((row) => ({ stage: stageById.get(row.stageId), count: row.count, totalMinor: row.totalMinor }))
+    .filter((row): row is { stage: (typeof stages)[number]; count: number; totalMinor: number } =>
+      Boolean(row.stage)
+    )
+    .sort((a, b) => a.stage.position - b.stage.position);
   const maxStageMinor = Math.max(...stageRows.map((r) => r.totalMinor), 1);
+
+  /** Four weekly points, grouped from the database's own daily totals. */
+  const dashboardTrend = (() => {
+    const buckets = [0, 1, 2, 3].map(() => ({
+      openValue: 0,
+      weightedValue: 0,
+      wonValue: 0,
+      completedTasks: 0,
+    }));
+    (dailyQuery.data ?? []).forEach((row, index) => {
+      const bucket = buckets[Math.min(3, Math.floor(index / 7))];
+      if (!bucket) return;
+      bucket.openValue += row.openValueMinor;
+      bucket.weightedValue += row.weightedMinor;
+      bucket.wonValue += row.wonValueMinor;
+      bucket.completedTasks += row.tasksCompleted;
+    });
+    return {
+      openValue: buckets.map((b) => b.openValue),
+      weightedValue: buckets.map((b) => b.weightedValue),
+      wonValue: buckets.map((b) => b.wonValue),
+      completedTasks: buckets.map((b) => b.completedTasks),
+    };
+  })();
 
   const donutSegments = [
     {
       key: 'new',
       label: ar.leads.statuses.new,
-      count: allLeads.filter((l) => l.status === 'new').length,
+      count: leadCounts?.new ?? 0,
       colorHex: '#0EA5E9',
     },
     {
       key: 'contacted',
       label: ar.leads.statuses.contacted,
-      count: allLeads.filter((l) => l.status === 'contacted').length,
+      count: leadCounts?.contacted ?? 0,
       colorHex: '#F59E0B',
     },
     {
       key: 'qualified',
       label: ar.leads.statuses.qualified,
-      count: allLeads.filter((l) => l.status === 'qualified').length,
+      count: leadCounts?.qualified ?? 0,
       colorHex: '#155DFC',
     },
     {
       key: 'won',
       label: ar.leads.statuses.won,
-      count: allLeads.filter((l) => l.status === 'won').length,
+      count: leadCounts?.won ?? 0,
       colorHex: '#10B981',
     },
     {
       key: 'lost',
       label: ar.leads.statuses.lost,
-      count: allLeads.filter((l) => l.status === 'lost').length,
+      count: leadCounts?.lost ?? 0,
       colorHex: '#F43F5E',
     },
   ];
@@ -209,7 +250,9 @@ export function OverviewPage() {
                 {ar.overview.kpiWeightedForecast}
               </p>
               <span className="shrink-0 rounded-full bg-slate-50 border border-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 tabular-nums">
-                {ar.overview.kpiLeadsCount}: {leads.length}
+                {fillTemplate(ar.overview.kpiWeightedShare, {
+                  percent: formatPercent(openMinor > 0 ? (weightedMinor / openMinor) * 100 : 0),
+                })}
               </span>
             </div>
             <p className="text-xl sm:text-2xl font-bold text-slate-900 truncate">
@@ -268,7 +311,7 @@ export function OverviewPage() {
             </span>
           </div>
           <p className="text-xl sm:text-2xl font-bold text-slate-900">
-            <AnimatedNumber value={pendingActivities.length} />
+            <AnimatedNumber value={snapshot?.openTasks ?? 0} />
           </p>
           <div className="space-y-1">
             <Sparkline

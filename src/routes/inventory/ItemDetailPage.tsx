@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ar } from '../../i18n/ar';
+import { fillTemplate } from '../../lib/template';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDateTime, formatMoneyEGP } from '../../lib/format';
 import {
@@ -72,6 +73,14 @@ export function ItemDetailPage() {
   }, [invoicesQuery.data]);
 
   const movements = useMemo(() => movementsQuery.data ?? [], [movementsQuery.data]);
+  /**
+   * The ledger arrives newest-first. The page draws the twenty most recent movements and the
+   * count of the rest, so an item with three hundred movements does not bury its own numbers.
+   * The balances stay right because they are computed from the on-hand figure downwards.
+   */
+  const [showAllMovements, setShowAllMovements] = useState(false);
+  const MOVEMENT_PREVIEW = 20;
+  const visibleMovements = showAllMovements ? movements : movements.slice(0, MOVEMENT_PREVIEW);
   const item = itemQuery.data;
 
   const balances = useMemo(
@@ -364,7 +373,7 @@ export function ItemDetailPage() {
         ) : (
           <>
             <div className="space-y-2.5 md:hidden">
-              {movements.map((movement, index) => (
+              {visibleMovements.map((movement, index) => (
                 <div
                   key={movement.id}
                   className="space-y-1.5 rounded-lg border border-slate-200 bg-white p-3"
@@ -418,7 +427,7 @@ export function ItemDetailPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {movements.map((movement, index) => (
+                  {visibleMovements.map((movement, index) => (
                     <tr key={movement.id} className="hover:bg-blue-50/30">
                       <td className="px-3 py-2.5 text-xs whitespace-nowrap text-slate-500">
                         {formatCairoDateTime(movement.occurred_at)}
@@ -446,6 +455,24 @@ export function ItemDetailPage() {
                 </tbody>
               </table>
             </div>
+            {movements.length > MOVEMENT_PREVIEW ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">
+                <p className="text-[11px] text-slate-500">
+                  {showAllMovements
+                    ? fillTemplate(ar.list.recordCount, { count: movements.length })
+                    : fillTemplate(ar.list.previewHidden, {
+                        count: movements.length - MOVEMENT_PREVIEW,
+                      })}
+                </p>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setShowAllMovements((open) => !open)}
+                >
+                  {showAllMovements ? ar.list.showLess : ar.list.showAll}
+                </Button>
+              </div>
+            ) : null}
           </>
         )}
       </div>

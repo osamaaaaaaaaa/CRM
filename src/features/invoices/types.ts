@@ -28,8 +28,8 @@ export type InvoiceLine = Database['public']['Tables']['invoice_lines']['Row'];
 
 /**
  * What the editor collects for one line. Totals are computed by the database. An optional
- * stock item turns the line into stock that leaves the warehouse when the invoice is
- * issued; a line with no item is a service.
+ * stock item turns the line into stock that leaves the warehouse when the invoice is issued;
+ * a line with no item is a service.
  */
 export interface InvoiceLineInput {
   description: string;
@@ -39,10 +39,14 @@ export interface InvoiceLineInput {
   unit_price_minor: number;
 }
 
-export type InvoiceStatus = 'draft' | 'sent' | 'paid';
+/**
+ * `draft` and `sent` are the life the editor gives an invoice; `partially_paid`, `paid` and
+ * `void` are written by the payments and the cancellation, never by the editor.
+ */
+export type InvoiceStatus = 'draft' | 'sent' | 'partially_paid' | 'paid' | 'void';
 export type InvoiceDisplayStatus = InvoiceStatus | 'overdue';
 
-/** Everything the editor writes. The number and the totals are never part of it. */
+/** Everything the editor writes. The number, the totals and the payments are never part of it. */
 export interface InvoiceInput {
   buyer_name: string;
   buyer_tax_number: string | null;
@@ -53,9 +57,13 @@ export interface InvoiceInput {
   company_id: string | null;
   contact_id: string | null;
   deal_id: string | null;
+  /** Set when the invoice is written from a quotation; the deal follows from it. */
+  quotation_id: string | null;
   issue_date: string;
   due_date: string | null;
   discount_minor: number;
+  /** The tenant's rate by default; zero only when the user chose to invoice without VAT. */
+  vat_rate_bp: number;
   notes: string | null;
   lines: InvoiceLineInput[];
 }

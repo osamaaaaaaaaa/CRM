@@ -13,6 +13,7 @@ import {
 import { Button } from '../../components/ui/Button';
 import { ImageUploader } from '../../components/ui/ImageUploader';
 import { Input, Textarea } from '../../components/ui/Input';
+import { DateField } from '../../components/ui/DateField';
 import { useToast } from '../../components/ui/useToast';
 import { ArrowBackIcon } from '../../components/ui/Icons';
 import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui/StateView';
@@ -157,11 +158,10 @@ export function ProjectFormPage({ tenantId }: { tenantId: string }) {
           </h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Input label={ar.projects.locationLabel} {...register('location')} />
-            <Input
+            <DateField
               label={ar.projects.startDateLabel}
-              type="date"
-              dir="ltr"
-              {...register('start_date')}
+              value={watch('start_date')}
+              onChange={(day) => setValue('start_date', day, { shouldDirty: true })}
             />
           </div>
           <Textarea label={ar.projects.descriptionLabel} rows={4} {...register('description')} />

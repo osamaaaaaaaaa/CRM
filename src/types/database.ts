@@ -982,6 +982,64 @@ export type Database = {
           },
         ]
       }
+      invoice_payments: {
+        Row: {
+          amount_minor: number
+          created_at: string
+          id: string
+          invoice_id: string
+          method: string
+          note: string | null
+          paid_on: string
+          recorded_by: string
+          reference: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_minor: number
+          created_at?: string
+          id?: string
+          invoice_id: string
+          method?: string
+          note?: string | null
+          paid_on?: string
+          recorded_by?: string
+          reference?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Update: {
+          amount_minor?: number
+          created_at?: string
+          id?: string
+          invoice_id?: string
+          method?: string
+          note?: string | null
+          paid_on?: string
+          recorded_by?: string
+          reference?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_payments_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoice_payments_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invoices: {
         Row: {
           buyer_address: string | null
@@ -1016,6 +1074,10 @@ export type Database = {
           updated_at: string
           vat_minor: number
           vat_rate_bp: number
+          quotation_id: string | null
+          void_reason: string | null
+          voided_at: string | null
+          voided_by: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1051,6 +1113,10 @@ export type Database = {
           updated_at?: string
           vat_minor?: number
           vat_rate_bp?: number
+          quotation_id?: string | null
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
         }
         Update: {
           buyer_address?: string | null
@@ -1085,6 +1151,10 @@ export type Database = {
           updated_at?: string
           vat_minor?: number
           vat_rate_bp?: number
+          quotation_id?: string | null
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
         }
         Relationships: [
           {
@@ -1247,9 +1317,73 @@ export type Database = {
           },
         ]
       }
+      match_criteria: {
+        Row: {
+          budget_from_minor: number | null
+          budget_to_minor: number | null
+          contact_id: string | null
+          created_at: string
+          created_by: string
+          deal_id: string | null
+          district: string | null
+          id: string
+          lead_id: string | null
+          note: string | null
+          project_id: string | null
+          rooms: number | null
+          tenant_id: string
+          unit_type: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          budget_from_minor?: number | null
+          budget_to_minor?: number | null
+          contact_id?: string | null
+          created_at?: string
+          created_by?: string
+          deal_id?: string | null
+          district?: string | null
+          id?: string
+          lead_id?: string | null
+          note?: string | null
+          project_id?: string | null
+          rooms?: number | null
+          tenant_id?: string
+          unit_type?: string | null
+          updated_at?: string
+        }
+        Update: {
+          budget_from_minor?: number | null
+          budget_to_minor?: number | null
+          contact_id?: string | null
+          created_at?: string
+          created_by?: string
+          deal_id?: string | null
+          district?: string | null
+          id?: string
+          lead_id?: string | null
+          note?: string | null
+          project_id?: string | null
+          rooms?: number | null
+          tenant_id?: string
+          unit_type?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_criteria_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       memberships: {
         Row: {
           created_at: string
+          display_name: string | null
           id: string
           invited_by: string | null
           role: Database["public"]["Enums"]["member_role"]
@@ -1261,6 +1395,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          display_name?: string | null
           id?: string
           invited_by?: string | null
           role?: Database["public"]["Enums"]["member_role"]
@@ -1271,6 +1406,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          display_name?: string | null
           id?: string
           invited_by?: string | null
           role?: Database["public"]["Enums"]["member_role"]
@@ -1463,6 +1599,103 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      portal_connections: {
+        Row: {
+          account_ref: string | null
+          connected_at: string | null
+          connected_by: string | null
+          created_at: string
+          id: string
+          last_error: string | null
+          last_synced_at: string | null
+          portal: string
+          state: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_ref?: string | null
+          connected_at?: string | null
+          connected_by?: string | null
+          created_at?: string
+          id?: string
+          last_error?: string | null
+          last_synced_at?: string | null
+          state?: string
+          updated_at?: string
+          portal: string
+          tenant_id?: string
+        }
+        Update: {
+          account_ref?: string | null
+          connected_at?: string | null
+          connected_by?: string | null
+          created_at?: string
+          id?: string
+          last_error?: string | null
+          last_synced_at?: string | null
+          portal?: string
+          state?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_connections_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_credentials: {
+        Row: {
+          api_key: string
+          api_secret: string | null
+          connection_id: string
+          created_at: string
+          portal: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          api_secret?: string | null
+          created_at?: string
+          updated_at?: string
+          connection_id: string
+          tenant_id: string
+          portal: string
+          api_key: string
+        }
+        Update: {
+          api_key?: string
+          api_secret?: string | null
+          connection_id?: string
+          created_at?: string
+          portal?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_credentials_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "portal_connections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_credentials_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       projects: {
         Row: {
@@ -1891,6 +2124,7 @@ export type Database = {
           status: string
           tax_number: string | null
           updated_at: string
+          vat_rate_bp: number
         }
         ComputedFields: never
         Insert: {
@@ -1909,6 +2143,7 @@ export type Database = {
           status?: string
           tax_number?: string | null
           updated_at?: string
+          vat_rate_bp?: number
         }
         Update: {
           address?: string | null
@@ -1926,8 +2161,79 @@ export type Database = {
           status?: string
           tax_number?: string | null
           updated_at?: string
+          vat_rate_bp?: number
         }
         Relationships: []
+      }
+      unit_listings: {
+        Row: {
+          created_at: string
+          created_by: string
+          external_id: string | null
+          id: string
+          last_error: string | null
+          last_synced_at: string | null
+          listing_url: string | null
+          portal: string
+          published_photos: number | null
+          published_price_minor: number | null
+          published_title: string | null
+          state: string
+          tenant_id: string
+          unit_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string
+          external_id?: string | null
+          id?: string
+          last_error?: string | null
+          last_synced_at?: string | null
+          listing_url?: string | null
+          published_photos?: number | null
+          published_price_minor?: number | null
+          published_title?: string | null
+          state?: string
+          updated_at?: string
+          portal: string
+          tenant_id?: string
+          unit_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          external_id?: string | null
+          id?: string
+          last_error?: string | null
+          last_synced_at?: string | null
+          listing_url?: string | null
+          portal?: string
+          published_photos?: number | null
+          published_price_minor?: number | null
+          published_title?: string | null
+          state?: string
+          tenant_id?: string
+          unit_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unit_listings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unit_listings_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       unit_photos: {
         Row: {
@@ -2625,6 +2931,47 @@ export type Database = {
         Args: { p_purchase_order_id: string }
         Returns: Database["public"]["Tables"]["purchase_orders"]["Row"]
       }
+      void_invoice: {
+        Args: { p_invoice_id: string; p_reason: string }
+        Returns: {
+          buyer_address: string | null
+          buyer_name: string
+          buyer_tax_number: string | null
+          company_id: string | null
+          contact_id: string | null
+          created_at: string
+          created_by: string
+          currency: string
+          deal_id: string | null
+          discount_minor: number
+          due_date: string | null
+          eta_status: string
+          eta_submitted_at: string | null
+          eta_uuid: string | null
+          id: string
+          issue_date: string
+          notes: string | null
+          number: string
+          owner_id: string | null
+          paid_at: string | null
+          quotation_id: string | null
+          seller_address: string | null
+          seller_name: string
+          seller_tax_number: string | null
+          serial_no: number
+          serial_year: number
+          status: string
+          subtotal_minor: number
+          tenant_id: string
+          total_minor: number
+          updated_at: string
+          vat_minor: number
+          vat_rate_bp: number
+          void_reason: string | null
+          voided_at: string | null
+          voided_by: string | null
+        }
+      }
       assign_lead_owner: { Args: { p_lead_id: string }; Returns: string }
       issue_installment_invoices: {
         Args: {
@@ -2676,6 +3023,43 @@ export type Database = {
           p_lead_id: string
         }
         Returns: string
+      }
+      connect_portal: {
+        Args: {
+          p_account_ref?: string
+          p_api_key: string
+          p_api_secret?: string
+          p_portal: string
+        }
+        Returns: {
+          account_ref: string | null
+          connected_at: string | null
+          connected_by: string | null
+          created_at: string
+          id: string
+          last_error: string | null
+          last_synced_at: string | null
+          portal: string
+          state: string
+          tenant_id: string
+          updated_at: string
+        }
+      }
+      disconnect_portal: {
+        Args: { p_portal: string }
+        Returns: {
+          account_ref: string | null
+          connected_at: string | null
+          connected_by: string | null
+          created_at: string
+          id: string
+          last_error: string | null
+          last_synced_at: string | null
+          portal: string
+          state: string
+          tenant_id: string
+          updated_at: string
+        }
       }
       convert_quotation_to_invoice: {
         Args: { p_quotation_id: string }
@@ -2743,6 +3127,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: {
           created_at: string
+          display_name: string | null
           email: string
           id: string
           role: Database["public"]["Enums"]["member_role"]
@@ -2750,6 +3135,10 @@ export type Database = {
           tenant_id: string
           user_id: string
         }[]
+      }
+      set_member_display_name: {
+        Args: { p_membership_id: string; p_display_name: string }
+        Returns: undefined
       }
       create_unit_hold: {
         Args: {

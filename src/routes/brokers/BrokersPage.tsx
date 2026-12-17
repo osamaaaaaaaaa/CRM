@@ -1,21 +1,20 @@
 import { useState } from 'react';
 import { ar } from '../../i18n/ar';
-import { fillTemplate } from '../../lib/template';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
-import { formatMoneyEGP, parseEgpToMinor } from '../../lib/format';
-import { useBrokersQuery } from '../../features/brokers/queries';
+import { formatMoneyEGP, formatPercent, parseEgpToMinor } from '../../lib/format';
+import { useBrokersPageQuery } from '../../features/brokers/queries';
+import type { BrokerSort } from '../../features/brokers/api';
 import { useCreateBrokerMutation, useUpdateBrokerMutation } from '../../features/brokers/mutations';
 import type { Broker } from '../../features/brokers/types';
 import { Button } from '../../components/ui/Button';
 import { Input, Textarea } from '../../components/ui/Input';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { useToast } from '../../components/ui/useToast';
-import {
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  NoPermissionState,
-} from '../../components/ui/StateView';
+import { DataTable, type Column } from '../../components/ui/table/DataTable';
+import { Pager } from '../../components/ui/table/Pager';
+import { SearchField } from '../../components/ui/table/SearchField';
+import { usePageClamp, useTableState } from '../../components/ui/table/useTableState';
+import { EmptyState, ErrorState, NoPermissionState } from '../../components/ui/StateView';
 
 const COMMISSION_OPTIONS = [
   { value: 'percent', label: ar.realEstate.brokers.commissionPercentLabel },
@@ -23,34 +22,102 @@ const COMMISSION_OPTIONS = [
 ];
 
 export function BrokersPage() {
-  const brokersQuery = useBrokersQuery();
+  const state = useTableState({ defaultSort: 'name', defaultDir: 'asc', filterKeys: ['active'] });
+  const brokersQuery = useBrokersPageQuery({
+    page: state.page,
+    pageSize: state.pageSize,
+    sort: state.sort as BrokerSort,
+    dir: state.dir,
+    search: state.search,
+    activeOnly: state.filters.active === '1',
+  });
   const createBroker = useCreateBrokerMutation();
   const updateBroker = useUpdateBrokerMutation();
   const { notify } = useToast();
   const [editing, setEditing] = useState<Broker | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
 
-  if (brokersQuery.isLoading) return <LoadingState />;
-  if (brokersQuery.isError) {
-    if (isPermissionError(brokersQuery.error)) return <NoPermissionState />;
-    return (
-      <ErrorState
-        message={mapErrorToArabic(brokersQuery.error)}
-        onRetry={() => void brokersQuery.refetch()}
-      />
-    );
-  }
-
-  const brokers = brokersQuery.data ?? [];
+  const rows = brokersQuery.data?.rows ?? [];
+  const total = brokersQuery.data?.total ?? 0;
+  const page = usePageClamp(
+    state.page,
+    total,
+    state.pageSize,
+    state.setPage,
+    brokersQuery.isSuccess
+  );
 
   function commissionLine(broker: Broker): string {
+    // A percentage carries the percent sign and an amount carries the currency, each written
+    // once by the formatter, so the two commission kinds cannot be read for each other.
     if (broker.commission_type === 'percent') {
-      return fillTemplate(ar.realEstate.brokers.percent, { value: broker.commission_percent ?? 0 });
+      return formatPercent(broker.commission_percent ?? 0);
     }
-    return fillTemplate(ar.realEstate.brokers.amount, {
-      value: formatMoneyEGP(broker.commission_amount_minor ?? 0),
-    });
+    return formatMoneyEGP(broker.commission_amount_minor ?? 0);
   }
+
+  const columns: Array<Column<Broker>> = [
+    {
+      key: 'name',
+      header: ar.realEstate.brokers.colName,
+      sortKey: 'name',
+      cell: (broker) => (
+        <div className="min-w-0">
+          <p className="font-semibold text-slate-900">{broker.name}</p>
+          {broker.company_name ? (
+            <p className="text-[11px] text-slate-400">{broker.company_name}</p>
+          ) : null}
+        </div>
+      ),
+    },
+    {
+      key: 'phone',
+      header: ar.realEstate.brokers.colPhone,
+      cell: (broker) => (
+        <span className="text-xs text-slate-600 tabular-nums" dir="ltr">
+          {broker.phone ?? '—'}
+        </span>
+      ),
+    },
+    {
+      key: 'commission',
+      header: ar.realEstate.brokers.colCommission,
+      hideBelow: 'sm',
+      cell: (broker) => <span className="text-xs text-slate-600">{commissionLine(broker)}</span>,
+    },
+    {
+      key: 'active',
+      header: ar.realEstate.brokers.colActive,
+      cell: (broker) => (
+        <span
+          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+            broker.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'
+          }`}
+        >
+          {broker.is_active ? ar.realEstate.brokers.activeYes : ar.realEstate.brokers.activeNo}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      header: ar.common.actions,
+      align: 'end',
+      cell: (broker) => (
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => {
+            setEditing(broker);
+            setDialogOpen(true);
+          }}
+        >
+          {ar.realEstate.brokers.editButton}
+        </Button>
+      ),
+    },
+  ];
+
+  if (brokersQuery.isError && isPermissionError(brokersQuery.error)) return <NoPermissionState />;
 
   return (
     <section className="space-y-5">
@@ -69,75 +136,57 @@ export function BrokersPage() {
         </Button>
       </div>
 
-      <div className="crm-card overflow-hidden rounded-xl">
-        {brokers.length === 0 ? (
-          <EmptyState message={ar.realEstate.brokers.empty} />
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-start text-sm">
-              <thead className="bg-slate-50 text-[11px] uppercase text-slate-500">
-                <tr>
-                  <th className="px-4 py-2 text-start font-semibold">
-                    {ar.realEstate.brokers.colName}
-                  </th>
-                  <th className="px-4 py-2 text-start font-semibold">
-                    {ar.realEstate.brokers.colPhone}
-                  </th>
-                  <th className="px-4 py-2 text-start font-semibold">
-                    {ar.realEstate.brokers.colCommission}
-                  </th>
-                  <th className="px-4 py-2 text-start font-semibold">
-                    {ar.realEstate.brokers.colActive}
-                  </th>
-                  <th className="px-4 py-2" />
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {brokers.map((broker) => (
-                  <tr key={broker.id} className="hover:bg-blue-50/30">
-                    <td className="px-4 py-3 font-semibold text-slate-900">
-                      {broker.name}
-                      {broker.company_name ? (
-                        <span className="block text-[11px] font-normal text-slate-400">
-                          {broker.company_name}
-                        </span>
-                      ) : null}
-                    </td>
-                    <td className="px-4 py-3 text-slate-600" dir="ltr">
-                      {broker.phone ?? '—'}
-                    </td>
-                    <td className="px-4 py-3 text-slate-600">{commissionLine(broker)}</td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                          broker.is_active
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : 'bg-slate-100 text-slate-500'
-                        }`}
-                      >
-                        {broker.is_active
-                          ? ar.realEstate.brokers.activeYes
-                          : ar.realEstate.brokers.activeNo}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-end">
-                      <Button
-                        variant="secondary"
-                        onClick={() => {
-                          setEditing(broker);
-                          setDialogOpen(true);
-                        }}
-                      >
-                        {ar.realEstate.brokers.editButton}
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+      <div className="crm-card grid grid-cols-1 gap-2.5 rounded-xl p-3 sm:grid-cols-2">
+        <SearchField
+          value={state.searchInput}
+          onChange={state.setSearchInput}
+          placeholder={ar.realEstate.brokers.searchPlaceholder}
+        />
+        <SearchableSelect
+          size="sm"
+          value={state.filters.active === '1' ? '1' : ''}
+          onChange={(value) => state.setFilter('active', value)}
+          options={[
+            { value: '', label: ar.common.all },
+            { value: '1', label: ar.realEstate.brokers.activeYes },
+          ]}
+        />
       </div>
+
+      {brokersQuery.isError && !isPermissionError(brokersQuery.error) ? (
+        <ErrorState
+          message={mapErrorToArabic(brokersQuery.error)}
+          onRetry={() => void brokersQuery.refetch()}
+        />
+      ) : brokersQuery.isSuccess && total === 0 && !state.isFiltered ? (
+        <div className="crm-card rounded-xl">
+          <EmptyState message={ar.realEstate.brokers.empty} />
+        </div>
+      ) : (
+        <DataTable
+          columns={columns}
+          rows={rows}
+          total={total}
+          isLoading={brokersQuery.isPending}
+          isFetching={brokersQuery.isFetching}
+          isFiltered={state.isFiltered}
+          emptyMessage={ar.realEstate.brokers.empty}
+          rowKey={(broker) => broker.id}
+          sort={state.sort}
+          dir={state.dir}
+          onSort={(key) => state.setSort(key)}
+          footer={
+            <Pager
+              page={page}
+              pageSize={state.pageSize}
+              total={total}
+              onPage={state.setPage}
+              onPageSize={state.setPageSize}
+              disabled={brokersQuery.isFetching}
+            />
+          }
+        />
+      )}
 
       {dialogOpen ? (
         <BrokerDialog

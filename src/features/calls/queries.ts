@@ -1,5 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
-import { fetchRepPerformance, getCall, listCalls, listCallsForTarget } from './api';
+import { useServerPage } from '../table/queries';
+import {
+  countCallsByStatus,
+  fetchRepPerformance,
+  getCall,
+  listCalls,
+  listCallsForTarget,
+  listCallsPage,
+  type CallListParams,
+} from './api';
 import type { CallTarget } from './types';
 
 export const callsKeys = {
@@ -22,6 +31,17 @@ export function useCallsQuery(ownerId: string | null = null) {
   return useQuery({
     queryKey: callsKeys.list(ownerId),
     queryFn: () => listCalls({ ownerId }),
+  });
+}
+
+export function useCallsPageQuery(params: CallListParams) {
+  return useServerPage(['call_recordings', 'page', params], () => listCallsPage(params));
+}
+
+export function useCallStatusCountsQuery(ownerId: string) {
+  return useQuery({
+    queryKey: ['call_recordings', 'status_counts', ownerId],
+    queryFn: () => countCallsByStatus(ownerId),
   });
 }
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ar } from '../../i18n/ar';
+import { arIntegrations } from '../../features/integrations/strings';
 import { fillTemplate } from '../../lib/template';
 import { signOut } from '../../features/auth/api';
 import { useTenantModules } from '../../features/modules/api';
@@ -8,15 +9,13 @@ import type { ModuleKey } from '../../features/modules/types';
 import { useTenantImageUrlQuery } from '../../features/storage/api';
 import { useMySubscriptionQuery, usePlatformAdminQuery } from '../../features/subscription/queries';
 import { isReadOnly, isTrialEndingSoon } from '../../features/subscription/types';
-import { useLeadsQuery } from '../../features/leads/queries';
-import { useDealsQuery } from '../../features/deals/queries';
-import { useActivitiesQuery } from '../../features/activities/queries';
-import { useRemindersQuery } from '../../features/reminders/queries';
-import { useNow } from '../../features/reminders/useNow';
-import { countBuckets } from '../../features/reminders/schedule';
+import { useTeamQuery } from '../../features/team/queries';
+import { emailLocalPart, personName } from '../../features/team/names';
+import { useNavCountsQuery } from '../../features/nav/counts';
 import { useAutomationRunner } from '../../features/automation/useAutomation';
 import { NotificationBell } from './NotificationBell';
 import { RoleBadge } from '../ui/Badge';
+import { IntegrationsIcon } from '../../features/integrations/components/IntegrationsIcon';
 import { Button } from '../ui/Button';
 import {
   AccountingIcon,
@@ -75,6 +74,12 @@ interface AppShellProps {
 }
 
 export function AppShell({ userEmail, userId, tenantRole, children }: AppShellProps) {
+  // The person at the bottom of the rail is named the same way as everybody else in the
+  // app: the name on their membership, then the one on their account, then the handle
+  // from their address. The address itself is never printed.
+  const teamQuery = useTeamQuery();
+  const me = (teamQuery.data ?? []).find((member) => member.user_id === userId) ?? null;
+  const myName = personName(me) || emailLocalPart(userEmail);
   const location = useLocation();
   const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState(false);
@@ -93,11 +98,9 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
   // stay, because they are the frame this page is drawn in.
   const inPlatformConsole =
     location.pathname === '/platform' || location.pathname.startsWith('/platform/');
-  const leadsQuery = useLeadsQuery({ enabled: !inPlatformConsole && isEnabled('leads') });
-  const dealsQuery = useDealsQuery({ enabled: !inPlatformConsole && isEnabled('deals') });
-  const activitiesQuery = useActivitiesQuery({ enabled: !inPlatformConsole });
-  const remindersQuery = useRemindersQuery({ enabled: !inPlatformConsole });
-  const now = useNow(60_000);
+  // Counted by the database, not by loading lists to call `.length` on them: the rail needs
+  // five numbers and none of them should cost a list request.
+  const navCountsQuery = useNavCountsQuery({ enabled: !inPlatformConsole });
 
   // The catch-up pass: rules are evaluated once when the app opens, because this project
   // has no server cron. The runner itself refuses to act twice on the same record event.
@@ -114,11 +117,13 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
   const logoUrlQuery = useTenantImageUrlQuery(tenant?.logo_path);
   const tenantLogoUrl = tenant?.logo_path ? (logoUrlQuery.data ?? null) : null;
 
-  const leadsCount = leadsQuery.data?.length ?? 0;
-  const dealsCount = dealsQuery.data?.length ?? 0;
-  const pendingTasksCount = activitiesQuery.data?.filter((a) => !a.completed_at).length ?? 0;
-  const reminderCounts = countBuckets(remindersQuery.data ?? [], now);
-  const dueRemindersCount = reminderCounts.overdue + reminderCounts.today;
+  const leadsCount = navCountsQuery.data?.leads ?? 0;
+  const dealsCount = navCountsQuery.data?.deals ?? 0;
+  const pendingTasksCount = navCountsQuery.data?.openTasks ?? 0;
+  const dueRemindersCount = navCountsQuery.data?.dueReminders ?? 0;
+  const quotationsCount = navCountsQuery.data?.quotations ?? 0;
+  const invoicesCount = navCountsQuery.data?.invoices ?? 0;
+  const collectionsCount = navCountsQuery.data?.collections ?? 0;
 
   const allNavGroups: NavGroup[] = [
     {
@@ -168,21 +173,21 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
           to: '/quotations',
           label: ar.app.navQuotations,
           icon: QuotationsIcon,
-          count: null,
+          count: quotationsCount,
           module: 'quotations',
         },
         {
           to: '/invoices',
           label: ar.app.navInvoices,
           icon: InvoicesIcon,
-          count: null,
+          count: invoicesCount,
           module: 'invoices',
         },
         {
           to: '/collections',
           label: ar.app.navCollections,
           icon: CollectionsIcon,
-          count: null,
+          count: collectionsCount,
           module: 'collections',
         },
         {
@@ -299,6 +304,13 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
           module: null,
         },
         {
+          to: '/settings/integrations',
+          label: arIntegrations.navLabel,
+          icon: IntegrationsIcon,
+          count: null,
+          module: null,
+        },
+        {
           to: '/accounting',
           label: ar.app.navAccounting,
           icon: AccountingIcon,
@@ -357,36 +369,9 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
       if (isEnabled('deals')) both.push({ to: '/deals/new', label: ar.overview.quickAddDeal });
       return both;
     }
-    if (p.startsWith('/leads') && isEnabled('leads')) {
-      return [{ to: '/leads/new', label: ar.overview.quickAddLead }];
-    }
-    if (p.startsWith('/deals') && isEnabled('deals')) {
-      return [{ to: '/deals/new', label: ar.overview.quickAddDeal }];
-    }
-    if (p.startsWith('/quotations')) {
-      return [{ to: '/quotations/new', label: ar.overview.quickAddQuotation }];
-    }
-    if (p.startsWith('/invoices')) {
-      return [{ to: '/invoices/new', label: ar.overview.quickAddInvoice }];
-    }
-    if (p.startsWith('/contacts')) {
-      return [{ to: '/contacts/new', label: ar.overview.quickAddContact }];
-    }
-    if (p.startsWith('/companies')) {
-      return [{ to: '/companies/new', label: ar.overview.quickAddCompany }];
-    }
-    if (p.startsWith('/projects') && isEnabled('projects')) {
-      return [{ to: '/projects/new', label: ar.overview.quickAddProject }];
-    }
-    if (p.startsWith('/units') && isEnabled('units')) {
-      return [{ to: '/units/new', label: ar.overview.quickAddUnit }];
-    }
-    if (p.startsWith('/inventory')) {
-      return [{ to: '/inventory/new', label: ar.overview.quickAddItem }];
-    }
-    if (p.startsWith('/purchase-orders')) {
-      return [{ to: '/purchase-orders/new', label: ar.overview.quickAddPurchaseOrder }];
-    }
+    // The overview has no record list of its own, so the two adds live here. Every other
+    // screen already carries its own add button in its header, and the rail used to print a
+    // second one for the same action.
     return [];
   }
 
@@ -419,6 +404,7 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
     if (p.startsWith('/settings/fields')) return ar.customFields.title;
     if (p.startsWith('/settings/distribution')) return ar.distribution.title;
     if (p.startsWith('/settings')) return ar.settings.title;
+    if (p.startsWith('/calls')) return ar.calls.sectionTitle;
     return ar.app.title;
   }
 
@@ -533,9 +519,7 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
         >
           {!collapsed ? (
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-medium text-slate-600 truncate" dir="ltr">
-                {userEmail ?? ''}
-              </p>
+              <p className="text-xs font-medium text-slate-600 truncate">{myName}</p>
               {tenantRole ? <RoleBadge role={tenantRole} /> : null}
             </div>
           ) : null}

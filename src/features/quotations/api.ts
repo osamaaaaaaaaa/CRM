@@ -1,5 +1,93 @@
 import { supabase } from '../../lib/supabase';
+import { callRpc } from '../../lib/rpc';
+import { orSearch, rangeFor, type Page, type SortDir } from '../../lib/paging';
 import type { Quotation, QuotationInput, QuotationLine, QuotationStatus } from './types';
+
+export const QUOTATION_SORTS = ['issue_date', 'valid_until', 'total_minor', 'number', 'buyer_name'] as const;
+export type QuotationSort = (typeof QUOTATION_SORTS)[number];
+
+export type QuotationTab = 'all' | 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired';
+
+export interface QuotationListParams {
+  page: number;
+  pageSize: number;
+  sort: QuotationSort;
+  dir: SortDir;
+  search: string;
+  tab: QuotationTab;
+}
+
+export async function listQuotationsPage(params: QuotationListParams): Promise<Page<Quotation>> {
+  let query = supabase.from('quotations').select('*', { count: 'exact' });
+  const today = new Date().toISOString().slice(0, 10);
+  if (params.tab === 'draft') query = query.eq('status', 'draft');
+  if (params.tab === 'accepted') query = query.eq('status', 'accepted');
+  if (params.tab === 'rejected') query = query.eq('status', 'rejected');
+  if (params.tab === 'sent') {
+    query = query.eq('status', 'sent').or(`valid_until.is.null,valid_until.gte.${today}`);
+  }
+  if (params.tab === 'expired') {
+    query = query.eq('status', 'sent').lt('valid_until', today);
+  }
+  const term = params.search.trim();
+  if (term) query = query.or(orSearch(['number', 'buyer_name'], term));
+  const { from, to } = rangeFor(params.page, params.pageSize);
+  const { data, error, count } = await query
+    .order(params.sort, { ascending: params.dir === 'asc', nullsFirst: false })
+    .order('id', { ascending: true })
+    .range(from, to);
+  if (error) throw error;
+  return { rows: data ?? [], total: count ?? 0 };
+}
+
+/**
+ * Tab counters straight from the server's own count, so the tabs are right before and after
+ * `quotation_totals` is applied. The money tiles come from the function.
+ */
+export async function countQuotationsByTab(): Promise<Record<QuotationTab, number>> {
+  const today = new Date().toISOString().slice(0, 10);
+  const head = () => supabase.from('quotations').select('id', { count: 'exact', head: true });
+  const [all, draft, sent, accepted, rejected, expired] = await Promise.all([
+    head(),
+    head().eq('status', 'draft'),
+    head().eq('status', 'sent').or(`valid_until.is.null,valid_until.gte.${today}`),
+    head().eq('status', 'accepted'),
+    head().eq('status', 'rejected'),
+    head().eq('status', 'sent').lt('valid_until', today),
+  ]);
+  for (const result of [all, draft, sent, accepted, rejected, expired]) {
+    if (result.error) throw result.error;
+  }
+  return {
+    all: all.count ?? 0,
+    draft: draft.count ?? 0,
+    sent: sent.count ?? 0,
+    accepted: accepted.count ?? 0,
+    rejected: rejected.count ?? 0,
+    expired: expired.count ?? 0,
+  };
+}
+
+export interface QuotationTotals {
+  total: number;
+  draftCount: number;
+  sentCount: number;
+  acceptedCount: number;
+  rejectedCount: number;
+  expiredCount: number;
+  acceptedMinor: number;
+  pendingMinor: number;
+}
+
+/**
+ * Tiles and tab counters, added up by `quotation_totals` in the database.
+ *
+ * No client-side sum: the list is paged now, and the accepted value has to be the tenant's
+ * real accepted value, not the total of whichever page happens to be on screen.
+ */
+export async function quotationTotals(today: string): Promise<QuotationTotals> {
+  return callRpc<QuotationTotals>('quotation_totals', { p_today: today });
+}
 
 const LIST_LIMIT = 500;
 
@@ -55,6 +143,7 @@ function headerPatch(input: QuotationInput) {
     deal_id: input.deal_id || null,
     issue_date: input.issue_date,
     valid_until: input.valid_until || null,
+    vat_rate_bp: input.vat_rate_bp,
     notes: input.notes?.trim() || null,
   };
 }

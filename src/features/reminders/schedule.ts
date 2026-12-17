@@ -70,6 +70,25 @@ export function cairoDateKey(instant: Date): string {
   return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
+/** The Cairo midnight that starts the calendar day holding `instant`. */
+export function cairoDayStart(instant: Date): Date {
+  const { year, month, day } = cairoWallClock(instant);
+  return fromCairoWallClock({ year, month, day, hour: 0, minute: 0 });
+}
+
+/** The Cairo midnight `days` days after the one holding `instant` (negative goes back). */
+export function addCairoDays(instant: Date, days: number): Date {
+  const { year, month, day } = cairoWallClock(instant);
+  const shifted = new Date(Date.UTC(year, month - 1, day + days));
+  return fromCairoWallClock({
+    year: shifted.getUTCFullYear(),
+    month: shifted.getUTCMonth() + 1,
+    day: shifted.getUTCDate(),
+    hour: 0,
+    minute: 0,
+  });
+}
+
 /** The instant whose Cairo wall clock is exactly `wall`. */
 export function fromCairoWallClock(wall: WallClock): Date {
   const naive = Date.UTC(wall.year, wall.month - 1, wall.day, wall.hour, wall.minute, 0);

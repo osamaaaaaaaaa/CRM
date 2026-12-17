@@ -26,6 +26,7 @@ import {
 import type { PurchaseOrderInput, PurchaseOrderLineInput } from '../../features/inventory/types';
 import { Button } from '../../components/ui/Button';
 import { Input, Textarea } from '../../components/ui/Input';
+import { DateField } from '../../components/ui/DateField';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { useToast } from '../../components/ui/useToast';
 import { ArrowBackIcon, PlusIcon, TrashIcon } from '../../components/ui/Icons';
@@ -296,23 +297,22 @@ export function PurchaseOrderFormPage() {
         <div className="crm-card animate-card-rise stagger-1 space-y-4 rounded-xl p-5">
           <h3 className="text-sm font-bold text-slate-900">{ar.purchaseOrders.sectionDetails}</h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Input
+            <DateField
               label={ar.purchaseOrders.orderDateLabel}
-              type="date"
+              value={orderDate}
+              onChange={(day) => setValue('order_date', day, { shouldDirty: true })}
               error={errors.order_date?.message}
-              {...register('order_date')}
             />
-            <Input
+            <DateField
               label={ar.purchaseOrders.expectedDateLabel}
-              type="date"
-              min={orderDate}
+              value={expectedDate}
+              onChange={(day) => setValue('expected_date', day, { shouldDirty: true })}
               error={
                 errors.expected_date?.message ??
                 (expectedDate && orderDate && expectedDate < orderDate
                   ? ar.purchaseOrders.errors.errorDate
                   : undefined)
               }
-              {...register('expected_date')}
             />
           </div>
           <Textarea label={ar.purchaseOrders.notesLabel} rows={2} {...register('notes')} />

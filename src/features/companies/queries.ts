@@ -1,5 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { getCompanyById, listCompanies } from './api';
+import { useServerPage } from '../table/queries';
+import {
+  companyDealTotals,
+  getCompanyById,
+  listCompanies,
+  listCompaniesPage,
+  type CompanyListParams,
+} from './api';
 
 export const companiesKeys = {
   all: ['companies'] as const,
@@ -10,6 +17,18 @@ export function useCompaniesQuery() {
   return useQuery({
     queryKey: companiesKeys.all,
     queryFn: listCompanies,
+  });
+}
+
+export function useCompaniesPageQuery(params: CompanyListParams) {
+  return useServerPage(['companies', 'page', params], () => listCompaniesPage(params));
+}
+
+export function useCompanyDealTotalsQuery(companyIds: string[]) {
+  return useQuery({
+    queryKey: ['companies', 'deal_totals', companyIds],
+    queryFn: () => companyDealTotals(companyIds),
+    enabled: companyIds.length > 0,
   });
 }
 

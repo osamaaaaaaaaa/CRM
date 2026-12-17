@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { ar } from '../../i18n/ar';
+import { MomentField } from '../../components/ui/DateField';
+import { canWriteBusiness } from '../../features/auth/permissions';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { ACTIVITY_KIND_OPTIONS, PRIORITY_OPTIONS } from '../../lib/options';
 import { zodResolver } from '../../lib/zodResolver';
@@ -37,7 +39,7 @@ const activitySchema = z.object({
 
 type ActivityFormValues = z.infer<typeof activitySchema>;
 
-export function ActivityFormPage() {
+export function ActivityFormPage({ tenantRole }: { tenantRole: string | null }) {
   const { id } = useParams<{ id?: string }>();
   const [searchParams] = useSearchParams();
   const isEdit = Boolean(id);
@@ -84,7 +86,7 @@ export function ActivityFormPage() {
       kind: a.kind,
       subject: a.subject,
       description: a.description ?? '',
-      due_datetime: a.due_at ? a.due_at.slice(0, 16) : '',
+      due_datetime: a.due_at ?? '',
       priority: a.priority,
       is_completed: Boolean(a.completed_at),
       lead_id: a.lead_id ?? '',
@@ -93,6 +95,8 @@ export function ActivityFormPage() {
       company_id: a.company_id ?? '',
     });
   }, [activityQuery.data, reset]);
+
+  if (!canWriteBusiness(tenantRole)) return <NoPermissionState />;
 
   if (isEdit) {
     if (activityQuery.isLoading) return <LoadingState />;
@@ -107,6 +111,8 @@ export function ActivityFormPage() {
     }
     if (!activityQuery.data) return <NoPermissionState />;
   }
+
+  const dueAtIso = watch('due_datetime');
 
   const leadOptions = [
     { value: '', label: ar.common.none },
@@ -131,7 +137,7 @@ export function ActivityFormPage() {
       kind: values.kind || 'task',
       subject: values.subject.trim(),
       description: values.description || null,
-      due_at: values.due_datetime ? new Date(values.due_datetime).toISOString() : null,
+      due_at: values.due_datetime || null,
       priority: values.priority || 'medium',
       completed_at: values.is_completed ? new Date().toISOString() : null,
       lead_id: values.lead_id || null,
@@ -201,11 +207,10 @@ export function ActivityFormPage() {
             {ar.activities.sectionSchedule}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
+            <MomentField
               label={ar.activities.dueAtLabel}
-              type="datetime-local"
-              dir="ltr"
-              {...register('due_datetime')}
+              value={dueAtIso}
+              onChange={(iso) => setValue('due_datetime', iso, { shouldDirty: true })}
             />
             <SearchableSelect
               label={ar.activities.priorityLabel}

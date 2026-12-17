@@ -1,11 +1,15 @@
 import type { ReactNode } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useSearchParams } from 'react-router-dom';
 import { useAuth } from './features/auth/useAuth';
 import { LoginPage } from './routes/login/LoginPage';
+import { JoinPage } from './routes/join/JoinPage';
 import { LandingPage } from './routes/landing/LandingPage';
 import { OnboardingPage } from './routes/onboarding/OnboardingPage';
 import { OverviewPage } from './routes/overview/OverviewPage';
 import { ReportsPage } from './routes/reports/ReportsPage';
+import { DeveloperReportPage } from './routes/reports/DeveloperReportPage';
+import { PortalsPage } from './routes/settings/PortalsPage';
+import { UnitListingPage } from './routes/units/UnitListingPage';
 import { CallsPage } from './routes/calls/CallsPage';
 import { CallDetailPage } from './routes/calls/CallDetailPage';
 import { RepPerformancePage } from './routes/calls/RepPerformancePage';
@@ -67,9 +71,22 @@ import { PlatformTenantDetailPage } from './routes/platform/PlatformTenantDetail
 import { PlatformPlansPage } from './routes/platform/PlatformPlansPage';
 import { CustomFieldsPage } from './routes/settings/CustomFieldsPage';
 import { DistributionPage } from './routes/settings/DistributionPage';
+import { IntegrationsPage } from './routes/settings/IntegrationsPage';
 import { LoadingState } from './components/ui/StateView';
 import { AppShell } from './components/layout/AppShell';
 import { ModuleGate } from './components/layout/ModuleGate';
+
+/**
+ * Signing in from a link: an invitation carries `next`, and the person must land back on it
+ * rather than on the dashboard, or the link would be spent by the act of signing in.
+ */
+function LoginRoute({ session, tenantId }: { session: boolean; tenantId: string | null }) {
+  const [params] = useSearchParams();
+  const raw = params.get('next');
+  const next = raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : null;
+  if (session) return <Navigate to={next ?? (tenantId ? '/overview' : '/onboarding')} replace />;
+  return <LoginPage />;
+}
 
 export function App() {
   const { session, tenantId, tenantRole, isLoading } = useAuth();
@@ -116,12 +133,9 @@ export function App() {
           )
         }
       />
-      <Route
-        path="/login"
-        element={
-          session ? <Navigate to={tenantId ? '/overview' : '/onboarding'} replace /> : <LoginPage />
-        }
-      />
+      <Route path="/login" element={<LoginRoute session={Boolean(session)} tenantId={tenantId} />} />
+      {/* The other end of an invitation: the owner sends the link, the person lands here. */}
+      <Route path="/join/:token" element={<JoinPage />} />
       <Route
         path="/onboarding"
         element={
@@ -145,6 +159,15 @@ export function App() {
           </ModuleGate>
         )}
       />
+
+      <Route
+        path="/reports/developer"
+        element={guard(
+          <ModuleGate module="reports">
+            <DeveloperReportPage />
+          </ModuleGate>
+        )}
+      />
       <Route
         path="/forecast"
         element={guard(
@@ -158,7 +181,7 @@ export function App() {
         path="/leads"
         element={guard(
           <ModuleGate module="leads">
-            <LeadsPage />
+            <LeadsPage tenantRole={tenantRole} />
           </ModuleGate>
         )}
       />
@@ -166,7 +189,7 @@ export function App() {
         path="/leads/new"
         element={guard(
           <ModuleGate module="leads">
-            <LeadFormPage />
+            <LeadFormPage tenantRole={tenantRole} />
           </ModuleGate>
         )}
       />
@@ -182,7 +205,7 @@ export function App() {
         path="/leads/:id"
         element={guard(
           <ModuleGate module="leads">
-            <LeadDetailPage tenantRole={tenantRole} />
+            <LeadDetailPage tenantRole={tenantRole} currentUserId={session?.user.id ?? null} />
           </ModuleGate>
         )}
       />
@@ -190,7 +213,7 @@ export function App() {
         path="/leads/:id/edit"
         element={guard(
           <ModuleGate module="leads">
-            <LeadFormPage />
+            <LeadFormPage tenantRole={tenantRole} />
           </ModuleGate>
         )}
       />
@@ -223,7 +246,7 @@ export function App() {
         path="/deals/:id"
         element={guard(
           <ModuleGate module="deals">
-            <DealDetailPage />
+            <DealDetailPage tenantRole={tenantRole} currentUserId={session?.user.id ?? null} />
           </ModuleGate>
         )}
       />
@@ -362,7 +385,12 @@ export function App() {
 
       <Route path="/contacts" element={guard(<ContactsPage />)} />
       <Route path="/contacts/new" element={guard(<ContactFormPage />)} />
-      <Route path="/contacts/:id" element={guard(<ContactDetailPage />)} />
+      <Route
+        path="/contacts/:id"
+        element={guard(
+          <ContactDetailPage tenantRole={tenantRole} currentUserId={session?.user.id ?? null} />
+        )}
+      />
       <Route path="/contacts/:id/edit" element={guard(<ContactFormPage />)} />
 
       <Route path="/companies" element={guard(<CompaniesPage />)} />
@@ -461,7 +489,7 @@ export function App() {
         path="/visits"
         element={guard(
           <ModuleGate module="visits">
-            <VisitsPage />
+            <VisitsPage tenantRole={tenantRole} />
           </ModuleGate>
         )}
       />
@@ -470,9 +498,12 @@ export function App() {
       <Route path="/calls/report" element={guard(<RepPerformancePage tenantRole={tenantRole} />)} />
       <Route path="/calls/:id" element={guard(<CallDetailPage />)} />
 
-      <Route path="/activities" element={guard(<ActivitiesPage />)} />
-      <Route path="/activities/new" element={guard(<ActivityFormPage />)} />
-      <Route path="/activities/:id/edit" element={guard(<ActivityFormPage />)} />
+      <Route path="/activities" element={guard(<ActivitiesPage tenantRole={tenantRole} />)} />
+      <Route path="/activities/new" element={guard(<ActivityFormPage tenantRole={tenantRole} />)} />
+      <Route
+        path="/activities/:id/edit"
+        element={guard(<ActivityFormPage tenantRole={tenantRole} />)}
+      />
 
       <Route
         path="/team"
@@ -496,8 +527,24 @@ export function App() {
       />
 
       <Route
+        path="/settings/integrations"
+        element={guard(<IntegrationsPage tenantRole={tenantRole} />)}
+      />
+
+      <Route
         path="/settings/subscription"
         element={guard(<SubscriptionPage tenantRole={tenantRole} />)}
+      />
+
+      <Route path="/settings/portals" element={guard(<PortalsPage tenantRole={tenantRole} />)} />
+
+      <Route
+        path="/units/:id/listing"
+        element={guard(
+          <ModuleGate module="units">
+            <UnitListingPage />
+          </ModuleGate>
+        )}
       />
 
       <Route path="/platform" element={guard(<PlatformLayout />)}>

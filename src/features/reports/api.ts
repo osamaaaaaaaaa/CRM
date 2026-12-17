@@ -1,4 +1,6 @@
 import { supabase } from '../../lib/supabase';
+import { callRpc } from '../../lib/rpc';
+import type { ReportSnapshotPayload, ReportDayRow } from './aggregate';
 import type { ReportDealRow, ReportLeadRow } from './types';
 
 /**
@@ -49,4 +51,34 @@ export interface ReportRows {
 export async function loadReportRows(): Promise<ReportRows> {
   const [leads, deals] = await Promise.all([listAllLeads(), listAllDeals()]);
   return { leads, deals };
+}
+
+/**
+ * The reports screen's figures, computed by the database: `report_snapshot` for the range's
+ * totals and `report_daily` for the per-day series the trend is drawn from. Neither returns a
+ * row per record, so a tenant with a hundred thousand leads costs the same as one with ten.
+ */
+export async function loadReportSnapshot(
+  fromIso: string,
+  toIso: string
+): Promise<{ snapshot: ReportSnapshotPayload; days: ReportDayRow[] }> {
+  const [snapshot, daily] = await Promise.all([
+    callRpc<ReportSnapshotPayload>('report_snapshot', { p_from: fromIso, p_to: toIso }),
+    callRpc<Array<{
+      day: string;
+      leads_created: number;
+      deals_created: number;
+      won_value_minor: number;
+    }>>('report_daily', { p_from: fromIso, p_to: toIso }),
+  ]);
+
+  return {
+    snapshot,
+    days: daily.map((row) => ({
+      day: row.day,
+      leadsCreated: Number(row.leads_created ?? 0),
+      dealsCreated: Number(row.deals_created ?? 0),
+      wonValueMinor: Number(row.won_value_minor ?? 0),
+    })),
+  };
 }

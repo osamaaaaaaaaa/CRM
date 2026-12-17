@@ -6,6 +6,8 @@ import {
 } from '../../features/distribution/queries';
 import { useSaveLeadDistributionMutation } from '../../features/distribution/mutations';
 import { nextInRotation, rotationQueue } from '../../features/distribution/rotation';
+import { useTeamQuery } from '../../features/team/queries';
+import { emailLocalPart, nameIndex } from '../../features/team/names';
 import type { RotationMember } from '../../features/distribution/types';
 import { Button } from '../../components/ui/Button';
 import { useToast } from '../../components/ui/useToast';
@@ -24,6 +26,7 @@ export function DistributionPage({ tenantRole }: { tenantRole: string | null }) 
   const { notify } = useToast();
   const settingsQuery = useLeadDistributionQuery();
   const rotationQuery = useRotationMembersQuery();
+  const teamQuery = useTeamQuery();
   const saveSettings = useSaveLeadDistributionMutation();
 
   const canEdit = tenantRole === 'owner' || tenantRole === 'admin';
@@ -57,6 +60,11 @@ export function DistributionPage({ tenantRole }: { tenantRole: string | null }) 
   const queue = rotationQueue(members, lastAssignedId);
   const next = nextInRotation(members, lastAssignedId);
   const lastAssigned = members.find((member) => member.user_id === lastAssignedId) ?? null;
+  // The rotation rows carry an address and nothing else, so the name comes from the
+  // tenant's member list, and an address only ever contributes its handle.
+  const names = nameIndex(teamQuery.data ?? []);
+  const nameOf = (member: RotationMember): string =>
+    names.get(member.user_id) ?? emailLocalPart(member.email);
 
   async function toggle() {
     try {
@@ -114,7 +122,7 @@ export function DistributionPage({ tenantRole }: { tenantRole: string | null }) 
           <div className="space-y-1">
             <p className="text-xs text-slate-400">{ar.distribution.lastAssignedLabel}</p>
             <p className="text-sm font-semibold text-slate-800">
-              {lastAssigned ? lastAssigned.email : ar.distribution.nobodyLabel}
+              {lastAssigned ? nameOf(lastAssigned) : ar.distribution.nobodyLabel}
             </p>
           </div>
           <div className="space-y-1">
@@ -151,7 +159,7 @@ export function DistributionPage({ tenantRole }: { tenantRole: string | null }) 
                       {member.rotation_position}
                     </span>
                     <span className="truncate text-xs font-semibold text-slate-800">
-                      <span dir="ltr">{member.email}</span>
+                      {nameOf(member)}
                     </span>
                     <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
                       {roleLabel(member)}

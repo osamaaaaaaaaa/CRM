@@ -1,10 +1,13 @@
 import { useMemo, useState } from 'react';
+import { DateField } from '../../components/ui/DateField';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ar } from '../../i18n/ar';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatMoneyEGP, minorToEgpInput, parseEgpToMinor } from '../../lib/format';
 import { fillTemplate } from '../../lib/template';
 import { todayInCairo } from '../../features/invoices/status';
+import { DEFAULT_VAT_RATE_BP } from '../../features/invoices/totals';
+import { useActiveTenantQuery } from '../../features/settings/api';
 import { useDealQuery } from '../../features/deals/queries';
 import {
   useCreatePaymentPlanMutation,
@@ -30,10 +33,12 @@ const FREQUENCY_LABELS: Record<PlanFrequency, string> = {
   yearly: ar.paymentPlans.frequencies.yearly,
 };
 
-const VAT_OPTIONS = [
-  { value: 0, label: ar.paymentPlans.vatOptions.none },
-  { value: 1400, label: ar.paymentPlans.vatOptions.standard },
-];
+function vatOptions(rateBp: number) {
+  return [
+    { value: 0, label: ar.paymentPlans.vatOptions.none },
+    { value: rateBp, label: fillTemplate(ar.invoices.vatWithRate, { rate: rateBp / 100 }) },
+  ];
+}
 
 interface FormState {
   total: string;
@@ -57,6 +62,7 @@ export function PaymentPlanPage() {
   const navigate = useNavigate();
   const { notify } = useToast();
 
+  const tenantQuery = useActiveTenantQuery();
   const dealQuery = useDealQuery(id);
   const planQuery = usePaymentPlanQuery(id);
   const invoicesQuery = useDealInvoicesQuery(id);
@@ -70,6 +76,8 @@ export function PaymentPlanPage() {
 
   const plan = planQuery.data ?? null;
   const deal = dealQuery.data ?? null;
+  // The plan's VAT is the company's rate unless the user chooses to schedule without it.
+  const tenantVatRateBp = tenantQuery.data?.vat_rate_bp ?? DEFAULT_VAT_RATE_BP;
 
   // The form starts from the saved plan when there is one, and from the deal otherwise.
   const state = useMemo<FormState>(() => {
@@ -91,10 +99,10 @@ export function PaymentPlanPage() {
       count: '12',
       frequency: 'monthly',
       startDate: todayInCairo(),
-      vatRateBp: 0,
+      vatRateBp: tenantVatRateBp,
       notes: '',
     };
-  }, [form, plan, deal]);
+  }, [form, plan, deal, tenantVatRateBp]);
 
   if (dealQuery.isLoading || planQuery.isLoading) return <LoadingState />;
   if (dealQuery.isError) {
@@ -244,7 +252,7 @@ export function PaymentPlanPage() {
               onChange={(event) => patch({ vatRateBp: Number(event.target.value) })}
               className="h-9 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-900 shadow-2xs focus:border-blue-500 focus:ring-3 focus:ring-blue-500/12 focus:outline-none"
             >
-              {VAT_OPTIONS.map((option) => (
+              {vatOptions(tenantVatRateBp).map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>
@@ -293,12 +301,10 @@ export function PaymentPlanPage() {
               ))}
             </select>
           </div>
-          <Input
+          <DateField
             label={ar.paymentPlans.startDateLabel}
-            name="startDate"
-            type="date"
             value={state.startDate}
-            onChange={(event) => patch({ startDate: event.target.value })}
+            onChange={(day) => patch({ startDate: day })}
             error={submitted ? fieldErrors.startDate : undefined}
           />
         </div>

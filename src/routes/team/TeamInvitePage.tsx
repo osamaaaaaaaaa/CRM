@@ -109,7 +109,7 @@ export function TeamInvitePage() {
             {ar.team.cancelButton}
           </Button>
           <Button type="submit" disabled={isSubmitting}>
-            {ar.team.saveButton}
+            {isSubmitting ? ar.common.saving : ar.team.saveButton}
           </Button>
         </div>
       </form>

@@ -17,6 +17,7 @@ import type {
 } from '../../features/automation/types';
 import type { PipelineStage } from '../../features/deals/types';
 import type { TeamMember } from '../../features/team/types';
+import { personName } from '../../features/team/names';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { SearchableSelect, type SelectOption } from '../../components/ui/SearchableSelect';
@@ -200,7 +201,7 @@ function RuleFormBody({ existing, stages, members }: RuleFormBodyProps) {
   }));
   const memberOptions: SelectOption[] = members.map((member) => ({
     value: member.user_id,
-    label: member.email,
+    label: personName(member),
   }));
   const sourceOptions: SelectOption[] = Object.entries(ar.common.sources).map(([key, label]) => ({
     value: key,

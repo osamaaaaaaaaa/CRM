@@ -1,5 +1,68 @@
 import { supabase } from '../../lib/supabase';
+import { orSearch, rangeFor, type Page, type SortDir } from '../../lib/paging';
 import type { CallInsert, CallRecording, CallTarget, CallUpdate, RepPerformanceRow } from './types';
+
+export const CALL_SORTS = ['recorded_at', 'duration_seconds', 'intent_score'] as const;
+export type CallSort = (typeof CALL_SORTS)[number];
+
+/** A call row with the lead or deal name the database joined in, so the list needs no name map. */
+export type CallListRow = CallRecording & {
+  lead: { name: string } | null;
+  deal: { title: string } | null;
+};
+
+export interface CallListParams {
+  page: number;
+  pageSize: number;
+  sort: CallSort;
+  dir: SortDir;
+  search: string;
+  ownerId: string;
+  status: string;
+}
+
+/**
+ * One page of calls, ordered, searched and filtered by the database.
+ *
+ * The lead and deal names come from the join, not from a map built out of every lead in the
+ * tenant: the old page loaded all 1500 leads to print a name, which is the same capped-fetch
+ * mistake as summing in the browser.
+ */
+export async function listCallsPage(params: CallListParams): Promise<Page<CallListRow>> {
+  let query = supabase
+    .from('call_recordings')
+    .select('*, lead:leads(name), deal:deals(title)', { count: 'exact' });
+  if (params.ownerId) query = query.eq('owner_id', params.ownerId);
+  if (params.status) query = query.eq('status', params.status);
+  const term = params.search.trim();
+  if (term) query = query.or(orSearch(['title', 'summary'], term));
+  const { from, to } = rangeFor(params.page, params.pageSize);
+  const { data, error, count } = await query
+    .order(params.sort, { ascending: params.dir === 'asc', nullsFirst: false })
+    .order('id', { ascending: true })
+    .range(from, to);
+  if (error) throw error;
+  return { rows: (data ?? []) as CallListRow[], total: count ?? 0 };
+}
+
+/** How many calls sit in each status, counted by the database. */
+export async function countCallsByStatus(ownerId: string): Promise<Record<string, number>> {
+  const statuses = ['uploaded', 'transcribing', 'transcribed', 'failed', 'analysed'];
+  const head = () => {
+    const query = supabase.from('call_recordings').select('id', { count: 'exact', head: true });
+    return ownerId ? query.eq('owner_id', ownerId) : query;
+  };
+  const results = await Promise.all([
+    head(),
+    ...statuses.map((status) => head().eq('status', status)),
+  ]);
+  for (const result of results) if (result.error) throw result.error;
+  const counts: Record<string, number> = { all: results[0]?.count ?? 0 };
+  statuses.forEach((status, index) => {
+    counts[status] = results[index + 1]?.count ?? 0;
+  });
+  return counts;
+}
 
 export const CALL_BUCKET = 'call-recordings';
 export const MAX_AUDIO_BYTES = 25 * 1024 * 1024;

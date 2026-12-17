@@ -10,6 +10,7 @@ import { zodResolver } from '../../lib/zodResolver';
 import { useActiveTenantQuery } from '../../features/settings/api';
 import { useCompaniesQuery } from '../../features/companies/queries';
 import { useContactsQuery } from '../../features/contacts/queries';
+import { useDealsQuery } from '../../features/deals/queries';
 import { useInvoiceLinesQuery, useInvoiceQuery } from '../../features/invoices/queries';
 import { useStockItemsQuery } from '../../features/inventory/queries';
 import {
@@ -27,6 +28,7 @@ import { todayInCairo } from '../../features/invoices/status';
 import type { InvoiceInput, InvoiceLineInput } from '../../features/invoices/types';
 import { Button } from '../../components/ui/Button';
 import { Input, Textarea } from '../../components/ui/Input';
+import { DateField } from '../../components/ui/DateField';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { useToast } from '../../components/ui/useToast';
 import { ArrowBackIcon, PlusIcon, TrashIcon } from '../../components/ui/Icons';
@@ -35,6 +37,7 @@ import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui
 const invoiceFormSchema = z.object({
   company_id: z.string(),
   contact_id: z.string(),
+  deal_id: z.string(),
   buyer_name: z.string().trim().min(1, ar.invoices.errorBuyer).max(200),
   buyer_tax_number: z.string().trim(),
   buyer_address: z.string().trim(),
@@ -42,7 +45,7 @@ const invoiceFormSchema = z.object({
   seller_tax_number: z.string().trim(),
   seller_address: z.string().trim(),
   issue_date: z.string().min(1, ar.invoices.errorIssueDate),
-  due_date: z.string(),
+  due_date: z.string().min(1, ar.invoices.dueDateRequired),
   discount_egp: z
     .string()
     .trim()
@@ -84,6 +87,7 @@ export function InvoiceFormPage() {
   const tenantQuery = useActiveTenantQuery();
   const companiesQuery = useCompaniesQuery();
   const contactsQuery = useContactsQuery();
+  const dealsQuery = useDealsQuery();
   const stockItemsQuery = useStockItemsQuery();
   const invoiceQuery = useInvoiceQuery(id);
   const linesQuery = useInvoiceLinesQuery(id);
@@ -92,6 +96,9 @@ export function InvoiceFormPage() {
 
   const [serverError, setServerError] = useState<string | null>(null);
   const [lineError, setLineError] = useState<string | null>(null);
+  // Zero VAT is a decision, so the editor asks for it: the invoice starts on the tenant's rate
+  // and this switch is what turns the tax off.
+  const [vatExempt, setVatExempt] = useState(false);
   const nextKey = useRef(2);
   const [lines, setLines] = useState<LineDraft[]>(() => [emptyLine(1)]);
 
@@ -107,6 +114,7 @@ export function InvoiceFormPage() {
     defaultValues: {
       company_id: searchParams.get('companyId') ?? '',
       contact_id: searchParams.get('contactId') ?? '',
+      deal_id: searchParams.get('dealId') ?? '',
       buyer_name: '',
       buyer_tax_number: '',
       buyer_address: '',
@@ -151,6 +159,7 @@ export function InvoiceFormPage() {
     reset({
       company_id: invoice.company_id ?? '',
       contact_id: invoice.contact_id ?? '',
+      deal_id: invoice.deal_id ?? '',
       buyer_name: invoice.buyer_name,
       buyer_tax_number: invoice.buyer_tax_number ?? '',
       buyer_address: invoice.buyer_address ?? '',
@@ -162,6 +171,7 @@ export function InvoiceFormPage() {
       discount_egp: minorToEgpInput(invoice.discount_minor),
       notes: invoice.notes ?? '',
     });
+    setVatExempt(invoice.vat_rate_bp === 0);
     setLines(
       linesQuery.data.length === 0
         ? [emptyLine(nextKey.current++)]
@@ -178,9 +188,25 @@ export function InvoiceFormPage() {
 
   const companyId = watch('company_id');
   const contactId = watch('contact_id');
+  const dealId = watch('deal_id');
   const issueDate = watch('issue_date');
   const dueDate = watch('due_date');
   const discountInput = watch('discount_egp');
+
+  /** The rate the invoice is written on: the company's own, unless the user turned VAT off. */
+  const tenantRateBp = tenantQuery.data?.vat_rate_bp ?? DEFAULT_VAT_RATE_BP;
+  const vatRateBp = vatExempt ? 0 : tenantRateBp;
+
+  const dealOptions = useMemo(
+    () => [
+      { value: '', label: ar.common.none },
+      ...(dealsQuery.data ?? []).map((deal) => ({
+        value: deal.id,
+        label: deal.title,
+      })),
+    ],
+    [dealsQuery.data]
+  );
 
   const companyOptions = useMemo(
     () => [
@@ -233,14 +259,27 @@ export function InvoiceFormPage() {
   );
 
   const totals = useMemo(
-    () =>
-      computeInvoiceTotals(
-        parsedLines,
-        parseEgpToMinor(discountInput ?? '') ?? 0,
-        DEFAULT_VAT_RATE_BP
-      ),
-    [parsedLines, discountInput]
+    () => computeInvoiceTotals(parsedLines, parseEgpToMinor(discountInput ?? '') ?? 0, vatRateBp),
+    [parsedLines, discountInput, vatRateBp]
   );
+
+  /** A deal carries the customer and the price it was negotiated on. */
+  function handleDealChange(value: string) {
+    setValue('deal_id', value);
+    const deal = (dealsQuery.data ?? []).find((item) => item.id === value);
+    if (!deal) return;
+    if (deal.company_id) {
+      const company = (companiesQuery.data ?? []).find((item) => item.id === deal.company_id);
+      setValue('company_id', deal.company_id);
+      if (company) {
+        setValue('buyer_name', company.name);
+        setValue('buyer_tax_number', company.tax_number ?? '');
+        setValue('buyer_address', company.address ?? '');
+      }
+    }
+    if (deal.contact_id) setValue('contact_id', deal.contact_id);
+    if (!deal.company_id) setValue('buyer_name', deal.title);
+  }
 
   function handleCompanyChange(value: string) {
     setValue('company_id', value);
@@ -338,10 +377,12 @@ export function InvoiceFormPage() {
       seller_address: values.seller_address || null,
       company_id: values.company_id || null,
       contact_id: values.contact_id || null,
-      deal_id: invoiceQuery.data?.deal_id ?? searchParams.get('dealId') ?? null,
+      deal_id: values.deal_id || invoiceQuery.data?.deal_id || searchParams.get('dealId') || null,
+      quotation_id: invoiceQuery.data?.quotation_id ?? searchParams.get('quotationId') ?? null,
       issue_date: values.issue_date,
       due_date: values.due_date || null,
       discount_minor: discountMinor,
+      vat_rate_bp: vatRateBp,
       notes: values.notes || null,
       lines: prepared,
     };
@@ -401,6 +442,12 @@ export function InvoiceFormPage() {
           <h3 className="text-sm font-bold text-slate-900">{ar.invoices.sectionCustomer}</h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <SearchableSelect
+              label={ar.invoices.dealLabel}
+              value={dealId}
+              onChange={handleDealChange}
+              options={dealOptions}
+            />
+            <SearchableSelect
               label={ar.invoices.companyLabel}
               value={companyId}
               onChange={handleCompanyChange}
@@ -426,21 +473,20 @@ export function InvoiceFormPage() {
         <div className="crm-card animate-card-rise stagger-1 space-y-4 rounded-xl p-5">
           <h3 className="text-sm font-bold text-slate-900">{ar.invoices.sectionDetails}</h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Input
+            <DateField
               label={ar.invoices.issueDateLabel}
-              type="date"
+              value={issueDate ?? ''}
+              onChange={(day) => setValue('issue_date', day, { shouldDirty: true })}
               error={errors.issue_date?.message}
-              {...register('issue_date')}
             />
-            <Input
+            <DateField
               label={ar.invoices.dueDateLabel}
-              type="date"
-              min={issueDate}
+              value={dueDate ?? ''}
+              onChange={(day) => setValue('due_date', day, { shouldDirty: true })}
               error={
                 errors.due_date?.message ??
                 (dueDate && issueDate && dueDate < issueDate ? ar.invoices.errorDueDate : undefined)
               }
-              {...register('due_date')}
             />
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -577,9 +623,38 @@ export function InvoiceFormPage() {
                 error={errors.discount_egp?.message}
                 {...register('discount_egp')}
               />
+              <div className="space-y-1.5">
+                <p className="block text-xs font-medium text-slate-700 text-start">
+                  {ar.invoices.vatChoiceLabel}
+                </p>
+                <div className="flex h-9 items-center gap-1 rounded-md border border-slate-200 bg-slate-50/60 p-1">
+                  <button
+                    type="button"
+                    onClick={() => setVatExempt(false)}
+                    className={`h-7 flex-1 rounded text-xs font-medium transition-all cursor-pointer ${
+                      vatExempt
+                        ? 'text-slate-600 hover:text-slate-900'
+                        : 'bg-white text-blue-700 shadow-2xs'
+                    }`}
+                  >
+                    {fillTemplate(ar.invoices.vatWithRate, { rate: tenantRateBp / 100 })}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setVatExempt(true)}
+                    className={`h-7 flex-1 rounded text-xs font-medium transition-all cursor-pointer ${
+                      vatExempt
+                        ? 'bg-white text-slate-900 shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {ar.invoices.vatNone}
+                  </button>
+                </div>
+              </div>
             </div>
             <Textarea label={ar.invoices.notesLabel} rows={3} {...register('notes')} />
-            <p className="text-[11px] text-slate-400">{ar.invoices.vatHint}</p>
+            <p className="text-[11px] text-slate-400">{ar.invoices.vatChosenHint}</p>
           </div>
 
           <div className="crm-card animate-card-rise stagger-3 space-y-3 rounded-xl p-5">
@@ -598,7 +673,11 @@ export function InvoiceFormPage() {
                 </dd>
               </div>
               <div className="flex items-center justify-between">
-                <dt className="text-slate-500">{ar.invoices.vatLabel}</dt>
+                <dt className="text-slate-500">
+                  {vatExempt
+                    ? ar.invoices.vatNone
+                    : fillTemplate(ar.invoices.vatWithRate, { rate: vatRateBp / 100 })}
+                </dt>
                 <dd className="font-semibold text-slate-800 tabular-nums">
                   {formatMoneyEGP(totals.vatMinor)}
                 </dd>
@@ -611,7 +690,7 @@ export function InvoiceFormPage() {
               </div>
             </dl>
             <Button type="submit" disabled={isSubmitting} className="w-full">
-              {ar.invoices.saveButton}
+              {isSubmitting ? ar.common.saving : ar.invoices.saveButton}
             </Button>
             <p className="text-[11px] text-slate-400">{ar.invoices.saveHint}</p>
           </div>

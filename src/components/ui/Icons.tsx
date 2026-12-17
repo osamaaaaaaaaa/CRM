@@ -811,3 +811,87 @@ export function AccountingIcon({ className = 'w-4 h-4' }: IconProps) {
     </svg>
   );
 }
+
+export function SendIcon({ className = 'w-3.5 h-3.5' }: IconProps) {
+  return (
+    <svg
+      className={`${className} rtl:-scale-x-100`}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M21 3 10.5 13.5" />
+      <path d="M21 3l-6.5 18-4-7.5L3 9.5z" />
+    </svg>
+  );
+}
+
+export function CloseIcon({ className = 'w-3.5 h-3.5' }: IconProps) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M6 6l12 12" />
+      <path d="M18 6 6 18" />
+    </svg>
+  );
+}
+
+/** Sort direction mark for a sortable table header. */
+export function SortIcon({ active, dir }: { active: boolean; dir: 'asc' | 'desc' }) {
+  return (
+    <svg
+      className={`h-3 w-3 shrink-0 transition-transform duration-200 ${
+        active ? 'text-blue-600' : 'text-slate-300'
+      } ${active && dir === 'desc' ? 'rotate-180' : ''}`}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      aria-hidden="true"
+    >
+      <path d="m6 15 6-6 6 6" />
+    </svg>
+  );
+}
+
+/** Points at the previous page: the start edge in RTL. */
+export function ChevronStartIcon({ className = 'w-4 h-4' }: IconProps) {
+  return (
+    <svg
+      className={`${className} rtl:-scale-x-100`}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      aria-hidden="true"
+    >
+      <path d="M15 18l-6-6 6-6" />
+    </svg>
+  );
+}
+
+/** Points at the next page: the end edge in RTL. */
+export function ChevronEndIcon({ className = 'w-4 h-4' }: IconProps) {
+  return (
+    <svg
+      className={`${className} rtl:-scale-x-100`}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      aria-hidden="true"
+    >
+      <path d="m9 6 6 6-6 6" />
+    </svg>
+  );
+}

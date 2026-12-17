@@ -6,6 +6,7 @@ import { fillTemplate } from '../../lib/template';
 import { useUpdateTenantMutation, type Tenant } from '../../features/settings/api';
 import {
   MODULE_KEYS,
+  SALES_MODULES,
   moduleGroup,
   presetModules,
   sortModules,
@@ -59,17 +60,31 @@ export function ModulesSection({ tenant, canEdit }: { tenant: Tenant; canEdit: b
     }
   }
 
+  /**
+   * The property switches are only part of this screen for a company that sells property, or
+   * for one that already turned one of them on. A trading company used to see five switches
+   * it never uses, all off, which reads as "the product is a property product and I am the
+   * wrong customer". Choosing نوع النشاط = عقارات is what brings them back.
+   */
+  const showsRealEstate =
+    businessType === 'real_estate' ||
+    savedModules.some((module) => moduleGroup(module) === 'realEstate');
+
   const groups = [
     {
       key: 'sales' as const,
       label: ar.modules.groupSales,
       modules: MODULE_KEYS.filter((module) => moduleGroup(module) === 'sales'),
     },
-    {
-      key: 'realEstate' as const,
-      label: ar.modules.groupRealEstate,
-      modules: MODULE_KEYS.filter((module) => moduleGroup(module) === 'realEstate'),
-    },
+    ...(showsRealEstate
+      ? [
+          {
+            key: 'realEstate' as const,
+            label: ar.modules.groupRealEstate,
+            modules: MODULE_KEYS.filter((module) => moduleGroup(module) === 'realEstate'),
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -146,7 +161,10 @@ export function ModulesSection({ tenant, canEdit }: { tenant: Tenant; canEdit: b
       </div>
 
       <p className="text-[11px] text-slate-400">
-        {fillTemplate(ar.modules.summary, { count: modules.length, total: MODULE_KEYS.length })}
+        {fillTemplate(ar.modules.summary, {
+          count: modules.length,
+          total: showsRealEstate ? MODULE_KEYS.length : SALES_MODULES.length,
+        })}
       </p>
 
       {serverError ? <p className="text-xs font-medium text-rose-600">{serverError}</p> : null}

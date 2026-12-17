@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { ar } from '../../i18n/ar';
 import { Button } from './Button';
 
@@ -22,7 +23,9 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   if (!open) return null;
 
-  return (
+  // On the body, because the page wrapper's entrance animation is a transform, which
+  // would otherwise pin this overlay to the page content instead of the screen.
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-[2px] p-4"
       role="alertdialog"
@@ -46,6 +49,7 @@ export function ConfirmDialog({
           </Button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

@@ -1,10 +1,11 @@
 /**
  * Collections arithmetic: who owes what, and how late.
  *
- * Everything here is derived from the same `invoices` rows the invoices list reads, with the
- * same Cairo date helpers in `../invoices/status`. There is no stored outstanding figure and
- * no second source of truth, so an invoice cannot count twice or fall out of both views.
- * Drafts are not owed yet and are counted separately; paid invoices are the collected total.
+ * Everything here is derived from the same `invoices` rows the invoices list reads, minus what
+ * has actually been received: the payments are the only record of money, so what a customer
+ * owes is the invoice total minus the sum of its receipts. There is no stored outstanding figure
+ * and no second source of truth, so an invoice cannot count twice or fall out of both views.
+ * Drafts are not owed yet and are counted separately; cancelled invoices are out of the books.
  */
 import { displayStatus, todayInCairo } from '../invoices/status';
 import type { Invoice, InvoiceDisplayStatus } from '../invoices/types';
@@ -31,12 +32,13 @@ export function daysBetweenKeys(from: string, to: string): number {
   return Math.round((end - start) / MS_PER_DAY);
 }
 
-/** Days past the due date for a sent invoice; zero when it is not due yet or has no due date. */
+/** Days past the due date for an invoice the customer has; zero when it is not due yet. */
 export function daysLate(
   invoice: Pick<Invoice, 'status' | 'due_date'>,
   today: string = todayInCairo()
 ): number {
-  if (invoice.status !== 'sent' || !invoice.due_date) return 0;
+  if (invoice.status !== 'sent' && invoice.status !== 'partially_paid') return 0;
+  if (!invoice.due_date) return 0;
   const late = daysBetweenKeys(invoice.due_date, today);
   return late > 0 ? late : 0;
 }
@@ -57,6 +59,10 @@ export interface CollectionsRow {
   status: InvoiceDisplayStatus;
   bucket: AgingBucket;
   daysLate: number;
+  /** What has been received against this invoice. */
+  paidMinor: number;
+  /** What is still owed on it, which is the figure every total here adds up. */
+  remainingMinor: number;
 }
 
 export interface BucketTotal {
@@ -80,14 +86,15 @@ export interface CustomerDebt {
 }
 
 export interface CollectionsView {
-  /** One row per invoice that is owed or collected; drafts are left out. */
+  /** One row per invoice that is still owed something; settled and draft ones are not rows. */
   rows: CollectionsRow[];
   buckets: BucketTotal[];
   customers: CustomerDebt[];
   outstandingMinor: number;
   overdueMinor: number;
+  /** Everything received, whether or not the invoice is settled. */
   collectedMinor: number;
-  /** Ids of the paid invoices behind `collectedMinor`, so the reconciliation can see them. */
+  /** Ids of the invoices that are fully paid, so the reconciliation can see them. */
   collectedIds: string[];
   draftCount: number;
   paidCount: number;
@@ -108,7 +115,8 @@ function isBetterChase(candidate: CollectionsRow, current: CollectionsRow | null
 
 export function buildCollectionsView(
   invoices: readonly Invoice[],
-  today: string = todayInCairo()
+  today: string = todayInCairo(),
+  paidTotals: ReadonlyMap<string, number> = new Map()
 ): CollectionsView {
   const rows: CollectionsRow[] = [];
   let collectedMinor = 0;
@@ -120,16 +128,26 @@ export function buildCollectionsView(
       draftCount += 1;
       continue;
     }
-    if (invoice.status === 'paid') {
-      collectedMinor += invoice.total_minor;
+    if (invoice.status === 'void') {
+      continue;
+    }
+
+    const paidMinor = Math.max(0, Math.round(paidTotals.get(invoice.id) ?? 0));
+    const remainingMinor = Math.max(0, invoice.total_minor - paidMinor);
+    collectedMinor += paidMinor;
+
+    if (remainingMinor === 0) {
       collectedIds.push(invoice.id);
       continue;
     }
+
     rows.push({
       invoice,
       status: displayStatus(invoice, today),
       bucket: agingBucket(invoice, today),
       daysLate: daysLate(invoice, today),
+      paidMinor,
+      remainingMinor,
     });
   }
 
@@ -144,11 +162,11 @@ export function buildCollectionsView(
     const bucketTotal = bucketTotals.get(row.bucket);
     if (bucketTotal) {
       bucketTotal.count += 1;
-      bucketTotal.amountMinor += row.invoice.total_minor;
+      bucketTotal.amountMinor += row.remainingMinor;
     }
 
-    outstandingMinor += row.invoice.total_minor;
-    if (row.bucket !== 'not_due') overdueMinor += row.invoice.total_minor;
+    outstandingMinor += row.remainingMinor;
+    if (row.bucket !== 'not_due') overdueMinor += row.remainingMinor;
 
     const key = customerKey(row.invoice.buyer_name);
     const existing = customerTotals.get(key);
@@ -158,8 +176,8 @@ export function buildCollectionsView(
         name: row.invoice.buyer_name.trim(),
         contactId: row.invoice.contact_id,
         companyId: row.invoice.company_id,
-        outstandingMinor: row.invoice.total_minor,
-        overdueMinor: row.bucket === 'not_due' ? 0 : row.invoice.total_minor,
+        outstandingMinor: row.remainingMinor,
+        overdueMinor: row.bucket === 'not_due' ? 0 : row.remainingMinor,
         invoiceCount: 1,
         oldestDueDate: row.invoice.due_date,
         maxDaysLate: row.daysLate,
@@ -169,8 +187,8 @@ export function buildCollectionsView(
       continue;
     }
 
-    existing.outstandingMinor += row.invoice.total_minor;
-    if (row.bucket !== 'not_due') existing.overdueMinor += row.invoice.total_minor;
+    existing.outstandingMinor += row.remainingMinor;
+    if (row.bucket !== 'not_due') existing.overdueMinor += row.remainingMinor;
     existing.invoiceCount += 1;
     existing.contactId = existing.contactId ?? row.invoice.contact_id;
     existing.companyId = existing.companyId ?? row.invoice.company_id;
@@ -221,10 +239,10 @@ export function buildCollectionsView(
 
 export interface Reconciliation {
   ok: boolean;
-  /** Every invoice the tenant can see, drafts included. */
+  /** Every invoice the tenant can see, drafts and cancelled ones included. */
   invoiceCount: number;
   draftCount: number;
-  /** Invoices that are owed or collected, i.e. what both screens must agree on. */
+  /** Invoices that are owed or settled, i.e. what both screens must agree on. */
   countedCount: number;
   expectedMinor: number;
   countedMinor: number;
@@ -234,16 +252,18 @@ export interface Reconciliation {
 }
 
 /**
- * The check the two screens must pass together: every non-draft invoice appears exactly once in
- * the collections view (as owed or as collected), nothing appears that the invoices list does
- * not have, the bucket totals add up to the outstanding total, and outstanding + collected
- * equals the sum of the same invoices the invoices list shows.
+ * The check the two screens must pass together: every live invoice appears exactly once in the
+ * collections view (as owed or as settled), nothing appears that the invoices list does not
+ * have, the bucket totals add up to the outstanding total, and what is owed plus what was
+ * received equals the sum of the same invoices the invoices list shows.
  */
 export function reconcileCollections(
   invoices: readonly Invoice[],
   view: CollectionsView
 ): Reconciliation {
-  const expected = invoices.filter((invoice) => invoice.status !== 'draft');
+  const expected = invoices.filter(
+    (invoice) => invoice.status !== 'draft' && invoice.status !== 'void'
+  );
   const expectedIds = new Set(expected.map((invoice) => invoice.id));
   const expectedMinor = expected.reduce((sum, invoice) => sum + invoice.total_minor, 0);
   const countedMinor = view.outstandingMinor + view.collectedMinor;

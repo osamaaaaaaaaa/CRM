@@ -5,9 +5,10 @@ import { fillTemplate } from '../../lib/template';
 import { formatCairoDate, formatMoneyEGP } from '../../lib/format';
 import { formatSourceLabel } from '../../lib/options';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
-import { useReportRowsQuery } from '../../features/reports/queries';
+import { useReportSnapshotQuery } from '../../features/reports/queries';
 import { useStagesQuery } from '../../features/deals/queries';
 import { useNow } from '../../features/reminders/useNow';
+import { useTenantModules } from '../../features/modules/api';
 import {
   RANGE_PRESETS,
   bucketSizeForDays,
@@ -15,10 +16,10 @@ import {
   resolveRange,
   type RangePreset,
 } from '../../features/reports/range';
-import { buildReport } from '../../features/reports/aggregate';
+import { reportFromSnapshot } from '../../features/reports/aggregate';
 import { getStageDotClass } from '../../components/ui/Badge';
 import { BarChart } from '../../components/ui/BarChart';
-import { Input } from '../../components/ui/Input';
+import { DateField } from '../../components/ui/DateField';
 import { AnimatedCurrency, AnimatedNumber } from '../../components/ui/Motion';
 import {
   EmptyState,
@@ -76,8 +77,8 @@ function SectionHeader({
 
 export function ReportsPage() {
   const now = useNow(60_000);
-  const rowsQuery = useReportRowsQuery();
   const stagesQuery = useStagesQuery();
+  const { isEnabled } = useTenantModules();
 
   const [preset, setPreset] = useState<RangePreset>('last_30');
   const [customFrom, setCustomFrom] = useState('');
@@ -89,35 +90,51 @@ export function ReportsPage() {
   );
   const bucketSize = bucketSizeForDays(bounds.days);
 
+  const snapshotQuery = useReportSnapshotQuery(bounds.fromIso, bounds.toIso);
+
   const report = useMemo(
     () =>
-      buildReport({
-        leads: rowsQuery.data?.leads ?? [],
-        deals: rowsQuery.data?.deals ?? [],
-        stages: stagesQuery.data ?? [],
+      reportFromSnapshot(
+        snapshotQuery.data?.snapshot ?? {
+          summary: {
+            leads: 0,
+            deals: 0,
+            openValueMinor: 0,
+            weightedMinor: 0,
+            wonCount: 0,
+            wonValueMinor: 0,
+            lostCount: 0,
+            conversionPct: null,
+          },
+          pipeline: [],
+          sources: [],
+          funnel: { leads: 0, engaged: 0, deal: 0, won: 0 },
+          hasData: false,
+        },
+        snapshotQuery.data?.days ?? [],
         bounds,
-        bucketSize,
-      }),
-    [rowsQuery.data, stagesQuery.data, bounds, bucketSize]
+        bucketSize
+      ),
+    [snapshotQuery.data, bounds, bucketSize]
   );
 
-  if (rowsQuery.isLoading || stagesQuery.isLoading) return <LoadingState />;
+  if (snapshotQuery.isLoading || stagesQuery.isLoading) return <LoadingState />;
 
-  const firstError = rowsQuery.error ?? stagesQuery.error;
+  const firstError = snapshotQuery.error ?? stagesQuery.error;
   if (firstError) {
     if (isPermissionError(firstError)) return <NoPermissionState />;
     return (
       <ErrorState
         message={mapErrorToArabic(firstError)}
         onRetry={() => {
-          void rowsQuery.refetch();
+          void snapshotQuery.refetch();
           void stagesQuery.refetch();
         }}
       />
     );
   }
 
-  const totalRows = (rowsQuery.data?.leads.length ?? 0) + (rowsQuery.data?.deals.length ?? 0);
+  const totalRows = report.summary.leads + report.summary.deals;
   const maxStageValue = report.pipeline.reduce(
     (highest, row) => Math.max(highest, row.valueMinor),
     0
@@ -126,9 +143,19 @@ export function ReportsPage() {
 
   return (
     <section className="space-y-5">
-      <div>
-        <h2 className="text-lg font-bold text-slate-900">{ar.reports.title}</h2>
-        <p className="text-xs text-slate-500">{ar.reports.subtitle}</p>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h2 className="text-lg font-bold text-slate-900">{ar.reports.title}</h2>
+          <p className="text-xs text-slate-500">{ar.reports.subtitle}</p>
+        </div>
+        {isEnabled('projects') ? (
+          <Link
+            to="/reports/developer"
+            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
+          >
+            <span>{ar.reports.developer.title}</span>
+          </Link>
+        ) : null}
       </div>
 
       <div className="crm-card rounded-xl p-3.5 sm:p-4">
@@ -158,24 +185,8 @@ export function ReportsPage() {
 
         {preset === 'custom' ? (
           <div className="mt-3 grid max-w-sm grid-cols-2 gap-2">
-            <Input
-              label={ar.reports.customFrom}
-              name="report-from"
-              type="date"
-              dir="ltr"
-              value={customFrom}
-              max={customTo || undefined}
-              onChange={(event) => setCustomFrom(event.target.value)}
-            />
-            <Input
-              label={ar.reports.customTo}
-              name="report-to"
-              type="date"
-              dir="ltr"
-              value={customTo}
-              min={customFrom || undefined}
-              onChange={(event) => setCustomTo(event.target.value)}
-            />
+            <DateField label={ar.reports.customFrom} value={customFrom} onChange={setCustomFrom} />
+            <DateField label={ar.reports.customTo} value={customTo} onChange={setCustomTo} />
           </div>
         ) : null}
 

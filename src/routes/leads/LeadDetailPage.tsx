@@ -4,24 +4,21 @@ import { ar } from '../../i18n/ar';
 import { fillTemplate } from '../../lib/template';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import {
+  formatCairoDate,
   formatCairoDateTime,
   formatMoneyEGP,
   minorToEgpInput,
   parseEgpToMinor,
 } from '../../lib/format';
-import {
-  formatActivityKind,
-  formatCityLabel,
-  formatSourceLabel,
-  LEAD_STATUS_OPTIONS,
-} from '../../lib/options';
+import { formatCityLabel, formatSourceLabel, LEAD_STATUS_OPTIONS } from '../../lib/options';
 import { useLeadQuery } from '../../features/leads/queries';
 import { useTeamQuery } from '../../features/team/queries';
+import { personName } from '../../features/team/names';
 import {
   useCustomFieldsQuery,
   useEntityCustomFieldValuesQuery,
 } from '../../features/customFields/queries';
-import { fieldsForEntity } from '../../features/customFields/validate';
+import { fieldsForEntity, isEmptyCustomValue } from '../../features/customFields/validate';
 import { CustomFieldValues } from '../../components/customFields/CustomFieldValues';
 import { useLeadDistributionQuery } from '../../features/distribution/queries';
 import { useAssignLeadOwnerMutation } from '../../features/distribution/mutations';
@@ -31,9 +28,14 @@ import {
   useUpdateLeadMutation,
 } from '../../features/leads/mutations';
 import { useActivitiesQuery } from '../../features/activities/queries';
+import { canWriteFollowUp } from '../../features/activities/permissions';
+import { canWriteBusiness } from '../../features/auth/permissions';
+import { FollowUpLog } from '../../components/activities/FollowUpLog';
 import { useTenantModules } from '../../features/modules/api';
 import { buildLeadSnapshot } from '../../features/ai/record';
 import { AiAssistCard } from '../../components/ai/AiAssistCard';
+import { MatchSheet } from '../../components/matching/MatchPanel';
+import { useMatchSummary } from '../../features/matching/summary';
 import { ReminderLauncher } from '../../components/reminders/ReminderLauncher';
 import { WhatsAppLauncher } from '../../components/whatsapp/WhatsAppLauncher';
 import { MailLauncher } from '../../components/mail/MailPanel';
@@ -53,12 +55,18 @@ import {
   EditIcon,
   MailIcon,
   PhoneIcon,
-  PlusIcon,
+  SparkleIcon,
   TrashIcon,
 } from '../../components/ui/Icons';
 import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui/StateView';
 
-export function LeadDetailPage({ tenantRole }: { tenantRole: string | null }) {
+export function LeadDetailPage({
+  tenantRole,
+  currentUserId,
+}: {
+  tenantRole: string | null;
+  currentUserId: string | null;
+}) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { notify } = useToast();
@@ -74,9 +82,11 @@ export function LeadDetailPage({ tenantRole }: { tenantRole: string | null }) {
   const customValuesQuery = useEntityCustomFieldValuesQuery('lead');
   const distributionQuery = useLeadDistributionQuery();
   const assignOwner = useAssignLeadOwnerMutation();
+  const matchSummary = useMatchSummary('lead', id ?? '', { enabled: isEnabled('units') });
 
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [convertPanelOpen, setConvertPanelOpen] = useState(false);
+  const [matchOpen, setMatchOpen] = useState(false);
   const [createCompany, setCreateCompany] = useState(true);
   const [createDeal, setCreateDeal] = useState(true);
   const [dealTitle, setDealTitle] = useState('');
@@ -96,14 +106,30 @@ export function LeadDetailPage({ tenantRole }: { tenantRole: string | null }) {
   if (!leadQuery.data) return <NoPermissionState />;
 
   const lead = leadQuery.data;
+  const members = teamQuery.data ?? [];
   const customFields = fieldsForEntity(customFieldsQuery.data ?? [], 'lead');
-  const ownerEmail = lead.owner_id
-    ? ((teamQuery.data ?? []).find((member) => member.user_id === lead.owner_id)?.email ?? null)
+  // The extra-fields card is only worth a heading when this lead actually fills one in.
+  const hasCustomValues = (customValuesQuery.data ?? []).some(
+    (row) =>
+      row.record_id === lead.id &&
+      !isEmptyCustomValue(
+        row.value_date ??
+          (row.value_number === null ? (row.value_text ?? '') : String(row.value_number))
+      )
+  );
+  const ownerMember = lead.owner_id
+    ? (members.find((member) => member.user_id === lead.owner_id) ?? null)
     : null;
+  // The person's name as the app prints it everywhere: their membership name, then the
+  // name on their account, then the handle from their address. Never the address.
+  const ownerName = ownerMember
+    ? personName(ownerMember, ar.leads.unassignedOwner)
+    : lead.owner_id
+      ? ar.leads.unknownOwner
+      : ar.leads.unassignedOwner;
   const canAssign =
     (tenantRole === 'owner' || tenantRole === 'admin' || tenantRole === 'sales') &&
     distributionQuery.data?.enabled === true;
-  const leadActivities = (activitiesQuery.data ?? []).filter((a) => a.lead_id === lead.id);
   const whatsappTarget: WhatsAppTarget = {
     kind: 'lead',
     recordId: lead.id,
@@ -129,6 +155,10 @@ export function LeadDetailPage({ tenantRole }: { tenantRole: string | null }) {
     contactId: null,
     companyId: null,
   };
+  const canCall = Boolean(lead.phone);
+  const canWhatsApp = Boolean(lead.whatsapp ?? lead.phone);
+  const canEmail = Boolean(lead.email);
+  const canWrite = canWriteBusiness(tenantRole);
 
   async function handleDelete() {
     setActionError(null);
@@ -159,9 +189,24 @@ export function LeadDetailPage({ tenantRole }: { tenantRole: string | null }) {
     }
   }
 
+  function handleAssign() {
+    assignOwner.mutate(lead.id, {
+      onSuccess: (memberId) => {
+        const member = memberId ? (members.find((row) => row.user_id === memberId) ?? null) : null;
+        notify(
+          member
+            ? fillTemplate(ar.distribution.assignToast, { member: personName(member) })
+            : ar.distribution.emptyRotation
+        );
+      },
+    });
+  }
+
   return (
-    <section className="max-w-5xl mx-auto space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <section className="mx-auto max-w-6xl space-y-4">
+      {/* Record toolbar: the way back, and the actions that are not about reaching the
+          customer today. */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           to="/leads"
           className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
@@ -179,8 +224,9 @@ export function LeadDetailPage({ tenantRole }: { tenantRole: string | null }) {
               <CheckIcon />
               <span>{ar.leads.viewConvertedContact}</span>
             </Link>
-          ) : (
+          ) : canWrite ? (
             <Button
+              variant="secondary"
               size="sm"
               onClick={() => {
                 setDealTitle(lead.company_name ? `${lead.company_name} — ${lead.name}` : lead.name);
@@ -191,22 +237,16 @@ export function LeadDetailPage({ tenantRole }: { tenantRole: string | null }) {
               <ConvertIcon />
               {ar.leads.convertAction}
             </Button>
-          )}
-
-          <Button variant="secondary" size="sm" onClick={() => navigate(`/leads/${lead.id}/edit`)}>
-            <EditIcon />
-            {ar.common.edit}
-          </Button>
-          <Button variant="danger" size="sm" onClick={() => setDeleteOpen(true)}>
-            <TrashIcon />
-            {ar.common.delete}
-          </Button>
-          <ReminderLauncher kind="lead" recordId={lead.id} recordName={lead.name} />
-          <WhatsAppLauncher
-            target={whatsappTarget}
-            aiRecord={buildLeadSnapshot(lead, activitiesQuery.data ?? [])}
-          />
-          {isEnabled('email') ? <MailLauncher target={mailTarget} /> : null}
+          ) : null}
+          {canWrite ? (
+            <ReminderLauncher kind="lead" recordId={lead.id} recordName={lead.name} />
+          ) : null}
+          {canWrite ? (
+            <Button variant="danger" size="sm" onClick={() => setDeleteOpen(true)}>
+              <TrashIcon />
+              {ar.common.delete}
+            </Button>
+          ) : null}
         </div>
       </div>
 
@@ -216,25 +256,163 @@ export function LeadDetailPage({ tenantRole }: { tenantRole: string | null }) {
         </div>
       ) : null}
 
-      <AiAssistCard record={buildLeadSnapshot(lead, activitiesQuery.data ?? [])} />
+      {/* The record header: who this is, where it stands, who owns it, and the four
+          things a rep does next. */}
+      <header className="crm-card overflow-hidden rounded-xl">
+        <div className="space-y-4 p-4 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex min-w-0 items-center gap-3.5">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-blue-50 text-base font-bold text-blue-600">
+                {lead.name.slice(0, 1)}
+              </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-xl font-bold break-words text-slate-900">{lead.name}</h1>
+                  <PriorityBadge priority={lead.priority} />
+                </div>
+                <p className="text-xs break-words text-slate-500">
+                  {[lead.job_title, lead.company_name].filter(Boolean).join(' • ') ||
+                    formatSourceLabel(lead.source)}
+                </p>
+                <p className="pt-0.5 text-xs text-slate-400">
+                  {fillTemplate(ar.leads.addedOn, { date: formatCairoDate(lead.created_at) })}
+                </p>
+              </div>
+            </div>
 
-      <RecordCalls
-        target={{ kind: 'lead', id: lead.id, tenantId: lead.tenant_id, name: lead.name }}
-      />
+            <div className="w-full sm:w-48">
+              <SearchableSelect
+                size="sm"
+                label={ar.leads.statusLabel}
+                value={lead.status}
+                options={LEAD_STATUS_OPTIONS}
+                onChange={(next) => {
+                  updateLead.mutate({ id: lead.id, patch: { status: next } });
+                  notify(ar.common.toastStatusUpdated);
+                }}
+              />
+            </div>
+          </div>
 
-      {/* Spring-Animated Conversion Panel */}
+          {/* The action row: reach the customer, edit the record, and open the matching
+              sheet. The matching form is behind the button, never above the record. */}
+          <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
+            {canCall ? (
+              <a
+                href={`tel:${lead.phone}`}
+                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 shadow-2xs transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
+              >
+                <PhoneIcon />
+                <span>{ar.leads.callAction}</span>
+              </a>
+            ) : (
+              <Button variant="secondary" size="sm" disabled title={ar.leads.noPhoneHint}>
+                <PhoneIcon />
+                {ar.leads.callAction}
+              </Button>
+            )}
+
+            {canWhatsApp ? (
+              <WhatsAppLauncher
+                target={whatsappTarget}
+                aiRecord={buildLeadSnapshot(lead, activitiesQuery.data ?? [])}
+              />
+            ) : (
+              <Button variant="secondary" size="sm" disabled title={ar.leads.noWhatsAppHint}>
+                {ar.whatsapp.action}
+              </Button>
+            )}
+
+            {isEnabled('email') ? (
+              canEmail ? (
+                <MailLauncher target={mailTarget} />
+              ) : (
+                <Button variant="secondary" size="sm" disabled title={ar.leads.noEmailHint}>
+                  <MailIcon />
+                  {ar.mail.action}
+                </Button>
+              )
+            ) : null}
+
+            {canWrite ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => navigate(`/leads/${lead.id}/edit`)}
+              >
+                <EditIcon />
+                {ar.common.edit}
+              </Button>
+            ) : null}
+
+            {isEnabled('units') ? (
+              <Button variant="secondary" size="sm" onClick={() => setMatchOpen(true)}>
+                <SparkleIcon />
+                {ar.matching.openAction}
+                {matchSummary.hasCriteria ? (
+                  <span
+                    aria-label={fillTemplate(ar.matching.resultsCount, {
+                      count: matchSummary.count,
+                    })}
+                    className="ms-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-blue-600/10 px-1.5 text-[11px] font-bold text-blue-700 tabular-nums"
+                  >
+                    {matchSummary.count}
+                  </span>
+                ) : null}
+              </Button>
+            ) : null}
+          </div>
+
+          {/* The essentials, readable without opening anything. */}
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-slate-100 pt-4 text-xs sm:grid-cols-3 lg:grid-cols-5">
+            <div className="min-w-0 space-y-1">
+              <dt className="text-slate-400">{ar.leads.ownerLabel}</dt>
+              <dd className="flex items-center gap-1.5 font-medium text-slate-800">
+                <span
+                  aria-hidden="true"
+                  className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-[10px] font-bold text-slate-600"
+                >
+                  {ownerName.slice(0, 1)}
+                </span>
+                <span className="min-w-0 truncate">{ownerName}</span>
+              </dd>
+            </div>
+            <div className="min-w-0 space-y-1">
+              <dt className="text-slate-400">{ar.leads.expectedAmountLabel}</dt>
+              <dd className="font-bold text-blue-600 tabular-nums">
+                {lead.amount_minor ? formatMoneyEGP(lead.amount_minor) : '—'}
+              </dd>
+            </div>
+            <div className="min-w-0 space-y-1">
+              <dt className="text-slate-400">{ar.leads.sourceLabel}</dt>
+              <dd className="font-medium text-slate-800">{formatSourceLabel(lead.source)}</dd>
+            </div>
+            <div className="min-w-0 space-y-1">
+              <dt className="text-slate-400">{ar.leads.cityLabel}</dt>
+              <dd className="font-medium text-slate-800">{formatCityLabel(lead.city)}</dd>
+            </div>
+            <div className="min-w-0 space-y-1">
+              <dt className="text-slate-400">{ar.leads.nextFollowUpLabel}</dt>
+              <dd className="font-medium text-slate-800">
+                {formatCairoDateTime(lead.next_follow_up_at)}
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </header>
+
       {convertPanelOpen && !lead.converted_contact_id ? (
-        <div className="crm-card animate-popover-in rounded-xl border-blue-200 bg-blue-50/30 p-5 space-y-4">
+        <div className="crm-card animate-popover-in space-y-4 rounded-xl border-blue-200 bg-blue-50/30 p-5">
           <h3 className="text-sm font-bold text-blue-700">{ar.leads.convertTitle}</h3>
 
           <div className="space-y-2.5 text-xs text-slate-700">
             {lead.company_name ? (
-              <label className="flex items-center gap-2.5 cursor-pointer">
+              <label className="flex cursor-pointer items-center gap-2.5">
                 <input
                   type="checkbox"
                   checked={createCompany}
                   onChange={(e) => setCreateCompany(e.target.checked)}
-                  className="h-4 w-4 appearance-none rounded border border-slate-300 bg-white checked:border-blue-600 checked:bg-blue-600 transition-colors"
+                  className="h-4 w-4 appearance-none rounded border border-slate-300 bg-white transition-colors checked:border-blue-600 checked:bg-blue-600"
                 />
                 <span className="font-medium">
                   {ar.leads.convertCreateCompany} ({lead.company_name})
@@ -242,19 +420,19 @@ export function LeadDetailPage({ tenantRole }: { tenantRole: string | null }) {
               </label>
             ) : null}
 
-            <label className="flex items-center gap-2.5 cursor-pointer">
+            <label className="flex cursor-pointer items-center gap-2.5">
               <input
                 type="checkbox"
                 checked={createDeal}
                 onChange={(e) => setCreateDeal(e.target.checked)}
-                className="h-4 w-4 appearance-none rounded border border-slate-300 bg-white checked:border-blue-600 checked:bg-blue-600 transition-colors"
+                className="h-4 w-4 appearance-none rounded border border-slate-300 bg-white transition-colors checked:border-blue-600 checked:bg-blue-600"
               />
               <span className="font-medium">{ar.leads.convertCreateDeal}</span>
             </label>
           </div>
 
           {createDeal ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+            <div className="grid grid-cols-1 gap-4 pt-1 sm:grid-cols-2">
               <Input
                 label={ar.leads.convertDealTitleLabel}
                 value={dealTitle}
@@ -282,176 +460,85 @@ export function LeadDetailPage({ tenantRole }: { tenantRole: string | null }) {
         </div>
       ) : null}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <div className="crm-card animate-card-rise lg:col-span-2 rounded-xl p-6 space-y-5">
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
-            <div className="flex items-center gap-3.5">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-blue-100 bg-blue-50 text-base font-bold text-blue-600">
-                {lead.name.slice(0, 1)}
+      {/* The body of the record: the log is the page, the facts around it are the margin. */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <FollowUpLog
+          kind="lead"
+          recordId={lead.id}
+          title={ar.leads.logTitle}
+          subtitle={ar.leads.logSubtitle}
+          canWrite={canWriteFollowUp(tenantRole)}
+          currentUserId={currentUserId}
+        />
+
+        <aside className="space-y-4">
+          <section className="crm-card rounded-xl p-4">
+            <h3 className="text-sm font-bold text-slate-900">{ar.leads.ownerCardTitle}</h3>
+            <div className="mt-3 flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-blue-100 bg-blue-50 text-xs font-bold text-blue-600"
+                >
+                  {ownerName.slice(0, 1)}
+                </span>
+                <span className="min-w-0 truncate text-xs font-semibold text-slate-800">
+                  {ownerName}
+                </span>
               </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-lg font-bold text-slate-900">{lead.name}</h2>
-                  <PriorityBadge priority={lead.priority} />
-                </div>
-                <p className="text-xs text-slate-500">
-                  {[lead.job_title, lead.company_name].filter(Boolean).join(' • ') ||
-                    formatSourceLabel(lead.source)}
-                </p>
-              </div>
-            </div>
-
-            <div className="w-44">
-              <SearchableSelect
-                size="sm"
-                value={lead.status}
-                options={LEAD_STATUS_OPTIONS}
-                onChange={(next) => {
-                  updateLead.mutate({ id: lead.id, patch: { status: next } });
-                  notify(ar.common.toastStatusUpdated);
-                }}
-              />
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {lead.phone ? (
-              <a
-                href={`tel:${lead.phone}`}
-                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-blue-50 hover:border-blue-200 hover:text-blue-700"
-              >
-                <PhoneIcon />
-                <span dir="ltr">{lead.phone}</span>
-              </a>
-            ) : null}
-            {lead.email ? (
-              <a
-                href={`mailto:${lead.email}`}
-                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-700 hover:bg-slate-100"
-              >
-                <MailIcon />
-                <span dir="ltr">{lead.email}</span>
-              </a>
-            ) : null}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs border-t border-slate-100 pt-4">
-            <div className="space-y-1">
-              <p className="text-slate-400">{ar.leads.expectedAmountLabel}</p>
-              <p className="text-sm font-bold text-blue-600 tabular-nums">
-                {lead.amount_minor ? formatMoneyEGP(lead.amount_minor) : '—'}
-              </p>
-            </div>
-            <div className="space-y-1">
-              <p className="text-slate-400">{ar.leads.sourceLabel}</p>
-              <p className="font-medium text-slate-800">{formatSourceLabel(lead.source)}</p>
-            </div>
-            <div className="space-y-1">
-              <p className="text-slate-400">{ar.leads.cityLabel}</p>
-              <p className="font-medium text-slate-800">{formatCityLabel(lead.city)}</p>
-            </div>
-            <div className="space-y-1">
-              <p className="text-slate-400">{ar.leads.nextFollowUpLabel}</p>
-              <p className="font-medium text-slate-800">
-                {formatCairoDateTime(lead.next_follow_up_at)}
-              </p>
-            </div>
-            <div className="space-y-1">
-              <p className="text-slate-400">{ar.common.createdAt}</p>
-              <p className="text-slate-600">{formatCairoDateTime(lead.created_at)}</p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs border-t border-slate-100 pt-4">
-            <div className="space-y-1">
-              <p className="text-slate-400">{ar.leads.ownerLabel}</p>
-              <p className="font-medium text-slate-800">
-                {ownerEmail ? <span dir="ltr">{ownerEmail}</span> : ar.leads.unassignedOwner}
-              </p>
-            </div>
-            {canAssign ? (
-              <div className="flex items-end">
+              {canAssign ? (
                 <Button
                   variant="secondary"
                   size="sm"
                   disabled={assignOwner.isPending}
-                  onClick={() =>
-                    assignOwner.mutate(lead.id, {
-                      onSuccess: (member) => {
-                        const email = member
-                          ? ((teamQuery.data ?? []).find((row) => row.user_id === member)?.email ??
-                            null)
-                          : null;
-                        notify(
-                          email
-                            ? fillTemplate(ar.distribution.assignToast, { member: email })
-                            : ar.distribution.emptyRotation
-                        );
-                      },
-                    })
-                  }
+                  onClick={handleAssign}
                 >
                   {ar.distribution.assignButton}
                 </Button>
-              </div>
-            ) : null}
-          </div>
+              ) : null}
+            </div>
+          </section>
 
-          <CustomFieldValues
-            fields={customFields}
-            rows={customValuesQuery.data ?? []}
-            recordId={lead.id}
-          />
+          {customFields.length > 0 && hasCustomValues ? (
+            <section className="crm-card space-y-3 rounded-xl p-4">
+              <h3 className="text-sm font-bold text-slate-900">{ar.leads.customFieldsTitle}</h3>
+              <CustomFieldValues
+                fields={customFields}
+                rows={customValuesQuery.data ?? []}
+                recordId={lead.id}
+              />
+            </section>
+          ) : null}
 
           {lead.notes ? (
-            <div className="border-t border-slate-100 pt-4 space-y-1.5">
-              <p className="text-xs font-semibold text-slate-500">{ar.leads.notesLabel}</p>
-              <p className="text-xs leading-relaxed text-slate-700 whitespace-pre-wrap">
+            <section className="crm-card space-y-1.5 rounded-xl p-4">
+              <h3 className="text-sm font-bold text-slate-900">{ar.leads.notesLabel}</h3>
+              <p className="text-xs leading-relaxed whitespace-pre-wrap text-slate-600">
                 {lead.notes}
               </p>
-            </div>
+            </section>
           ) : null}
-        </div>
 
-        {/* Lead Timeline */}
-        <div className="crm-card animate-card-rise stagger-2 rounded-xl p-5 space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-slate-900">{ar.leads.timelineTitle}</h3>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => navigate(`/activities/new?leadId=${lead.id}`)}
-            >
-              <PlusIcon />
-              {ar.leads.logActivityButton}
-            </Button>
-          </div>
-
-          {leadActivities.length === 0 ? (
-            <p className="py-8 text-center text-xs text-slate-400">{ar.activities.empty}</p>
-          ) : (
-            <div className="space-y-3">
-              {leadActivities.map((act) => (
-                <div
-                  key={act.id}
-                  className="rounded-lg border border-slate-200/80 bg-slate-50/60 p-3 space-y-1 transition-colors hover:bg-slate-50"
-                >
-                  <div className="flex items-center justify-between text-[11px] text-slate-400">
-                    <span className="font-semibold text-blue-600">
-                      {formatActivityKind(act.kind)}
-                    </span>
-                    <span>{formatCairoDateTime(act.due_at ?? act.created_at)}</span>
-                  </div>
-                  <p className="text-xs font-semibold text-slate-800">{act.subject}</p>
-                  {act.description ? (
-                    <p className="text-xs text-slate-500">{act.description}</p>
-                  ) : null}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+          <AiAssistCard record={buildLeadSnapshot(lead, activitiesQuery.data ?? [])} />
+        </aside>
       </div>
+
+      <RecordCalls
+        target={{ kind: 'lead', id: lead.id, tenantId: lead.tenant_id, name: lead.name }}
+      />
+
+      <MatchSheet
+        open={matchOpen}
+        onClose={() => setMatchOpen(false)}
+        kind="lead"
+        recordId={lead.id}
+        customerName={lead.name}
+        phones={[lead.whatsapp, lead.phone]}
+        leadId={lead.id}
+        dealId={null}
+        contactId={lead.converted_contact_id}
+        companyId={null}
+      />
 
       <ConfirmDialog
         open={deleteOpen}

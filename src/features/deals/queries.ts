@@ -1,5 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { ensureAndListStages, getDealById, listDeals } from './api';
+import { useServerPage } from '../table/queries';
+import {
+  ensureAndListStages,
+  getDealById,
+  listDeals,
+  listDealsPage,
+  type DealListParams,
+} from './api';
 
 export const dealsKeys = {
   all: ['deals'] as const,
@@ -21,6 +28,10 @@ export function useDealsQuery(options: { enabled?: boolean } = {}) {
     queryFn: listDeals,
     enabled: options.enabled ?? true,
   });
+}
+
+export function useDealsPageQuery(params: DealListParams) {
+  return useServerPage(['deals', 'page', params], () => listDealsPage(params));
 }
 
 export function useDealQuery(id: string | undefined) {

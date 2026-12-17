@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { loadReportRows } from './api';
+import { loadReportRows, loadReportSnapshot } from './api';
 
 export const reportsKeys = {
   rows: ['reports', 'rows'] as const,
@@ -12,5 +12,14 @@ export function useReportRowsQuery(options: { enabled?: boolean } = {}) {
     queryFn: loadReportRows,
     staleTime: 60_000,
     enabled: options.enabled ?? true,
+  });
+}
+
+/** The range's totals, computed by the database. */
+export function useReportSnapshotQuery(fromIso: string, toIso: string) {
+  return useQuery({
+    queryKey: ['reports', 'snapshot', fromIso, toIso],
+    queryFn: () => loadReportSnapshot(fromIso, toIso),
+    staleTime: 60_000,
   });
 }

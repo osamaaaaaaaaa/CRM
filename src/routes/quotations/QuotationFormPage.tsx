@@ -11,6 +11,8 @@ import { useActiveTenantQuery } from '../../features/settings/api';
 import { useCompaniesQuery } from '../../features/companies/queries';
 import { useContactsQuery } from '../../features/contacts/queries';
 import { useDealsQuery } from '../../features/deals/queries';
+import { useProjectsQuery } from '../../features/projects/queries';
+import { useUnitsQuery } from '../../features/units/queries';
 import { useQuotationLinesQuery, useQuotationQuery } from '../../features/quotations/queries';
 import {
   useCreateQuotationMutation,
@@ -27,6 +29,7 @@ import { todayInCairo } from '../../features/invoices/status';
 import type { QuotationInput, QuotationLineInput } from '../../features/quotations/types';
 import { Button } from '../../components/ui/Button';
 import { Input, Textarea } from '../../components/ui/Input';
+import { DateField } from '../../components/ui/DateField';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { useToast } from '../../components/ui/useToast';
 import { ArrowBackIcon, PlusIcon, TrashIcon } from '../../components/ui/Icons';
@@ -35,6 +38,7 @@ import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui
 const quotationFormSchema = z.object({
   company_id: z.string(),
   contact_id: z.string(),
+  deal_id: z.string().min(1, ar.quotations.dealRequired),
   buyer_name: z.string().trim().min(1, ar.quotations.errorBuyer).max(200),
   buyer_tax_number: z.string().trim(),
   buyer_address: z.string().trim(),
@@ -87,6 +91,8 @@ export function QuotationFormPage() {
   const companiesQuery = useCompaniesQuery();
   const contactsQuery = useContactsQuery();
   const dealsQuery = useDealsQuery();
+  const unitsQuery = useUnitsQuery();
+  const projectsQuery = useProjectsQuery();
   const quotationQuery = useQuotationQuery(id);
   const linesQuery = useQuotationLinesQuery(id);
   const createQuotation = useCreateQuotationMutation();
@@ -109,6 +115,7 @@ export function QuotationFormPage() {
     defaultValues: {
       company_id: searchParams.get('companyId') ?? '',
       contact_id: searchParams.get('contactId') ?? '',
+      deal_id: searchParams.get('dealId') ?? '',
       buyer_name: '',
       buyer_tax_number: '',
       buyer_address: '',
@@ -147,6 +154,30 @@ export function QuotationFormPage() {
     setValue('buyer_address', company.address ?? '');
   }, [isEdit, searchParams, companiesQuery.data, setValue]);
 
+  // A quotation started from a matched unit opens on that unit's code and price.
+  const unitPrefilled = useRef(false);
+  useEffect(() => {
+    if (isEdit || unitPrefilled.current) return;
+    const unitId = searchParams.get('unitId');
+    if (!unitId) return;
+    const unit = (unitsQuery.data ?? []).find((item) => item.id === unitId);
+    if (!unit) return;
+    const project = (projectsQuery.data ?? []).find((item) => item.id === unit.project_id);
+    unitPrefilled.current = true;
+    setLines([
+      {
+        key: 1,
+        description: fillTemplate(ar.matching.quotationLine, {
+          code: unit.code,
+          project: project?.name ?? '—',
+        }),
+        itemCode: unit.code,
+        quantity: '1',
+        unitPrice: String(unit.price_minor / 100),
+      },
+    ]);
+  }, [isEdit, searchParams, unitsQuery.data, projectsQuery.data]);
+
   // A quotation opened from a deal starts on the deal's company and contact.
   useEffect(() => {
     if (isEdit) return;
@@ -168,6 +199,7 @@ export function QuotationFormPage() {
     reset({
       company_id: quotation.company_id ?? '',
       contact_id: quotation.contact_id ?? '',
+      deal_id: quotation.deal_id ?? '',
       buyer_name: quotation.buyer_name,
       buyer_tax_number: quotation.buyer_tax_number ?? '',
       buyer_address: quotation.buyer_address ?? '',
@@ -192,11 +224,23 @@ export function QuotationFormPage() {
     );
   }, [quotationQuery.data, linesQuery.data, reset]);
 
+  const tenantVatRateBp = tenantQuery.data?.vat_rate_bp ?? DEFAULT_VAT_RATE_BP;
   const companyId = watch('company_id');
   const contactId = watch('contact_id');
+  const dealId = watch('deal_id');
   const issueDate = watch('issue_date');
   const validUntil = watch('valid_until');
   const discountInput = watch('discount_egp');
+
+  const dealOptions = useMemo(
+    () =>
+      (dealsQuery.data ?? []).map((deal) => ({
+        value: deal.id,
+        label: deal.title,
+        sublabel: deal.amount_minor ? formatMoneyEGP(deal.amount_minor) : undefined,
+      })),
+    [dealsQuery.data]
+  );
 
   const companyOptions = useMemo(
     () => [
@@ -243,6 +287,25 @@ export function QuotationFormPage() {
       ),
     [parsedLines, discountInput]
   );
+
+  /** Picking the deal fills the customer from it; the quotation is written for that deal. */
+  function handleDealChange(value: string) {
+    setValue('deal_id', value, { shouldValidate: true });
+    const deal = (dealsQuery.data ?? []).find((item) => item.id === value);
+    if (!deal) return;
+    if (deal.contact_id) setValue('contact_id', deal.contact_id);
+    if (deal.company_id) {
+      const company = (companiesQuery.data ?? []).find((item) => item.id === deal.company_id);
+      setValue('company_id', deal.company_id);
+      if (company) {
+        setValue('buyer_name', company.name);
+        setValue('buyer_tax_number', company.tax_number ?? '');
+        setValue('buyer_address', company.address ?? '');
+      }
+    } else if (!watch('buyer_name')) {
+      setValue('buyer_name', deal.title);
+    }
+  }
 
   function handleCompanyChange(value: string) {
     setValue('company_id', value);
@@ -324,10 +387,11 @@ export function QuotationFormPage() {
       seller_address: values.seller_address || null,
       company_id: values.company_id || null,
       contact_id: values.contact_id || null,
-      deal_id: quotationQuery.data?.deal_id ?? searchParams.get('dealId') ?? null,
+      deal_id: values.deal_id || quotationQuery.data?.deal_id || null,
       issue_date: values.issue_date,
       valid_until: values.valid_until || null,
       discount_minor: discountMinor,
+      vat_rate_bp: quotationQuery.data?.vat_rate_bp ?? tenantVatRateBp,
       notes: values.notes || null,
       lines: prepared,
     };
@@ -387,6 +451,14 @@ export function QuotationFormPage() {
           <h3 className="text-sm font-bold text-slate-900">{ar.quotations.sectionCustomer}</h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <SearchableSelect
+              label={ar.quotations.dealLabel}
+              value={dealId}
+              onChange={handleDealChange}
+              options={dealOptions}
+              placeholder={ar.quotations.dealPlaceholder}
+              error={errors.deal_id?.message}
+            />
+            <SearchableSelect
               label={ar.quotations.companyLabel}
               value={companyId}
               onChange={handleCompanyChange}
@@ -416,23 +488,22 @@ export function QuotationFormPage() {
         <div className="crm-card animate-card-rise stagger-1 space-y-4 rounded-xl p-5">
           <h3 className="text-sm font-bold text-slate-900">{ar.quotations.sectionDetails}</h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Input
+            <DateField
               label={ar.quotations.issueDateLabel}
-              type="date"
+              value={issueDate ?? ''}
+              onChange={(day) => setValue('issue_date', day, { shouldDirty: true })}
               error={errors.issue_date?.message}
-              {...register('issue_date')}
             />
-            <Input
+            <DateField
               label={ar.quotations.validUntilLabel}
-              type="date"
-              min={issueDate}
+              value={validUntil ?? ''}
+              onChange={(day) => setValue('valid_until', day, { shouldDirty: true })}
               error={
                 errors.valid_until?.message ??
                 (validUntil && issueDate && validUntil < issueDate
                   ? ar.quotations.errorValidUntil
                   : undefined)
               }
-              {...register('valid_until')}
             />
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -594,7 +665,7 @@ export function QuotationFormPage() {
               </div>
             </dl>
             <Button type="submit" disabled={isSubmitting} className="w-full">
-              {ar.quotations.saveButton}
+              {isSubmitting ? ar.common.saving : ar.quotations.saveButton}
             </Button>
             <p className="text-[11px] text-slate-400">{ar.quotations.saveHint}</p>
           </div>

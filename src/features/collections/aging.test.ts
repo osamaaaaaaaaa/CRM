@@ -11,6 +11,11 @@ import {
 
 const TODAY = '2026-12-15';
 
+/** The receipts behind a fixture: an invoice is collected because these rows exist. */
+function receiptsOf(rows: readonly Invoice[]): Map<string, number> {
+  return new Map(rows.filter((row) => row.status === 'paid').map((row) => [row.id, row.total_minor]));
+}
+
 function invoice(overrides: Partial<Invoice> & { id: string }): Invoice {
   return {
     tenant_id: 'tenant-1',
@@ -36,6 +41,10 @@ function invoice(overrides: Partial<Invoice> & { id: string }): Invoice {
     subtotal_minor: 100000,
     vat_minor: 14000,
     vat_rate_bp: 1400,
+    quotation_id: null,
+    void_reason: null,
+    voided_at: null,
+    voided_by: null,
     total_minor: 114000,
     paid_at: null,
     notes: null,
@@ -101,8 +110,8 @@ describe('buildCollectionsView', () => {
     invoice({ id: 'f', buyer_name: '  شركة النور ', due_date: '2026-12-01', total_minor: 114000 }),
   ];
 
-  it('leaves drafts out and counts paid invoices as collected', () => {
-    const view = buildCollectionsView(invoices, TODAY);
+  it('leaves drafts out, counts the receipts as collected and keeps what is owed', () => {
+    const view = buildCollectionsView(invoices, TODAY, receiptsOf(invoices));
     expect(view.draftCount).toBe(1);
     expect(view.paidCount).toBe(1);
     expect(view.collectedMinor).toBe(57000);
@@ -110,7 +119,7 @@ describe('buildCollectionsView', () => {
   });
 
   it('splits the outstanding money into the four aging buckets', () => {
-    const view = buildCollectionsView(invoices, TODAY);
+    const view = buildCollectionsView(invoices, TODAY, receiptsOf(invoices));
     const byBucket = Object.fromEntries(
       view.buckets.map((total) => [total.bucket, { count: total.count, minor: total.amountMinor }])
     );
@@ -123,7 +132,7 @@ describe('buildCollectionsView', () => {
   });
 
   it('groups one customer written two ways and chases its most overdue invoice', () => {
-    const view = buildCollectionsView(invoices, TODAY);
+    const view = buildCollectionsView(invoices, TODAY, receiptsOf(invoices));
     expect(view.customers).toHaveLength(1);
     const customer = view.customers[0];
     expect(customer).toBeDefined();
@@ -156,7 +165,7 @@ describe('reconcileCollections', () => {
   ];
 
   it('passes when every non-draft invoice is counted once and the sums agree', () => {
-    const view = buildCollectionsView(invoices, TODAY);
+    const view = buildCollectionsView(invoices, TODAY, receiptsOf(invoices));
     const check = reconcileCollections(invoices, view);
     expect(check.ok).toBe(true);
     expect(check.countedCount).toBe(2);
@@ -168,7 +177,7 @@ describe('reconcileCollections', () => {
   });
 
   it('names an invoice that fell out of the view', () => {
-    const view = buildCollectionsView(invoices, TODAY);
+    const view = buildCollectionsView(invoices, TODAY, receiptsOf(invoices));
     const broken = { ...view, rows: view.rows.filter((row) => row.invoice.id !== 'a') };
     const check = reconcileCollections(invoices, broken);
     expect(check.ok).toBe(false);
@@ -176,7 +185,7 @@ describe('reconcileCollections', () => {
   });
 
   it('names an invoice counted twice', () => {
-    const view = buildCollectionsView(invoices, TODAY);
+    const view = buildCollectionsView(invoices, TODAY, receiptsOf(invoices));
     const first = view.rows[0];
     expect(first).toBeDefined();
     if (!first) return;
@@ -187,7 +196,7 @@ describe('reconcileCollections', () => {
   });
 
   it('fails when the outstanding figure drifts from the invoices it was built from', () => {
-    const view = buildCollectionsView(invoices, TODAY);
+    const view = buildCollectionsView(invoices, TODAY, receiptsOf(invoices));
     const broken = { ...view, outstandingMinor: view.outstandingMinor + 1 };
     expect(reconcileCollections(invoices, broken).ok).toBe(false);
   });

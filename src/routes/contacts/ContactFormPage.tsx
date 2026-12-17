@@ -6,6 +6,7 @@ import { ar } from '../../i18n/ar';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { CITY_OPTIONS, SOURCE_OPTIONS } from '../../lib/options';
 import { zodResolver } from '../../lib/zodResolver';
+import { isPhoneInput, phoneFromInput, toPhoneInput } from '../../lib/phone';
 import { useContactQuery } from '../../features/contacts/queries';
 import {
   useCreateContactMutation,
@@ -19,20 +20,12 @@ import { useToast } from '../../components/ui/useToast';
 import { ArrowBackIcon } from '../../components/ui/Icons';
 import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui/StateView';
 
-const phoneRegex = /^\+[1-9][0-9]{7,14}$/;
-
 const contactSchema = z.object({
   name: z.string().trim().min(1, ar.validation.required).max(160),
   company_id: z.string(),
   job_title: z.string().trim(),
-  phone: z
-    .string()
-    .trim()
-    .refine((v) => v === '' || phoneRegex.test(v), ar.validation.invalidPhone),
-  whatsapp: z
-    .string()
-    .trim()
-    .refine((v) => v === '' || phoneRegex.test(v), ar.validation.invalidPhone),
+  phone: z.string().trim().refine(isPhoneInput, ar.validation.invalidPhone),
+  whatsapp: z.string().trim().refine(isPhoneInput, ar.validation.invalidPhone),
   email: z
     .string()
     .trim()
@@ -86,8 +79,8 @@ export function ContactFormPage() {
       name: c.name,
       company_id: c.company_id ?? '',
       job_title: c.job_title ?? '',
-      phone: c.phone ?? '',
-      whatsapp: c.whatsapp ?? '',
+      phone: toPhoneInput(c.phone),
+      whatsapp: toPhoneInput(c.whatsapp),
       email: c.email ?? '',
       city: c.city ?? '',
       source: c.source ?? '',
@@ -120,8 +113,8 @@ export function ContactFormPage() {
       name: values.name.trim(),
       company_id: values.company_id || null,
       job_title: values.job_title || null,
-      phone: values.phone || null,
-      whatsapp: values.whatsapp || null,
+      phone: phoneFromInput(values.phone),
+      whatsapp: phoneFromInput(values.whatsapp),
       email: values.email || null,
       city: values.city || null,
       source: values.source || null,
@@ -192,7 +185,7 @@ export function ContactFormPage() {
               label={ar.contacts.phoneLabel}
               type="tel"
               dir="ltr"
-              placeholder="+201001234567"
+              placeholder="01012345678"
               error={errors.phone?.message}
               {...register('phone')}
             />
@@ -200,7 +193,7 @@ export function ContactFormPage() {
               label={ar.contacts.whatsappLabel}
               type="tel"
               dir="ltr"
-              placeholder="+201001234567"
+              placeholder="01012345678"
               error={errors.whatsapp?.message}
               {...register('whatsapp')}
             />
@@ -243,7 +236,7 @@ export function ContactFormPage() {
             {ar.common.cancel}
           </Button>
           <Button type="submit" disabled={isSubmitting}>
-            {ar.common.save}
+            {isSubmitting ? ar.common.saving : ar.common.save}
           </Button>
         </div>
       </form>

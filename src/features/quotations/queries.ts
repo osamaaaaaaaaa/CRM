@@ -1,5 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
-import { getQuotationById, listQuotationLines, listQuotations } from './api';
+import { useServerPage } from '../table/queries';
+import {
+  countQuotationsByTab,
+  getQuotationById,
+  listQuotationLines,
+  listQuotations,
+  listQuotationsPage,
+  quotationTotals,
+  type QuotationListParams,
+} from './api';
 
 export const quotationsKeys = {
   all: ['quotations'] as const,
@@ -11,6 +20,21 @@ export function useQuotationsQuery() {
   return useQuery({
     queryKey: quotationsKeys.all,
     queryFn: listQuotations,
+  });
+}
+
+export function useQuotationsPageQuery(params: QuotationListParams) {
+  return useServerPage(['quotations', 'page', params], () => listQuotationsPage(params));
+}
+
+export function useQuotationTabCountsQuery() {
+  return useQuery({ queryKey: ['quotations', 'tab_counts'], queryFn: countQuotationsByTab });
+}
+
+export function useQuotationTotalsQuery(today: string) {
+  return useQuery({
+    queryKey: ['quotations', 'totals', today],
+    queryFn: () => quotationTotals(today),
   });
 }
 

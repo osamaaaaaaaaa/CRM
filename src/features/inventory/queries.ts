@@ -1,6 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
+import { useServerPage } from '../table/queries';
 import {
+  countPurchaseOrdersByTab,
+  countStockByTab,
   getPurchaseOrder,
+  inventoryTotals,
+  listStockItemsPage,
+  purchaseOrderTotals,
+  listPurchaseOrdersPage,
+  type PurchaseOrderListParams,
+  type StockListParams,
   getStockItem,
   listPurchaseOrderLines,
   listPurchaseOrders,
@@ -22,6 +31,33 @@ export const purchaseOrdersKeys = {
 
 export function useStockItemsQuery() {
   return useQuery({ queryKey: inventoryKeys.items, queryFn: listStockItems });
+}
+
+export function useStockItemsPageQuery(params: StockListParams) {
+  return useServerPage(['inventory', 'items', 'page', params], () => listStockItemsPage(params));
+}
+
+export function useStockTabCountsQuery() {
+  return useQuery({ queryKey: ['inventory', 'items', 'tab_counts'], queryFn: countStockByTab });
+}
+
+export function useInventoryTotalsQuery() {
+  return useQuery({ queryKey: ['inventory', 'totals'], queryFn: inventoryTotals });
+}
+
+export function usePurchaseOrdersPageQuery(params: PurchaseOrderListParams) {
+  return useServerPage(['purchase-orders', 'page', params], () => listPurchaseOrdersPage(params));
+}
+
+export function usePurchaseOrderTabCountsQuery() {
+  return useQuery({
+    queryKey: ['purchase-orders', 'tab_counts'],
+    queryFn: countPurchaseOrdersByTab,
+  });
+}
+
+export function usePurchaseOrderTotalsQuery() {
+  return useQuery({ queryKey: ['purchase-orders', 'totals'], queryFn: purchaseOrderTotals });
 }
 
 export function useStockItemQuery(id: string | undefined) {

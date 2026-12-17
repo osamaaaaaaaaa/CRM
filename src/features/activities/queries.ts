@@ -1,5 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { getActivityById, listActivities } from './api';
+import { useServerPage } from '../table/queries';
+import {
+  countActivitiesByTab,
+  getActivityById,
+  listActivities,
+  listActivitiesPage,
+  type ActivityListParams,
+} from './api';
 
 export const activitiesKeys = {
   all: ['activities'] as const,
@@ -11,6 +18,17 @@ export function useActivitiesQuery(options: { enabled?: boolean } = {}) {
     queryKey: activitiesKeys.all,
     queryFn: listActivities,
     enabled: options.enabled ?? true,
+  });
+}
+
+export function useActivitiesPageQuery(params: ActivityListParams) {
+  return useServerPage(['activities', 'page', params], () => listActivitiesPage(params));
+}
+
+export function useActivityTabCountsQuery(options: { dueOnly?: boolean } = {}) {
+  return useQuery({
+    queryKey: ['activities', 'tab_counts', options.dueOnly ?? false],
+    queryFn: () => countActivitiesByTab(options),
   });
 }
 

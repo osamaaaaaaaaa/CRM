@@ -8,6 +8,7 @@ import { useCallQuery } from '../../features/calls/queries';
 import { useLeadsQuery } from '../../features/leads/queries';
 import { useDealsQuery } from '../../features/deals/queries';
 import { useTeamQuery } from '../../features/team/queries';
+import { personName } from '../../features/team/names';
 import { CallAnalysisCard } from '../../components/calls/CallAnalysisCard';
 import { CallStatusBadge } from '../../components/ui/Badge';
 import { ArrowBackIcon, ClockIcon } from '../../components/ui/Icons';
@@ -71,9 +72,10 @@ export function CallDetailPage() {
     : call.deal_id
       ? `/deals/${call.deal_id}`
       : null;
-  const rep = call.owner_id
-    ? ((teamQuery.data ?? []).find((member) => member.user_id === call.owner_id)?.email ?? '—')
-    : '—';
+  const repMember = call.owner_id
+    ? ((teamQuery.data ?? []).find((member) => member.user_id === call.owner_id) ?? null)
+    : null;
+  const rep = repMember ? personName(repMember) : '—';
 
   return (
     <section className="max-w-5xl mx-auto space-y-5">

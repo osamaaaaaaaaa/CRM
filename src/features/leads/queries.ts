@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { getLeadById, listLeads } from './api';
+import { useServerPage } from '../table/queries';
+import { getLeadById, leadsTotals, listLeads, listLeadsPage, type LeadListParams } from './api';
 
 export const leadsKeys = {
   all: ['leads'] as const,
@@ -12,6 +13,14 @@ export function useLeadsQuery(options: { enabled?: boolean } = {}) {
     queryFn: listLeads,
     enabled: options.enabled ?? true,
   });
+}
+
+export function useLeadsPageQuery(params: LeadListParams) {
+  return useServerPage(['leads', 'page', params], () => listLeadsPage(params));
+}
+
+export function useLeadsTotalsQuery() {
+  return useQuery({ queryKey: ['leads', 'totals'], queryFn: leadsTotals });
 }
 
 export function useLeadQuery(id: string | undefined) {

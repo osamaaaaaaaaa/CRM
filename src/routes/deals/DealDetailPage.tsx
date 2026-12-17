@@ -3,19 +3,23 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ar } from '../../i18n/ar';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDate, formatCairoDateTime, formatMoneyEGP } from '../../lib/format';
-import { formatActivityKind } from '../../lib/options';
 import { useDealQuery, useStagesQuery } from '../../features/deals/queries';
 import { useDeleteDealMutation, useUpdateDealMutation } from '../../features/deals/mutations';
 import { useCompaniesQuery } from '../../features/companies/queries';
 import { useContactsQuery } from '../../features/contacts/queries';
 import { useLeadsQuery } from '../../features/leads/queries';
 import { useActivitiesQuery } from '../../features/activities/queries';
+import { canWriteFollowUp } from '../../features/activities/permissions';
+import { FollowUpLog } from '../../components/activities/FollowUpLog';
+import { useTenantModules } from '../../features/modules/api';
 import { buildDealSnapshot } from '../../features/ai/record';
 import { useAutomationRunner } from '../../features/automation/useAutomation';
 import { AiAssistCard } from '../../components/ai/AiAssistCard';
+import { MatchPanel } from '../../components/matching/MatchPanel';
 import { RecordCalls } from '../../components/calls/RecordCalls';
 import { ReminderLauncher } from '../../components/reminders/ReminderLauncher';
 import { PaymentPlanCard } from '../../components/deals/PaymentPlanCard';
+import { DealChainCard } from '../../components/deals/DealChainCard';
 import { WhatsAppLauncher } from '../../components/whatsapp/WhatsAppLauncher';
 import type { WhatsAppTarget } from '../../features/whatsapp/types';
 import { getStageDotClass, PriorityBadge } from '../../components/ui/Badge';
@@ -26,13 +30,18 @@ import {
   ArrowBackIcon,
   EditIcon,
   InvoicesIcon,
-  PlusIcon,
   QuotationsIcon,
   TrashIcon,
 } from '../../components/ui/Icons';
 import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui/StateView';
 
-export function DealDetailPage() {
+export function DealDetailPage({
+  tenantRole,
+  currentUserId,
+}: {
+  tenantRole: string | null;
+  currentUserId: string | null;
+}) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { notify } = useToast();
@@ -43,6 +52,7 @@ export function DealDetailPage() {
   const contactsQuery = useContactsQuery();
   const leadsQuery = useLeadsQuery();
   const activitiesQuery = useActivitiesQuery();
+  const { isEnabled } = useTenantModules();
 
   const updateDeal = useUpdateDealMutation();
   const deleteDeal = useDeleteDealMutation();
@@ -69,7 +79,6 @@ export function DealDetailPage() {
   const company = (companiesQuery.data ?? []).find((c) => c.id === deal.company_id);
   const contact = (contactsQuery.data ?? []).find((c) => c.id === deal.contact_id);
   const lead = (leadsQuery.data ?? []).find((l) => l.id === deal.lead_id);
-  const dealActivities = (activitiesQuery.data ?? []).filter((a) => a.deal_id === deal.id);
   const whatsappTarget: WhatsAppTarget = {
     kind: 'deal',
     recordId: deal.id,
@@ -158,13 +167,72 @@ export function DealDetailPage() {
         </div>
       ) : null}
 
-      <AiAssistCard record={buildDealSnapshot(deal, currentStage, activitiesQuery.data ?? [])} />
+      {/* Identity, value and state first: what the deal is, what it is worth, where it stands. */}
+      <div className="crm-card animate-card-rise rounded-xl p-6 space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-lg font-bold text-slate-900">{deal.title}</h2>
+              <PriorityBadge priority={deal.priority} />
+            </div>
+            <p className="text-xs text-slate-500">
+              {currentStage?.name} ({ar.deals.probabilityPrefix}: {currentStage?.probability ?? 0}
+              %)
+            </p>
+          </div>
+          <p className="text-2xl font-bold text-blue-600 tabular-nums whitespace-nowrap">
+            {formatMoneyEGP(deal.amount_minor)}
+          </p>
+        </div>
 
-      <RecordCalls
-        target={{ kind: 'deal', id: deal.id, tenantId: deal.tenant_id, name: deal.title }}
-      />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+          <div className="space-y-1">
+            <p className="text-slate-400">{ar.deals.companyLabel}</p>
+            {company ? (
+              <Link
+                to={`/companies/${company.id}`}
+                className="text-blue-600 font-semibold hover:underline"
+              >
+                {company.name}
+              </Link>
+            ) : (
+              <p className="text-slate-400">—</p>
+            )}
+          </div>
+          <div className="space-y-1">
+            <p className="text-slate-400">{ar.deals.contactLabel}</p>
+            {contact ? (
+              <Link
+                to={`/contacts/${contact.id}`}
+                className="text-blue-600 font-semibold hover:underline"
+              >
+                {contact.name}
+              </Link>
+            ) : (
+              <p className="text-slate-400">—</p>
+            )}
+          </div>
+          <div className="space-y-1">
+            <p className="text-slate-400">{ar.deals.expectedCloseLabel}</p>
+            <p className="font-medium text-slate-800">{formatCairoDate(deal.expected_close_date)}</p>
+          </div>
+          <div className="space-y-1">
+            <p className="text-slate-400">{ar.common.createdAt}</p>
+            <p className="text-slate-600">{formatCairoDateTime(deal.created_at)}</p>
+          </div>
+        </div>
 
-      {/* Interactive Stage Stepper */}
+        {deal.notes ? (
+          <div className="border-t border-slate-100 pt-4 space-y-1.5">
+            <p className="text-xs font-semibold text-slate-500">{ar.deals.notesLabel}</p>
+            <p className="text-xs leading-relaxed text-slate-700 whitespace-pre-wrap">
+              {deal.notes}
+            </p>
+          </div>
+        ) : null}
+      </div>
+
+      {/* Where the deal stands: one click moves it, and the stage row says so. */}
       <div className="crm-card animate-card-rise rounded-xl p-4 space-y-3">
         <p className="text-xs font-bold text-slate-500">{ar.deals.stageProgressTitle}</p>
         <div className="flex flex-wrap gap-2">
@@ -201,115 +269,42 @@ export function DealDetailPage() {
         </div>
       </div>
 
-      <PaymentPlanCard dealId={deal.id} />
+      {/* What the deal is made of: the money behind it and the documents it produced. */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <DealChainCard dealId={deal.id} />
+        <PaymentPlanCard dealId={deal.id} />
+      </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <div className="crm-card animate-card-rise stagger-1 lg:col-span-2 rounded-xl p-6 space-y-5">
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <h2 className="text-lg font-bold text-slate-900">{deal.title}</h2>
-                <PriorityBadge priority={deal.priority} />
-              </div>
-              <p className="text-xs text-slate-500">
-                {currentStage?.name} ({ar.deals.probabilityPrefix}: {currentStage?.probability ?? 0}
-                %)
-              </p>
-            </div>
-            <p className="text-2xl font-bold text-blue-600 tabular-nums whitespace-nowrap">
-              {formatMoneyEGP(deal.amount_minor)}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-            <div className="space-y-1">
-              <p className="text-slate-400">{ar.deals.companyLabel}</p>
-              {company ? (
-                <Link
-                  to={`/companies/${company.id}`}
-                  className="text-blue-600 font-semibold hover:underline"
-                >
-                  {company.name}
-                </Link>
-              ) : (
-                <p className="text-slate-400">—</p>
-              )}
-            </div>
-            <div className="space-y-1">
-              <p className="text-slate-400">{ar.deals.contactLabel}</p>
-              {contact ? (
-                <Link
-                  to={`/contacts/${contact.id}`}
-                  className="text-blue-600 font-semibold hover:underline"
-                >
-                  {contact.name}
-                </Link>
-              ) : (
-                <p className="text-slate-400">—</p>
-              )}
-            </div>
-            <div className="space-y-1">
-              <p className="text-slate-400">{ar.deals.expectedCloseLabel}</p>
-              <p className="font-medium text-slate-800">
-                {formatCairoDate(deal.expected_close_date)}
-              </p>
-            </div>
-            <div className="space-y-1">
-              <p className="text-slate-400">{ar.common.createdAt}</p>
-              <p className="text-slate-600">{formatCairoDateTime(deal.created_at)}</p>
-            </div>
-          </div>
-
-          {deal.notes ? (
-            <div className="border-t border-slate-100 pt-4 space-y-1.5">
-              <p className="text-xs font-semibold text-slate-500">{ar.deals.notesLabel}</p>
-              <p className="text-xs leading-relaxed text-slate-700 whitespace-pre-wrap">
-                {deal.notes}
-              </p>
-            </div>
-          ) : null}
+      {/* Tools come after the record: nothing here is the reason the page was opened. */}
+      <div className="space-y-3 pt-1">
+        <div className="space-y-1">
+          <h3 className="text-sm font-bold text-slate-900">{ar.deals.toolsTitle}</h3>
+          <p className="text-xs text-slate-500">{ar.deals.toolsHint}</p>
         </div>
-
-        {/* Deal Timeline */}
-        <div className="crm-card animate-card-rise stagger-2 rounded-xl p-5 space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-slate-900">
-              {ar.contacts.linkedActivitiesTitle}
-            </h3>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => navigate(`/activities/new?dealId=${deal.id}`)}
-            >
-              <PlusIcon />
-              {ar.leads.logActivityButton}
-            </Button>
-          </div>
-
-          {dealActivities.length === 0 ? (
-            <p className="py-8 text-center text-xs text-slate-400">{ar.activities.empty}</p>
-          ) : (
-            <div className="space-y-3">
-              {dealActivities.map((act) => (
-                <div
-                  key={act.id}
-                  className="rounded-lg border border-slate-200/80 bg-slate-50/60 p-3 space-y-1"
-                >
-                  <div className="flex items-center justify-between text-[11px] text-slate-400">
-                    <span className="font-semibold text-blue-600">
-                      {formatActivityKind(act.kind)}
-                    </span>
-                    <span>{formatCairoDateTime(act.due_at ?? act.created_at)}</span>
-                  </div>
-                  <p className="text-xs font-semibold text-slate-800">{act.subject}</p>
-                  {act.description ? (
-                    <p className="text-xs text-slate-500">{act.description}</p>
-                  ) : null}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        {isEnabled('units') ? (
+          <MatchPanel
+            kind="deal"
+            recordId={deal.id}
+            customerName={contact?.name ?? deal.title}
+            phones={[contact?.whatsapp, contact?.phone, lead?.whatsapp, lead?.phone, company?.phone]}
+            leadId={deal.lead_id}
+            dealId={deal.id}
+            contactId={deal.contact_id}
+            companyId={deal.company_id}
+          />
+        ) : null}
+        <AiAssistCard record={buildDealSnapshot(deal, currentStage, activitiesQuery.data ?? [])} />
+        <RecordCalls
+          target={{ kind: 'deal', id: deal.id, tenantId: deal.tenant_id, name: deal.title }}
+        />
+        <FollowUpLog
+          kind="deal"
+          recordId={deal.id}
+          title={ar.contacts.linkedActivitiesTitle}
+          fullLogHref={`/activities/new?dealId=${deal.id}`}
+          canWrite={canWriteFollowUp(tenantRole)}
+          currentUserId={currentUserId}
+        />
       </div>
 
       <ConfirmDialog

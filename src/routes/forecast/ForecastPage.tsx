@@ -5,16 +5,14 @@ import { fillTemplate } from '../../lib/template';
 import { formatMoneyEGP, minorToEgpInput, parseEgpToMinor } from '../../lib/format';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import {
+  useCollectedInRangeQuery,
   useDeleteTargetMutation,
-  useForecastDealsQuery,
+  useForecastSnapshotQuery,
   useMonthTargetsQuery,
   useSaveTargetMutation,
 } from '../../features/forecast/queries';
-import {
-  buildForecast,
-  reconcileForecast,
-  type OwnerForecast,
-} from '../../features/forecast/forecast';
+import { toForecastResult } from '../../features/forecast/snapshot';
+import { reconcileForecast, type OwnerForecast } from '../../features/forecast/forecast';
 import {
   monthBounds,
   monthKeyOf,
@@ -22,11 +20,11 @@ import {
   monthProgressPct,
   shiftMonthKey,
 } from '../../features/forecast/month';
-import { buildReport } from '../../features/reports/aggregate';
+import { useReportSnapshotQuery } from '../../features/reports/queries';
 import { useStagesQuery } from '../../features/deals/queries';
 import { useTeamQuery } from '../../features/team/queries';
-import { useInvoicesQuery } from '../../features/invoices/queries';
-import { buildCollectionsView } from '../../features/collections/aging';
+import { personName } from '../../features/team/names';
+import { useCollectionsTotalsQuery } from '../../features/collections/queries';
 import { todayInCairo } from '../../features/invoices/status';
 import { useNow } from '../../features/reminders/useNow';
 import { getStageDotClass } from '../../components/ui/Badge';
@@ -94,11 +92,13 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
 
   const bounds = useMemo(() => monthBounds(monthKey), [monthKey]);
 
-  const dealsQuery = useForecastDealsQuery();
+  const snapshotQuery = useForecastSnapshotQuery(bounds.fromKey, bounds.toKey);
   const targetsQuery = useMonthTargetsQuery(monthKey, bounds.fromKey, bounds.toKey);
   const stagesQuery = useStagesQuery();
   const teamQuery = useTeamQuery();
-  const invoicesQuery = useInvoicesQuery();
+  const reportQuery = useReportSnapshotQuery(bounds.fromIso, bounds.toIso);
+  const collectedQuery = useCollectedInRangeQuery(bounds.fromIso, bounds.toIso);
+  const collectionsQuery = useCollectionsTotalsQuery(todayInCairo(now));
 
   const saveTarget = useSaveTargetMutation();
   const deleteTarget = useDeleteTargetMutation();
@@ -109,61 +109,37 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
     () =>
       (teamQuery.data ?? [])
         .filter((member) => member.status === 'active')
-        .map((member) => ({ userId: member.user_id, name: member.email, role: member.role })),
+        .map((member) => ({ userId: member.user_id, name: personName(member), role: member.role })),
     [teamQuery.data]
   );
 
-  const deals = dealsQuery.data ?? [];
   const stages = stagesQuery.data ?? [];
   const targets = targetsQuery.data ?? [];
 
+  /**
+   * The month comes from `forecast_snapshot`, summed in the database. The screen used to add
+   * every deal in the tenant up in the browser, which is a wrong forecast the moment a tenant
+   * has more deals than the fetch cap. Until the function answers, the screen shows nothing
+   * rather than a number it cannot compute honestly.
+   */
   const forecast = useMemo(
-    () => buildForecast({ deals, stages, targets, members, bounds, monthKey }),
-    [deals, stages, targets, members, bounds, monthKey]
+    () => (snapshotQuery.data ? toForecastResult(snapshotQuery.data, stages, members) : null),
+    [snapshotQuery.data, stages, members]
   );
 
   /**
-   * The same month computed by the reports screen's own builder, so the check on the page is a
-   * real comparison of two code paths and not a number compared with itself.
+   * The same month from `report_snapshot`, the function the reports screen reads. Two different
+   * functions over the same data, so the check on the page is a real comparison.
    */
-  const reportWonMinor = useMemo(
-    () =>
-      buildReport({
-        leads: [],
-        deals: deals.map((row) => ({
-          id: row.id,
-          stage_id: row.stage_id,
-          lead_id: null,
-          amount_minor: row.amount_minor,
-          created_at: row.created_at,
-        })),
-        stages,
-        bounds,
-        bucketSize: 'day',
-      }).summary.wonValueMinor,
-    [deals, stages, bounds]
-  );
+  const reportWonMinor = reportQuery.data?.snapshot.summary.wonValueMinor ?? null;
 
   const reconciliation = useMemo(
-    () => reconcileForecast(forecast, reportWonMinor),
+    () => (forecast ? reconcileForecast(forecast, reportWonMinor ?? -1) : null),
     [forecast, reportWonMinor]
   );
 
-  const invoices = invoicesQuery.data ?? [];
-  const collections = useMemo(
-    () => buildCollectionsView(invoices, todayInCairo(now)),
-    [invoices, now]
-  );
-  const collectedThisMonth = useMemo(() => {
-    const fromMs = Date.parse(bounds.fromIso);
-    const toMs = Date.parse(bounds.toIso);
-    return invoices.reduce((sum, invoice) => {
-      if (invoice.status !== 'paid' || !invoice.paid_at) return sum;
-      const paidMs = Date.parse(invoice.paid_at);
-      if (!Number.isFinite(paidMs) || paidMs < fromMs || paidMs >= toMs) return sum;
-      return sum + invoice.total_minor;
-    }, 0);
-  }, [invoices, bounds]);
+  const collectedThisMonth = collectedQuery.data?.collectedMinor ?? null;
+  const collections = collectionsQuery.data;
 
   const targetByUser = useMemo(
     () => new Map(targets.map((target) => [target.user_id, target])),
@@ -171,9 +147,23 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
   );
 
   const firstError =
-    dealsQuery.error ?? stagesQuery.error ?? targetsQuery.error ?? teamQuery.error ?? null;
+    snapshotQuery.error ??
+    stagesQuery.error ??
+    targetsQuery.error ??
+    teamQuery.error ??
+    reportQuery.error ??
+    collectedQuery.error ??
+    collectionsQuery.error ??
+    null;
 
-  if (dealsQuery.isLoading || stagesQuery.isLoading || targetsQuery.isLoading) {
+  if (
+    snapshotQuery.isLoading ||
+    stagesQuery.isLoading ||
+    targetsQuery.isLoading ||
+    reportQuery.isLoading ||
+    collectedQuery.isLoading ||
+    collectionsQuery.isLoading
+  ) {
     return <LoadingState />;
   }
   if (firstError) {
@@ -182,13 +172,18 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
       <ErrorState
         message={mapErrorToArabic(firstError)}
         onRetry={() => {
-          void dealsQuery.refetch();
+          void snapshotQuery.refetch();
           void stagesQuery.refetch();
           void targetsQuery.refetch();
+          void reportQuery.refetch();
+          void collectedQuery.refetch();
+          void collectionsQuery.refetch();
         }}
       />
     );
   }
+
+  if (!forecast) return <LoadingState />;
 
   function handleSave(row: OwnerForecast) {
     if (!row.userId) return;
@@ -358,14 +353,16 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
 
           <p
             className={`text-[11px] leading-relaxed ${
-              reconciliation.ok ? 'text-emerald-700' : 'text-rose-600'
+              reconciliation?.ok ? 'text-emerald-700' : 'text-rose-600'
             }`}
           >
-            {reconciliation.ok
-              ? fillTemplate(ar.forecast.reconcileOk, {
-                  won: formatMoneyEGP(forecast.won.valueMinor),
-                })
-              : ar.forecast.reconcileFailed}
+            {reconciliation === null
+              ? ar.forecast.reconcilePending
+              : reconciliation.ok
+                ? fillTemplate(ar.forecast.reconcileOk, {
+                    won: formatMoneyEGP(forecast.won.valueMinor),
+                  })
+                : ar.forecast.reconcileFailed}
           </p>
 
           <div className="crm-card overflow-hidden rounded-xl">
@@ -486,7 +483,7 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
                   {ar.forecast.cashCollected}
                 </p>
                 <p className="text-sm font-bold text-slate-900 tabular-nums">
-                  {formatMoneyEGP(collectedThisMonth)}
+                  {collectedThisMonth === null ? '—' : formatMoneyEGP(collectedThisMonth)}
                 </p>
               </div>
               <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3">
@@ -494,7 +491,7 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
                   {ar.forecast.cashOutstanding}
                 </p>
                 <p className="text-sm font-bold text-slate-900 tabular-nums">
-                  {formatMoneyEGP(collections.outstandingMinor)}
+                  {collections ? formatMoneyEGP(collections.outstandingMinor) : '—'}
                 </p>
               </div>
             </div>

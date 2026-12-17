@@ -1,16 +1,25 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ar } from '../../i18n/ar';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDate, formatMoneyEGP } from '../../lib/format';
 import { fillTemplate } from '../../lib/template';
-import { useQuotationsQuery } from '../../features/quotations/queries';
+import {
+  useQuotationsPageQuery,
+  useQuotationTabCountsQuery,
+  useQuotationTotalsQuery,
+} from '../../features/quotations/queries';
+import type { QuotationSort, QuotationTab } from '../../features/quotations/api';
+import { useSearchParams } from 'react-router-dom';
+import { Pager } from '../../components/ui/table/Pager';
+import { SearchField } from '../../components/ui/table/SearchField';
+import { usePageClamp, useTableState } from '../../components/ui/table/useTableState';
 import { displayStatus, isExpired } from '../../features/quotations/status';
 import { todayInCairo } from '../../features/invoices/status';
 import { QuotationStatusBadge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { AnimatedCurrency } from '../../components/ui/Motion';
-import { PlusIcon, PrintIcon, QuotationsIcon, SearchIcon } from '../../components/ui/Icons';
+import { PlusIcon, PrintIcon, QuotationsIcon } from '../../components/ui/Icons';
 import {
   EmptyState,
   ErrorState,
@@ -24,52 +33,54 @@ const TABS: StatusTab[] = ['all', 'draft', 'sent', 'accepted', 'rejected', 'expi
 
 export function QuotationsPage() {
   const navigate = useNavigate();
-  const quotationsQuery = useQuotationsQuery();
-  const [search, setSearch] = useState('');
-  const [tab, setTab] = useState<StatusTab>('all');
-
   const today = todayInCairo();
-  const quotations = useMemo(() => quotationsQuery.data ?? [], [quotationsQuery.data]);
+  const [params, setParams] = useSearchParams();
+  const rawTab = params.get('status') ?? '';
+  const tab: QuotationTab = (TABS as string[]).includes(rawTab) ? (rawTab as QuotationTab) : 'all';
 
-  const withStatus = useMemo(
-    () => quotations.map((quotation) => ({ quotation, status: displayStatus(quotation, today) })),
-    [quotations, today]
+  const state = useTableState({
+    defaultSort: 'issue_date',
+    defaultDir: 'desc',
+    filterKeys: ['status'],
+  });
+
+  const quotationsQuery = useQuotationsPageQuery({
+    page: state.page,
+    pageSize: state.pageSize,
+    sort: state.sort as QuotationSort,
+    dir: state.dir,
+    search: state.search,
+    tab,
+  });
+  const tabCountsQuery = useQuotationTabCountsQuery();
+  const totalsQuery = useQuotationTotalsQuery(today);
+
+  const rows = quotationsQuery.data?.rows ?? [];
+  const total = quotationsQuery.data?.total ?? 0;
+  const page = usePageClamp(
+    state.page,
+    total,
+    state.pageSize,
+    state.setPage,
+    quotationsQuery.isSuccess
   );
 
-  const counts = useMemo(() => {
-    const base: Record<StatusTab, number> = {
-      all: withStatus.length,
-      draft: 0,
-      sent: 0,
-      accepted: 0,
-      rejected: 0,
-      expired: 0,
-    };
-    for (const row of withStatus) base[row.status] += 1;
-    return base;
-  }, [withStatus]);
+  /** Counters are head counts; the two money tiles come from quotation_totals. */
+  const counts = tabCountsQuery.data;
+  const totals = totalsQuery.data;
 
-  const values = useMemo(() => {
-    let acceptedMinor = 0;
-    let pendingMinor = 0;
-    for (const row of withStatus) {
-      if (row.status === 'accepted') acceptedMinor += row.quotation.total_minor;
-      if (row.status === 'sent') pendingMinor += row.quotation.total_minor;
-    }
-    return { acceptedMinor, pendingMinor };
-  }, [withStatus]);
+  const filtered = useMemo(
+    () => rows.map((quotation) => ({ quotation, status: displayStatus(quotation, today) })),
+    [rows, today]
+  );
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return withStatus.filter((row) => {
-      if (tab !== 'all' && row.status !== tab) return false;
-      if (!q) return true;
-      return (
-        row.quotation.number.toLowerCase().includes(q) ||
-        row.quotation.buyer_name.toLowerCase().includes(q)
-      );
-    });
-  }, [withStatus, search, tab]);
+  function setTab(next: QuotationTab) {
+    const query = new URLSearchParams(params);
+    if (next === 'all') query.delete('status');
+    else query.set('status', next);
+    query.delete('page');
+    setParams(query, { replace: true });
+  }
 
   const tabLabel: Record<StatusTab, string> = {
     all: ar.quotations.filterAll,
@@ -104,7 +115,7 @@ export function QuotationsPage() {
             onRetry={() => void quotationsQuery.refetch()}
           />
         )
-      ) : quotations.length === 0 ? (
+      ) : counts && counts.all === 0 ? (
         <EmptyState
           message={ar.quotations.empty}
           actionLabel={ar.quotations.addButton}
@@ -115,33 +126,33 @@ export function QuotationsPage() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="crm-card animate-card-rise rounded-xl p-4">
               <p className="text-xs font-medium text-slate-500">{ar.quotations.kpiCount}</p>
-              <p className="mt-1 text-2xl font-bold text-slate-900 tabular-nums">{counts.all}</p>
+              <p className="mt-1 text-2xl font-bold text-slate-900 tabular-nums">{counts ? counts.all : '—'}</p>
               <p className="mt-0.5 text-[11px] text-slate-400">
-                {fillTemplate(ar.quotations.kpiCountHint, { drafts: counts.draft })}
+                {fillTemplate(ar.quotations.kpiCountHint, { drafts: counts?.draft ?? 0 })}
               </p>
             </div>
             <div className="crm-card animate-card-rise stagger-1 rounded-xl p-4">
               <p className="text-xs font-medium text-slate-500">{ar.quotations.kpiAccepted}</p>
               <p className="mt-1 text-2xl font-bold text-emerald-600">
-                <AnimatedCurrency amountMinor={values.acceptedMinor} />
+                <AnimatedCurrency amountMinor={totals?.acceptedMinor ?? 0} />
               </p>
             </div>
             <div className="crm-card animate-card-rise stagger-2 rounded-xl p-4">
               <p className="text-xs font-medium text-slate-500">{ar.quotations.kpiPending}</p>
               <p className="mt-1 text-2xl font-bold text-blue-600">
-                <AnimatedCurrency amountMinor={values.pendingMinor} />
+                <AnimatedCurrency amountMinor={totals?.pendingMinor ?? 0} />
               </p>
               <p className="mt-0.5 text-[11px] text-slate-400">
-                {fillTemplate(ar.quotations.kpiPendingHint, { count: counts.sent })}
+                {fillTemplate(ar.quotations.kpiPendingHint, { count: counts?.sent ?? 0 })}
               </p>
             </div>
             <div className="crm-card animate-card-rise stagger-3 rounded-xl p-4">
               <p className="text-xs font-medium text-slate-500">{ar.quotations.kpiExpired}</p>
               <p className="mt-1 text-2xl font-bold text-amber-600 tabular-nums">
-                {counts.expired}
+                {counts ? counts.all : '—'}
               </p>
               <p className="mt-0.5 text-[11px] text-slate-400">
-                {fillTemplate(ar.quotations.kpiExpiredHint, { count: counts.expired })}
+                {fillTemplate(ar.quotations.kpiExpiredHint, { count: counts?.expired ?? 0 })}
               </p>
             </div>
           </div>
@@ -163,22 +174,17 @@ export function QuotationsPage() {
                   <span
                     className={`tabular-nums ${tab === value ? 'text-white/80' : 'text-slate-400'}`}
                   >
-                    {counts[value]}
+                    {counts ? counts[value] : '—'}
                   </span>
                 </button>
               ))}
             </div>
 
-            <div className="relative">
-              <input
-                type="search"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder={ar.quotations.searchPlaceholder}
-                className="h-8 w-full rounded-md border border-slate-200 bg-slate-50/70 ps-8 pe-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none"
-              />
-              <SearchIcon className="pointer-events-none absolute start-2.5 top-2 h-4 w-4 text-slate-400" />
-            </div>
+            <SearchField
+              value={state.searchInput}
+              onChange={state.setSearchInput}
+              placeholder={ar.quotations.searchPlaceholder}
+            />
           </div>
 
           {filtered.length === 0 ? (
@@ -317,6 +323,14 @@ export function QuotationsPage() {
                   </tbody>
                 </table>
               </div>
+              <Pager
+                page={page}
+                pageSize={state.pageSize}
+                total={total}
+                onPage={state.setPage}
+                onPageSize={state.setPageSize}
+                disabled={quotationsQuery.isFetching}
+              />
             </>
           )}
         </>

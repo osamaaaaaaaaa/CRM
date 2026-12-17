@@ -56,10 +56,10 @@ describe('quotation status', () => {
     expect(isEditable(quotation({ status: 'draft', invoice_id: 'inv-1' }))).toBe(false);
   });
 
-  it('converts only an accepted quotation that has no invoice yet', () => {
+  it('converts a quotation the customer has not refused, once', () => {
     expect(canConvert(quotation({ status: 'accepted' }))).toBe(true);
     expect(canConvert(quotation({ status: 'accepted', invoice_id: 'inv-1' }))).toBe(false);
-    expect(canConvert(quotation({ status: 'draft' }))).toBe(false);
+    expect(canConvert(quotation({ status: 'draft' }))).toBe(true);
     expect(canConvert(quotation({ status: 'rejected' }))).toBe(false);
     expect(isConverted(quotation({ invoice_id: 'inv-1' }))).toBe(true);
     expect(isConverted(quotation({}))).toBe(false);

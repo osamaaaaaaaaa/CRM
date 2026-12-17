@@ -134,7 +134,7 @@ describe('formatCustomValue', () => {
   });
 
   it('shows a date in Cairo, on the same day it was stored', () => {
-    expect(formatCustomValue(field({ field_type: 'date' }), '2026-12-31')).toContain('2026');
+    expect(formatCustomValue(field({ field_type: 'date' }), '2026-12-31')).toContain('٢٠٢٦');
   });
 
   it('returns nothing for an empty value', () => {

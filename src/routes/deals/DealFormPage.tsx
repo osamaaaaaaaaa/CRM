@@ -28,6 +28,7 @@ import { useLeadsQuery } from '../../features/leads/queries';
 import { getStageDotClass } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Input, Textarea } from '../../components/ui/Input';
+import { DateField } from '../../components/ui/DateField';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { useToast } from '../../components/ui/useToast';
 import { ArrowBackIcon } from '../../components/ui/Icons';
@@ -321,11 +322,10 @@ export function DealFormPage() {
             {ar.deals.sectionSchedule}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
+            <DateField
               label={ar.deals.expectedCloseLabel}
-              type="date"
-              dir="ltr"
-              {...register('expected_close_date')}
+              value={watch('expected_close_date') ?? ''}
+              onChange={(day) => setValue('expected_close_date', day, { shouldDirty: true })}
             />
             {selectedStage?.is_lost ? (
               <Input label={ar.deals.lostReasonLabel} {...register('lost_reason')} />
@@ -358,7 +358,7 @@ export function DealFormPage() {
             {ar.common.cancel}
           </Button>
           <Button type="submit" disabled={isSubmitting}>
-            {ar.common.save}
+            {isSubmitting ? ar.common.saving : ar.common.save}
           </Button>
         </div>
       </form>

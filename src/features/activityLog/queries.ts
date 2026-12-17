@@ -1,5 +1,12 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { ACTIVITY_LOG_PAGE_SIZE, listActivityActors, listActivityLog } from './api';
+import { useServerPage } from '../table/queries';
+import type { PageSize, SortDir } from '../../lib/paging';
+import {
+  ACTIVITY_LOG_PAGE_SIZE,
+  listActivityActors,
+  listActivityLog,
+  listActivityLogPage,
+} from './api';
 import type { ActivityLogFilters } from './types';
 
 export const activityLogKeys = {
@@ -24,6 +31,20 @@ export function useActivityLogQuery(filters: ActivityLogFilters, enabled: boolea
       lastPage.length < ACTIVITY_LOG_PAGE_SIZE ? undefined : lastOffset + ACTIVITY_LOG_PAGE_SIZE,
     enabled,
   });
+}
+
+export function useActivityLogPageQuery(
+  filters: ActivityLogFilters,
+  page: number,
+  pageSize: PageSize,
+  dir: SortDir,
+  enabled: boolean
+) {
+  return useServerPage(
+    ['activity-log', 'page', filters, page, pageSize, dir],
+    () => listActivityLogPage(filters, page, pageSize, dir),
+    { enabled }
+  );
 }
 
 export function useActivityActorsQuery(enabled: boolean) {

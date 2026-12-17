@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ar } from '../../i18n/ar';
+import { fillTemplate } from '../../lib/template';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDate, formatCairoDateTime, formatMoneyEGP } from '../../lib/format';
 import { formatQuantity } from '../../features/invoices/totals';
@@ -84,6 +85,9 @@ export function PurchaseOrderDetailPage() {
 
   const order = orderQuery.data;
   const lines = linesQuery.data ?? [];
+  /** The first ten lines; the rest stay behind the line count, so the totals stay on screen. */
+  const PREVIEW_LINES = 10;
+  const shownLines = lines.slice(0, PREVIEW_LINES);
   const status = order.status as PurchaseOrderStatus;
   const isClosed = status === 'received' || status === 'cancelled';
 
@@ -271,7 +275,7 @@ export function PurchaseOrderDetailPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {lines.map((line) => {
+                {shownLines.map((line) => {
                   const item = itemsById.get(line.stock_item_id);
                   return (
                     <tr key={line.id} className="hover:bg-blue-50/30">
@@ -300,6 +304,11 @@ export function PurchaseOrderDetailPage() {
                 })}
               </tbody>
             </table>
+            {lines.length > PREVIEW_LINES ? (
+              <p className="border-t border-slate-100 px-3 py-2.5 text-[11px] text-slate-500">
+                {fillTemplate(ar.list.previewHidden, { count: lines.length - PREVIEW_LINES })}
+              </p>
+            ) : null}
           </div>
         )}
       </div>

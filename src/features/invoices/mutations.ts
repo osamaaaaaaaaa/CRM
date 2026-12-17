@@ -1,7 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { createInvoice, deleteInvoice, updateInvoice, updateInvoiceStatus } from './api';
+
+import { createInvoice, updateInvoice, updateInvoiceStatus, voidInvoice } from './api';
 import { invoicesKeys } from './queries';
-import type { InvoiceInput, InvoiceStatus } from './types';
+import { paymentsKeys } from '../payments/queries';
+import type { InvoiceInput } from './types';
 
 export function useCreateInvoiceMutation() {
   const queryClient = useQueryClient();
@@ -28,7 +30,7 @@ export function useUpdateInvoiceMutation() {
 export function useUpdateInvoiceStatusMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, status }: { id: string; status: InvoiceStatus }) =>
+    mutationFn: ({ id, status }: { id: string; status: 'draft' | 'sent' }) =>
       updateInvoiceStatus(id, status),
     onSuccess: (invoice) => {
       void queryClient.invalidateQueries({ queryKey: invoicesKeys.all });
@@ -37,12 +39,15 @@ export function useUpdateInvoiceStatusMutation() {
   });
 }
 
-export function useDeleteInvoiceMutation() {
+/** Cancelling keeps the row and its number, so only the lists have to be refreshed. */
+export function useVoidInvoiceMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => deleteInvoice(id),
-    onSuccess: () => {
+    mutationFn: ({ id, reason }: { id: string; reason: string }) => voidInvoice(id, reason),
+    onSuccess: (invoice) => {
       void queryClient.invalidateQueries({ queryKey: invoicesKeys.all });
+      void queryClient.invalidateQueries({ queryKey: invoicesKeys.detail(invoice.id) });
+      void queryClient.invalidateQueries({ queryKey: paymentsKeys.all });
     },
   });
 }
