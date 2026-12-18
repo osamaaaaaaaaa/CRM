@@ -1,0 +1,1 @@
+create policy email_activities_are_personal on public.activities as restrictive for all to authenticated using (kind <> 'email' or created_by = (select auth.uid())) with check (kind <> 'email' or created_by = (select auth.uid()));

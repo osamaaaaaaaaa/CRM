@@ -1,247 +1,36 @@
-/**
- * `mail` — the server half of email inside the CRM.
- *
- * The app is a public static bundle, so the Google OAuth client secret can never
- * be in it. This function owns the secret, does the code exchange, and keeps the
- * refresh token in `public.email_credentials`, a table no signed-in browser can
- * read (see supabase/migrations/20261215220000_email_accounts.sql). The browser
- * only ever holds its own Supabase session token.
- *
- * Routes
- *   GET  ?code=…&state=…            the OAuth callback Google redirects to
- *   POST { action: 'connect' }      { url } to send the browser to Google
- *   POST { action: 'status' }       { configured, connected, address }
- *   POST { action: 'thread', address }   { messages }
- *   POST { action: 'send', to, subject, body, threadId?, inReplyTo?, references? }
- *   POST { action: 'disconnect' }
- *
- * Secrets
- *   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET   the OAuth client (required)
- *   APP_URL                                  where the callback returns to
- *   MAIL_STATE_SECRET                        optional HMAC key for the OAuth state
- *   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY  provided by the platform
- */
-
+import { addressOf, base64UrlEncode, type ParsedMail } from './gmail.ts';
+import { gmailProvider, MailError, type ProviderTokens } from './provider.ts';
 import {
-  base64UrlEncode,
-  buildMimeMessage,
-  buildSearchQuery,
-  encodeUtf8,
-  normalizeEmail,
-  parseMessage,
-  type ParsedMail,
-} from './gmail.ts';
+  callbackPath,
+  decryptCredential,
+  encryptCredential,
+  messageMatches,
+  recordColumns,
+  recordLinks,
+  recordRef,
+  searchWindow,
+  type RecordKind,
+  type RecordRef,
+} from './guard.ts';
 
-// `Deno` is not in the app's TypeScript or ESLint scope, so it is reached through
-// globalThis instead of a bare global, the same way the ai-assist function does.
-interface DenoRuntime {
+interface Runtime {
   env: { get(name: string): string | undefined };
   serve(handler: (request: Request) => Promise<Response>): void;
 }
-
-const runtime = (globalThis as unknown as { Deno: DenoRuntime }).Deno;
-
-const CORS_HEADERS: Record<string, string> = {
+const runtime = (globalThis as unknown as { Deno: Runtime }).Deno;
+const env = (name: string) => runtime.env.get(name);
+const PAGE = 20;
+const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
 };
 
-/** Read and send, and nothing else: no labels, no drafts, no settings, no delete. */
-const SCOPES = [
-  'https://www.googleapis.com/auth/gmail.readonly',
-  'https://www.googleapis.com/auth/gmail.send',
-];
-
-const GOOGLE_AUTHORIZE = 'https://accounts.google.com/o/oauth2/v2/auth';
-const GOOGLE_TOKEN = 'https://oauth2.googleapis.com/token';
-const GOOGLE_USERINFO = 'https://www.googleapis.com/oauth2/v3/userinfo';
-const GOOGLE_REVOKE = 'https://oauth2.googleapis.com/revoke';
-const GMAIL_API = 'https://gmail.googleapis.com/gmail/v1/users/me';
-
-const MAX_MESSAGES = 8;
-const STATE_TTL_MS = 15 * 60_000;
-const GOOGLE_TIMEOUT_MS = 20_000;
-
-function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
-  });
+interface User {
+  id: string;
+  tenant: string;
 }
-
-function fail(code: string, message: string, status: number): Response {
-  return json({ ok: false, code, message }, status);
-}
-
-function env(name: string): string | undefined {
-  try {
-    return runtime.env.get(name);
-  } catch {
-    return undefined;
-  }
-}
-
-class MailError extends Error {
-  readonly code: string;
-
-  constructor(code: string, message = code) {
-    super(message);
-    this.code = code;
-  }
-}
-
-/* ------------------------------------------------------------------ google */
-
-interface TokenResponse {
-  access_token?: string;
-  refresh_token?: string;
-  expires_in?: number;
-  scope?: string;
-  error?: string;
-  error_description?: string;
-}
-
-async function fetchWithTimeout(url: string, init: RequestInit): Promise<Response> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), GOOGLE_TIMEOUT_MS);
-  try {
-    return await fetch(url, { ...init, signal: controller.signal });
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-function clientId(): string {
-  const value = env('GOOGLE_CLIENT_ID');
-  if (!value) throw new MailError('not_configured');
-  return value;
-}
-
-function clientSecret(): string {
-  const value = env('GOOGLE_CLIENT_SECRET');
-  if (!value) throw new MailError('not_configured');
-  return value;
-}
-
-function redirectUri(): string {
-  const base = env('SUPABASE_URL');
-  if (!base) throw new MailError('not_configured');
-  return `${base.replace(/\/$/, '')}/functions/v1/mail`;
-}
-
-function appUrl(): string {
-  return (env('APP_URL') ?? 'https://rawafed-crm.web.app').replace(/\/$/, '');
-}
-
-async function postForm(url: string, form: Record<string, string>): Promise<TokenResponse> {
-  const response = await fetchWithTimeout(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams(form).toString(),
-  });
-  const text = await response.text();
-  try {
-    return JSON.parse(text) as TokenResponse;
-  } catch {
-    throw new MailError('google_error', text.slice(0, 200));
-  }
-}
-
-function exchangeCode(code: string): Promise<TokenResponse> {
-  return postForm(GOOGLE_TOKEN, {
-    code,
-    client_id: clientId(),
-    client_secret: clientSecret(),
-    redirect_uri: redirectUri(),
-    grant_type: 'authorization_code',
-  });
-}
-
-function refreshAccessToken(refreshToken: string): Promise<TokenResponse> {
-  return postForm(GOOGLE_TOKEN, {
-    refresh_token: refreshToken,
-    client_id: clientId(),
-    client_secret: clientSecret(),
-    grant_type: 'refresh_token',
-  });
-}
-
-async function profileEmail(accessToken: string): Promise<string | null> {
-  const response = await fetchWithTimeout(GOOGLE_USERINFO, {
-    headers: { Authorization: `Bearer ${accessToken}` },
-  });
-  if (!response.ok) return null;
-  const profile = (await response.json()) as { email?: unknown };
-  return typeof profile.email === 'string' ? normalizeEmail(profile.email) : null;
-}
-
-/* -------------------------------------------------------------------- state */
-
-interface StatePayload {
-  /** the user the token belongs to */
-  u: string;
-  /** the tenant it was connected from */
-  t: string;
-  /** expiry, ms since epoch */
-  e: number;
-  /** the app path to return to */
-  r: string;
-}
-
-async function hmac(secret: string, message: string): Promise<string> {
-  const key = await crypto.subtle.importKey(
-    'raw',
-    encodeUtf8(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign']
-  );
-  const signature = await crypto.subtle.sign('HMAC', key, encodeUtf8(message));
-  return base64UrlEncode(new Uint8Array(signature));
-}
-
-function stateSecret(): string {
-  return env('MAIL_STATE_SECRET') ?? clientSecret();
-}
-
-async function signState(payload: StatePayload): Promise<string> {
-  const body = base64UrlEncode(encodeUtf8(JSON.stringify(payload)));
-  return `${body}.${await hmac(stateSecret(), body)}`;
-}
-
-async function readState(state: string): Promise<StatePayload | null> {
-  const [body, signature] = state.split('.');
-  if (!body || !signature) return null;
-  const expected = await hmac(stateSecret(), body);
-  if (expected.length !== signature.length) return null;
-  let mismatch = 0;
-  for (let i = 0; i < expected.length; i += 1) {
-    mismatch |= expected.charCodeAt(i) ^ signature.charCodeAt(i);
-  }
-  if (mismatch !== 0) return null;
-  try {
-    const payload = JSON.parse(new TextDecoder().decode(decodeStateBody(body))) as StatePayload;
-    if (typeof payload.u !== 'string' || typeof payload.t !== 'string') return null;
-    if (typeof payload.e !== 'number' || payload.e < Date.now()) return null;
-    return payload;
-  } catch {
-    return null;
-  }
-}
-
-function decodeStateBody(body: string): Uint8Array {
-  const normalised = body.replace(/-/g, '+').replace(/_/g, '/');
-  const padded = normalised + '='.repeat((4 - (normalised.length % 4)) % 4);
-  const binary = atob(padded);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-  return bytes;
-}
-
-/* ----------------------------------------------------------------------- db */
-
-interface AccountRow {
+interface Account {
   id: string;
   tenant_id: string;
   user_id: string;
@@ -249,453 +38,681 @@ interface AccountRow {
   scopes: string[];
   status: string;
 }
-
-interface CredentialsRow {
-  account_id: string;
+interface Credentials {
+  token_version: string;
   refresh_token: string;
   access_token: string | null;
   access_expires_at: string | null;
 }
-
-function supabaseUrl(): string {
-  const value = env('SUPABASE_URL');
-  if (!value) throw new MailError('not_configured');
-  return value.replace(/\/$/, '');
+interface Attempt {
+  tenant_id: string;
+  user_id: string;
+  nonce: string;
+  verifier: string;
+  expires_at: string;
 }
+interface Watch {
+  id: string;
+  account_id: string;
+  tenant_id: string;
+  user_id: string;
+  record_kind: RecordKind;
+  record_id: string;
+  address: string;
+  synced_through: string | null;
+  scan_started_at: string | null;
+  page_token: string | null;
+  lease: string | null;
+}
+interface Stored {
+  id: string;
+  provider_id: string;
+  mailbox: string;
+  thread_id: string;
+  internet_id: string | null;
+  sender: string;
+  recipient: string;
+  subject: string;
+  snippet: string;
+  body: string;
+  message_at: string;
+}
+const now = () => new Date().toISOString();
+const future = (ms: number) => new Date(Date.now() + ms).toISOString();
+const sameUser = (user: User, account: Account) =>
+  account.user_id === user.id && account.tenant_id === user.tenant;
+const eq = (value: string) => `eq.${value}`;
 
-function serviceKey(): string {
-  const value = env('MAIL_SERVICE_KEY') ?? env('SUPABASE_SERVICE_ROLE_KEY');
-  if (!value) throw new MailError('not_configured');
+function required(name: string): string {
+  const value = env(name);
+  if (!value) throw new MailError('not_configured', 503);
   return value;
 }
+function supabaseUrl() {
+  return required('SUPABASE_URL').replace(/\/$/, '');
+}
+function redirectUri() {
+  return `${supabaseUrl()}/functions/v1/mail`;
+}
+function configured() {
+  return Boolean(
+    env('GOOGLE_CLIENT_ID') && env('GOOGLE_CLIENT_SECRET') && env('MAIL_CREDENTIAL_KEY')
+  );
+}
+function json(body: unknown, status = 200) {
+  return Response.json(body, { status, headers: { ...CORS, 'Cache-Control': 'no-store' } });
+}
+function error(code: string, status: number) {
+  return json({ ok: false, code }, status);
+}
+function text(value: unknown, max: number): string {
+  return typeof value === 'string' ? value.slice(0, max) : '';
+}
+function authenticated(token: string) {
+  return { Authorization: `Bearer ${token}` };
+}
+function fetchWithTimeout(url: RequestInfo | URL, init: RequestInit = {}) {
+  return fetch(url, { ...init, signal: AbortSignal.timeout(12_000) });
+}
 
-async function db(path: string, init: RequestInit = {}): Promise<Response> {
-  const key = serviceKey();
-  return fetchWithTimeout(`${supabaseUrl()}/rest/v1/${path}`, {
-    ...init,
+const provider = gmailProvider(
+  () => ({
+    clientId: required('GOOGLE_CLIENT_ID'),
+    clientSecret: required('GOOGLE_CLIENT_SECRET'),
+    redirectUri: redirectUri(),
+  }),
+  fetchWithTimeout
+);
+
+async function db<T>(
+  table: string,
+  query: Record<string, string> = {},
+  method = 'GET',
+  body?: unknown,
+  prefer = 'return=representation'
+): Promise<T> {
+  const key = env('MAIL_SERVICE_KEY') ?? required('SUPABASE_SERVICE_ROLE_KEY');
+  const response = await fetchWithTimeout(
+    `${supabaseUrl()}/rest/v1/${table}?${new URLSearchParams(query)}`,
+    {
+      method,
+      headers: {
+        ...authenticated(key),
+        apikey: key,
+        'Content-Type': 'application/json',
+        Prefer: prefer,
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    }
+  );
+  if (!response.ok) throw new MailError('db_error');
+  if (response.status === 204 || prefer.includes('return=minimal')) return undefined as T;
+  return (await response.json()) as T;
+}
+function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
+  return db(`rpc/${name}`, {}, 'POST', args);
+}
+
+async function active(user: User): Promise<boolean> {
+  const result = await db<Array<{ id: string }>>('memberships', {
+    select: 'id,tenants!inner(status)',
+    user_id: eq(user.id),
+    tenant_id: eq(user.tenant),
+    status: 'eq.active',
+    'tenants.status': 'eq.active',
+    limit: '1',
+  });
+  return result.length > 0;
+}
+async function signedIn(request: Request): Promise<User | null> {
+  const auth = request.headers.get('Authorization');
+  if (!auth?.startsWith('Bearer ')) return null;
+  const apikey = env('SUPABASE_ANON_KEY') ?? required('SUPABASE_PUBLISHABLE_KEY');
+  const response = await fetchWithTimeout(`${supabaseUrl()}/auth/v1/user`, {
+    headers: { Authorization: auth, apikey },
+  });
+  if (!response.ok) return null;
+  const data = (await response.json()) as { id?: string; app_metadata?: { tenant_id?: string } };
+  if (!data.id || !data.app_metadata?.tenant_id) return null;
+  const user = { id: data.id, tenant: data.app_metadata.tenant_id };
+  return (await active(user)) ? user : null;
+}
+
+function boundary(user: User) {
+  return { tenant_id: eq(user.tenant), user_id: eq(user.id) };
+}
+async function accountFor(user: User): Promise<Account | null> {
+  return (
+    (
+      await db<Account[]>('email_accounts', {
+        ...boundary(user),
+        provider: eq(provider.id),
+        limit: '1',
+      })
+    )[0] ?? null
+  );
+}
+async function credentialsFor(account: Account): Promise<Credentials | null> {
+  return (
+    (await db<Credentials[]>('email_credentials', { account_id: eq(account.id), limit: '1' }))[0] ??
+    null
+  );
+}
+function context(account: Account, purpose: 'refresh' | 'access') {
+  return `${account.tenant_id}/${account.user_id}/${provider.id}/${account.address}/${purpose}`;
+}
+function credentialKey() {
+  return required('MAIL_CREDENTIAL_KEY');
+}
+function expiry(tokens: ProviderTokens) {
+  return tokens.expires_in ? future(tokens.expires_in * 1000) : null;
+}
+
+async function dropConnection(account: Account, version: string) {
+  return await rpc<boolean>('mail_drop_connection', {
+    p_tenant: account.tenant_id,
+    p_user: account.user_id,
+    p_account: account.id,
+    p_version: version,
+  });
+}
+async function accessToken(account: Account): Promise<string> {
+  const credentials = await credentialsFor(account);
+  if (!credentials?.refresh_token.startsWith('gcm1.')) throw new MailError('needs_reconnect', 409);
+  const secret = credentialKey();
+  let refresh: string;
+  try {
+    if (
+      credentials.access_token &&
+      Date.parse(credentials.access_expires_at ?? '') > Date.now() + 60_000
+    ) {
+      return await decryptCredential(secret, context(account, 'access'), credentials.access_token);
+    }
+    refresh = await decryptCredential(
+      secret,
+      context(account, 'refresh'),
+      credentials.refresh_token
+    );
+  } catch {
+    throw new MailError('needs_reconnect', 409);
+  }
+  const tokens = await provider.refresh(refresh);
+  if (!tokens.access_token) {
+    if (tokens.error === 'invalid_grant') {
+      await dropConnection(account, credentials.token_version);
+      throw new MailError('needs_reconnect', 409);
+    }
+    throw new MailError('google_error');
+  }
+  const updated = await db<Array<unknown>>(
+    'email_credentials',
+    {
+      account_id: eq(account.id),
+      token_version: eq(credentials.token_version),
+      select: 'account_id',
+    },
+    'PATCH',
+    {
+      access_token: await encryptCredential(
+        secret,
+        context(account, 'access'),
+        tokens.access_token
+      ),
+      access_expires_at: expiry(tokens),
+      ...(tokens.refresh_token ? { token_version: crypto.randomUUID() } : {}),
+      refresh_token: tokens.refresh_token
+        ? await encryptCredential(secret, context(account, 'refresh'), tokens.refresh_token)
+        : credentials.refresh_token,
+    }
+  );
+  if (updated.length === 0) throw new MailError('needs_reconnect', 409);
+  return tokens.access_token;
+}
+
+async function connect(user: User) {
+  if (!configured()) throw new MailError('not_configured', 503);
+  const nonce = crypto.randomUUID();
+  const verifier = base64UrlEncode(crypto.getRandomValues(new Uint8Array(32)));
+  await db(
+    'mail_connect_attempts',
+    { on_conflict: 'tenant_id,user_id' },
+    'POST',
+    {
+      tenant_id: user.tenant,
+      user_id: user.id,
+      nonce,
+      verifier,
+      expires_at: future(10 * 60_000),
+    },
+    'resolution=merge-duplicates,return=minimal'
+  );
+  return json({ ok: true, url: await provider.authorize(nonce, verifier) });
+}
+function callback(request: Request) {
+  const search = new URL(request.url).searchParams;
+  const dest = new URL(callbackPath(), env('APP_URL') ?? 'https://rawafed-crm.web.app');
+  // Do not exchange here: the first-party app must prove it still has the CRM
+  // session that started this attempt. Fragments are not sent to the web host.
+  const result = new URLSearchParams();
+  if (search.has('error')) result.set('mail_error', 'denied');
+  else {
+    result.set('mail_code', text(search.get('code'), 4096));
+    result.set('mail_state', text(search.get('state'), 36));
+  }
+  dest.hash = result.toString();
+  return new Response(null, {
+    status: 302,
     headers: {
-      apikey: key,
-      Authorization: `Bearer ${key}`,
-      'Content-Type': 'application/json',
-      Prefer: 'return=representation',
-      ...((init.headers as Record<string, string> | undefined) ?? {}),
+      Location: dest.toString(),
+      'Cache-Control': 'no-store',
+      'Referrer-Policy': 'no-referrer',
     },
   });
 }
-
-async function findAccount(userId: string): Promise<AccountRow | null> {
-  const response = await db(
-    `email_accounts?user_id=eq.${encodeURIComponent(userId)}&provider=eq.gmail&select=id,tenant_id,user_id,address,scopes,status`
-  );
-  if (!response.ok) throw new MailError('db_error', `read account ${response.status}`);
-  const rows = (await response.json()) as AccountRow[];
-  return rows[0] ?? null;
-}
-
-async function findCredentials(accountId: string): Promise<CredentialsRow | null> {
-  const response = await db(
-    `email_credentials?account_id=eq.${encodeURIComponent(accountId)}&select=account_id,refresh_token,access_token,access_expires_at`
-  );
-  if (!response.ok) throw new MailError('db_error', `read credentials ${response.status}`);
-  const rows = (await response.json()) as CredentialsRow[];
-  return rows[0] ?? null;
-}
-
-async function saveAccount(
-  userId: string,
-  tenantId: string,
-  address: string,
-  scopes: string[]
-): Promise<AccountRow> {
-  const response = await db('email_accounts?on_conflict=user_id,provider', {
-    method: 'POST',
-    headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
-    body: JSON.stringify([
-      {
-        user_id: userId,
-        tenant_id: tenantId,
-        provider: 'gmail',
-        address,
-        scopes,
-        status: 'connected',
-        connected_at: new Date().toISOString(),
-      },
-    ]),
-  });
-  if (!response.ok) throw new MailError('db_error', `save account ${response.status}`);
-  const rows = (await response.json()) as AccountRow[];
-  const row = rows[0];
-  if (!row) throw new MailError('db_error', 'save account returned no row');
-  return row;
-}
-
-async function saveCredentials(
-  accountId: string,
-  tokens: TokenResponse,
-  refresh: string
-): Promise<void> {
-  const expiresAt =
-    typeof tokens.expires_in === 'number'
-      ? new Date(Date.now() + tokens.expires_in * 1000).toISOString()
-      : null;
-  const response = await db('email_credentials?on_conflict=account_id', {
-    method: 'POST',
-    headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-    body: JSON.stringify([
-      {
-        account_id: accountId,
-        refresh_token: refresh,
-        access_token: tokens.access_token ?? null,
-        access_expires_at: expiresAt,
-      },
-    ]),
-  });
-  if (!response.ok) throw new MailError('db_error', `save credentials ${response.status}`);
-}
-
-async function touchAccount(accountId: string): Promise<void> {
-  await db(`email_accounts?id=eq.${encodeURIComponent(accountId)}`, {
-    method: 'PATCH',
-    headers: { Prefer: 'return=minimal' },
-    body: JSON.stringify({ last_used_at: new Date().toISOString() }),
-  });
-}
-
-async function markRevoked(accountId: string): Promise<void> {
-  await db(`email_accounts?id=eq.${encodeURIComponent(accountId)}`, {
-    method: 'PATCH',
-    headers: { Prefer: 'return=minimal' },
-    body: JSON.stringify({ status: 'revoked' }),
-  });
-}
-
-async function deleteCredentials(accountId: string): Promise<void> {
-  await db(`email_credentials?account_id=eq.${encodeURIComponent(accountId)}`, {
-    method: 'DELETE',
-    headers: { Prefer: 'return=minimal' },
-  });
-}
-
-/**
- * A usable access token, refreshed when it is close to expiring. Google can also
- * retire a refresh token (the user revoked access, or a testing-mode consent
- * screen expired after seven days); that comes back as `invalid_grant`, and the
- * only honest answer then is "reconnect", not a silent retry.
- */
-async function accessTokenFor(account: AccountRow): Promise<string> {
-  const credentials = await findCredentials(account.id);
-  if (!credentials) throw new MailError('not_connected');
-
-  const expiresAt = credentials.access_expires_at
-    ? Date.parse(credentials.access_expires_at)
-    : Number.NaN;
-  if (credentials.access_token && expiresAt > Date.now() + 60_000) {
-    return credentials.access_token;
+async function finishConnection(user: User, input: Record<string, unknown>) {
+  const nonce = text(input.state, 37);
+  const code = text(input.code, 4096);
+  if (!code || !/^[a-f\d-]{36}$/.test(nonce)) throw new MailError('invalid_state', 400);
+  const attempt = (
+    await db<Attempt[]>('mail_connect_attempts', {
+      ...boundary(user),
+      nonce: eq(nonce),
+      expires_at: `gt.${now()}`,
+      limit: '1',
+    })
+  )[0];
+  if (!attempt) throw new MailError('invalid_state', 400);
+  const tokens = await provider.exchange(code, attempt.verifier);
+  const scopes = (tokens.scope ?? '').split(/\s+/);
+  if (
+    !tokens.access_token ||
+    !tokens.refresh_token ||
+    !provider.scopes.every((scope) => scopes.includes(scope))
+  ) {
+    throw new MailError('consent_incomplete', 400);
   }
-
-  const refreshed = await refreshAccessToken(credentials.refresh_token);
-  if (!refreshed.access_token) {
-    if (refreshed.error === 'invalid_grant') {
-      await markRevoked(account.id);
-      await deleteCredentials(account.id);
-      throw new MailError('needs_reconnect');
-    }
-    throw new MailError(
-      'google_error',
-      refreshed.error_description ?? refreshed.error ?? 'refresh'
-    );
-  }
-  await saveCredentials(account.id, refreshed, credentials.refresh_token);
-  return refreshed.access_token;
+  const address = await provider.profile(tokens.access_token);
+  if (!address) throw new MailError('bad_response', 502);
+  const encryption = {
+    id: '',
+    tenant_id: user.tenant,
+    user_id: user.id,
+    address,
+    status: 'connected',
+    scopes,
+  };
+  await rpc('mail_store_connection', {
+    p_tenant: user.tenant,
+    p_user: user.id,
+    p_address: address,
+    p_scopes: scopes,
+    p_nonce: nonce,
+    p_refresh: await encryptCredential(
+      credentialKey(),
+      context(encryption, 'refresh'),
+      tokens.refresh_token
+    ),
+    p_access: await encryptCredential(
+      credentialKey(),
+      context(encryption, 'access'),
+      tokens.access_token
+    ),
+    p_expiry: expiry(tokens),
+  });
+  return json({ ok: true });
 }
 
-/* ------------------------------------------------------------------- routes */
-
-interface SignedInUser {
-  id: string;
-  tenantId: string;
-}
-
-async function signedInUser(request: Request): Promise<SignedInUser | null> {
-  const authorization = request.headers.get('Authorization') ?? '';
-  const token = authorization.toLowerCase().startsWith('bearer ')
-    ? authorization.slice(7).trim()
-    : '';
-  if (token === '') return null;
-
-  const baseUrl = env('SUPABASE_URL');
-  const publicKey = env('SUPABASE_ANON_KEY') ?? env('SUPABASE_PUBLISHABLE_KEY');
-  if (!baseUrl || !publicKey) return null;
-
+async function disconnect(user: User) {
+  await db('mail_connect_attempts', boundary(user), 'DELETE', undefined, 'return=minimal');
+  const account = await accountFor(user);
+  if (!account) return json({ ok: true });
+  const credentials = await credentialsFor(account);
+  if (!credentials) return json({ ok: true });
+  if (!(await dropConnection(account, credentials.token_version))) throw new MailError('db_error');
   try {
-    const response = await fetchWithTimeout(`${baseUrl.replace(/\/$/, '')}/auth/v1/user`, {
-      headers: { apikey: publicKey, Authorization: `Bearer ${token}` },
-    });
-    if (!response.ok) return null;
-    const user = (await response.json()) as {
-      id?: unknown;
-      app_metadata?: { tenant_id?: unknown };
-    };
-    const id = typeof user.id === 'string' ? user.id : '';
-    const tenantId =
-      typeof user.app_metadata?.tenant_id === 'string' ? user.app_metadata.tenant_id : '';
-    if (id === '' || tenantId === '') return null;
-    return { id, tenantId };
+    const refresh = credentials.refresh_token.startsWith('gcm1.')
+      ? await decryptCredential(
+          credentialKey(),
+          context(account, 'refresh'),
+          credentials.refresh_token
+        )
+      : credentials.refresh_token;
+    return json({ ok: true, providerRevoked: await provider.revoke(refresh) });
   } catch {
-    return null;
+    return json({ ok: true, providerRevoked: false });
   }
 }
 
-function readString(value: unknown, max = 4000): string {
-  return typeof value === 'string' ? value.slice(0, max) : '';
+function scoped(user: User, ref: RecordRef) {
+  const cols = recordColumns(ref);
+  return {
+    ...boundary(user),
+    record_id: eq(cols.record_id),
+    record_kind: eq(cols.record_kind),
+    address: eq(cols.address),
+  };
 }
-
-function returnPathOf(value: unknown): string {
-  const path = readString(value, 200);
-  if (path.startsWith('/') && !path.startsWith('//')) return path;
-  return '/settings';
-}
-
-async function connectUrl(user: SignedInUser, returnPath: string): Promise<string> {
-  const state = await signState({
-    u: user.id,
-    t: user.tenantId,
-    e: Date.now() + STATE_TTL_MS,
-    r: returnPath,
+async function recordAllowed(user: User, ref: RecordRef) {
+  return await rpc<boolean>('mail_record_allowed', {
+    p_tenant: user.tenant,
+    p_user: user.id,
+    p_kind: ref.kind,
+    p_id: ref.id,
+    p_address: ref.address,
   });
-  const params = new URLSearchParams({
-    client_id: clientId(),
-    redirect_uri: redirectUri(),
-    response_type: 'code',
-    scope: SCOPES.join(' '),
-    access_type: 'offline',
-    // Without this Google only returns a refresh token on the very first grant.
-    prompt: 'consent',
-    include_granted_scopes: 'true',
-    state,
-  });
-  return `${GOOGLE_AUTHORIZE}?${params.toString()}`;
 }
-
-async function handleCallback(request: Request): Promise<Response> {
-  const url = new URL(request.url);
-  const code = url.searchParams.get('code') ?? '';
-  const state = await readState(url.searchParams.get('state') ?? '');
-  const target = state ? `${appUrl()}${state.r}` : appUrl();
-  const joiner = target.includes('?') ? '&' : '?';
-
-  const denied = url.searchParams.get('error');
-  if (denied) {
-    return Response.redirect(`${target}${joiner}mail=denied`, 302);
-  }
-  if (!state || code === '') {
-    return Response.redirect(`${target}${joiner}mail=state`, 302);
-  }
-
-  try {
-    const tokens = await exchangeCode(code);
-    if (!tokens.access_token) {
-      return Response.redirect(`${target}${joiner}mail=error`, 302);
-    }
-    const address = await profileEmail(tokens.access_token);
-    if (!address) {
-      return Response.redirect(`${target}${joiner}mail=no_address`, 302);
-    }
-    const granted = (tokens.scope ?? SCOPES.join(' ')).split(' ').filter((s) => s !== '');
-    const account = await saveAccount(state.u, state.t, address, granted);
-    // Google returns a refresh token on this flow because `prompt=consent` and
-    // `access_type=offline` are set. If it did not, the connection would die at
-    // the first expiry, so it is stored only when it is real.
-    if (tokens.refresh_token) {
-      await saveCredentials(account.id, tokens, tokens.refresh_token);
-    }
-    return Response.redirect(`${target}${joiner}mail=connected`, 302);
-  } catch (error) {
-    const code = error instanceof MailError ? error.code : 'google_error';
-    return Response.redirect(`${target}${joiner}mail=${encodeURIComponent(code)}`, 302);
-  }
-}
-
-async function handleThread(user: SignedInUser, body: Record<string, unknown>): Promise<Response> {
-  const address = normalizeEmail(readString(body.address, 320));
-  if (!address) return fail('bad_request', 'A customer address is required.', 400);
-
-  const account = await findAccount(user.id);
-  if (!account || account.status !== 'connected')
-    return fail('not_connected', 'Connect Gmail first.', 409);
-
-  const token = await accessTokenFor(account);
-  const query = buildSearchQuery(address);
-  const listResponse = await fetchWithTimeout(
-    `${GMAIL_API}/messages?maxResults=${MAX_MESSAGES}&q=${encodeURIComponent(query)}`,
-    { headers: { Authorization: `Bearer ${token}` } }
+async function store(account: Account, ref: RecordRef, messages: ParsedMail[]) {
+  if (messages.length === 0) return;
+  await db(
+    'mail_record_messages',
+    { on_conflict: 'account_id,mailbox,record_kind,record_id,address,provider_id' },
+    'POST',
+    messages.map((msg) => ({
+      tenant_id: account.tenant_id,
+      user_id: account.user_id,
+      account_id: account.id,
+      ...recordLinks(ref),
+      mailbox: account.address,
+      provider_id: msg.id,
+      thread_id: msg.threadId,
+      internet_id: msg.messageId,
+      sender: msg.from.slice(0, 512),
+      recipient: msg.to.slice(0, 1024),
+      subject: msg.subject.slice(0, 1000),
+      snippet: msg.snippet.slice(0, 1000),
+      body: msg.body.slice(0, 20_000),
+      message_at: msg.date,
+    })),
+    'resolution=merge-duplicates,return=minimal'
   );
-  if (listResponse.status === 401) throw new MailError('needs_reconnect');
-  if (!listResponse.ok) throw new MailError('google_error', `list ${listResponse.status}`);
+}
+async function registerWatch(account: Account, ref: RecordRef) {
+  return (
+    await db<Watch[]>(
+      'mail_record_watches',
+      { on_conflict: 'account_id,record_kind,record_id,address' },
+      'POST',
+      {
+        tenant_id: account.tenant_id,
+        user_id: account.user_id,
+        account_id: account.id,
+        ...recordLinks(ref),
+      },
+      'resolution=ignore-duplicates,return=representation'
+    )
+  )[0];
+}
 
-  const list = (await listResponse.json()) as { messages?: Array<{ id?: string }> };
-  const ids = (list.messages ?? [])
-    .map((m) => m.id)
-    .filter((id): id is string => typeof id === 'string' && id !== '')
-    .slice(0, MAX_MESSAGES);
-
-  const messages = await Promise.all(
-    ids.map(async (id) => {
-      const response = await fetchWithTimeout(`${GMAIL_API}/messages/${id}?format=full`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!response.ok) return null;
-      return parseMessage((await response.json()) as Parameters<typeof parseMessage>[0]);
+async function loadProviderPage(
+  token: string,
+  ref: RecordRef,
+  started: string,
+  through: string | null,
+  pageToken: string | null
+) {
+  const page = await provider.list(token, searchWindow(ref, started, through), pageToken);
+  const rows = await Promise.all(page.ids.map((id) => provider.message(token, id)));
+  return {
+    messages: rows.filter((row): row is ParsedMail => row !== null && messageMatches(row, ref)),
+    next: page.next,
+  };
+}
+async function syncWatch(watch: Watch, account: Account) {
+  const user = { id: watch.user_id, tenant: watch.tenant_id };
+  const ref = { kind: watch.record_kind, id: watch.record_id, address: watch.address };
+  if (!sameUser(user, account) || watch.account_id !== account.id || account.status !== 'connected')
+    return;
+  const filter = {
+    id: eq(watch.id),
+    ...boundary(user),
+    lease: watch.lease ? eq(watch.lease) : 'is.null',
+  };
+  if (!(await recordAllowed(user, ref))) {
+    await db('mail_record_watches', filter, 'DELETE', undefined, 'return=minimal');
+    return;
+  }
+  const started = watch.scan_started_at ?? now();
+  const token = await accessToken(account);
+  let batch: Awaited<ReturnType<typeof loadProviderPage>>;
+  try {
+    batch = await loadProviderPage(token, ref, started, watch.synced_through, watch.page_token);
+  } catch (e) {
+    // A stale page token can expire. Retry the same checkpoint from page one;
+    // content already written is deduplicated, so a retry cannot add duplicates.
+    if (watch.page_token && e instanceof MailError && e.code === 'google_bad_request') {
+      await db(
+        'mail_record_watches',
+        filter,
+        'PATCH',
+        { page_token: null, scan_started_at: null, next_sync_at: future(5 * 60_000) },
+        'return=minimal'
+      );
+    }
+    throw e;
+  }
+  const stillCurrent =
+    (await db<Array<{ id: string }>>('mail_record_watches', { ...filter, select: 'id' })).length >
+    0;
+  if (!stillCurrent || !(await recordAllowed(user, ref))) return;
+  await store(account, ref, batch.messages);
+  await db(
+    'mail_record_watches',
+    filter,
+    'PATCH',
+    {
+      page_token: batch.next,
+      scan_started_at: batch.next ? started : null,
+      synced_through: batch.next ? watch.synced_through : started,
+      lease: null,
+      next_sync_at: batch.next ? now() : future(5 * 60_000),
+    },
+    'return=minimal'
+  );
+}
+async function runSync() {
+  await db(
+    'mail_connect_attempts',
+    { expires_at: `lt.${now()}` },
+    'DELETE',
+    undefined,
+    'return=minimal'
+  );
+  const watches = await rpc<Watch[]>('mail_claim_watches', {});
+  const results = await Promise.allSettled(
+    watches.map(async (watch) => {
+      const account = await accountFor({ id: watch.user_id, tenant: watch.tenant_id });
+      if (account) await syncWatch(watch, account);
     })
   );
-
-  const parsed = messages
-    .filter((m): m is ParsedMail => m !== null)
-    .sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
-
-  await touchAccount(account.id);
-  return json({ ok: true, address, mailbox: account.address, messages: parsed });
-}
-
-async function handleSend(user: SignedInUser, body: Record<string, unknown>): Promise<Response> {
-  const to = normalizeEmail(readString(body.to, 320));
-  const subject = readString(body.subject, 200).trim();
-  const text = readString(body.body, 20000);
-  if (!to) return fail('bad_request', 'A recipient address is required.', 400);
-  if (subject === '') return fail('bad_request', 'A subject is required.', 400);
-  if (text.trim() === '') return fail('bad_request', 'A message body is required.', 400);
-
-  const account = await findAccount(user.id);
-  if (!account || account.status !== 'connected')
-    return fail('not_connected', 'Connect Gmail first.', 409);
-
-  const token = await accessTokenFor(account);
-  const raw = buildMimeMessage({
-    to,
-    subject,
-    body: text,
-    inReplyTo: readString(body.inReplyTo, 998) || null,
-    references: readString(body.references, 998) || null,
-  });
-
-  const response = await fetchWithTimeout(`${GMAIL_API}/messages/send`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      raw: base64UrlEncode(encodeUtf8(raw)),
-      ...(readString(body.threadId, 100) ? { threadId: readString(body.threadId, 100) } : {}),
-    }),
-  });
-  if (response.status === 401) throw new MailError('needs_reconnect');
-  if (!response.ok) {
-    const detail = await response.text();
-    return fail('google_error', `send ${response.status}: ${detail.slice(0, 200)}`, 502);
-  }
-
-  const sent = (await response.json()) as { id?: string; threadId?: string };
-  await touchAccount(account.id);
   return json({
     ok: true,
-    id: sent.id ?? '',
-    threadId: sent.threadId ?? '',
-    from: account.address,
+    processed: results.filter((result) => result.status === 'fulfilled').length,
+    retrying: results.filter((result) => result.status === 'rejected').length,
   });
 }
 
-async function handleDisconnect(user: SignedInUser): Promise<Response> {
-  const account = await findAccount(user.id);
-  if (!account) return json({ ok: true, disconnected: true });
-
-  const credentials = await findCredentials(account.id);
-  if (credentials) {
-    try {
-      await fetchWithTimeout(
-        `${GOOGLE_REVOKE}?token=${encodeURIComponent(credentials.refresh_token)}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        }
-      );
-    } catch {
-      // Revoking at Google is best effort; the local delete below is what stops
-      // the CRM from reading or sending, and it always runs.
+function readCursor(value: unknown): { at: string; id: string } | null {
+  if (typeof value !== 'string') return null;
+  const [at, id, extra] = value.split('|');
+  if (
+    !at ||
+    !id ||
+    extra ||
+    !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(at) ||
+    !Number.isFinite(Date.parse(at)) ||
+    !/^[a-f\d-]{36}$/.test(id)
+  )
+    throw new MailError('bad_request', 400);
+  return { at, id };
+}
+async function thread(
+  user: User,
+  account: Account | null,
+  ref: RecordRef,
+  input: Record<string, unknown>
+) {
+  const cursor = readCursor(input.cursor);
+  let delayed = false;
+  if (!cursor && account?.status === 'connected' && configured()) {
+    const watch = await registerWatch(account, ref);
+    if (watch) {
+      try {
+        await syncWatch(watch, account);
+      } catch {
+        delayed = true;
+      }
     }
   }
-  await deleteCredentials(account.id);
-  await markRevoked(account.id);
-  return json({ ok: true, disconnected: true });
+  const rows = await db<Stored[]>('mail_record_messages', {
+    ...scoped(user, ref),
+    order: 'message_at.desc,id.desc',
+    limit: String(PAGE + 1),
+    ...(cursor
+      ? { or: `(message_at.lt.${cursor.at},and(message_at.eq.${cursor.at},id.lt.${cursor.id}))` }
+      : {}),
+  });
+  const page = rows.slice(0, PAGE);
+  const last = page.at(-1);
+  return json({
+    ok: true,
+    messages: page.map((row) => ({
+      id: row.id,
+      from: row.sender,
+      to: row.recipient,
+      subject: row.subject,
+      date: row.message_at,
+      body: row.body,
+      snippet: row.snippet,
+      mailbox: row.mailbox,
+      canReply: Boolean(row.thread_id && row.internet_id),
+      direction: addressOf(row.sender) === row.mailbox ? 'outbound' : 'inbound',
+    })),
+    delayed,
+    nextCursor:
+      rows.length > PAGE && last ? `${new Date(last.message_at).toISOString()}|${last.id}` : null,
+  });
 }
 
-runtime.serve(async (request: Request): Promise<Response> => {
-  if (request.method === 'OPTIONS') {
-    return new Response('ok', { headers: CORS_HEADERS });
+async function send(
+  user: User,
+  account: Account | null,
+  ref: RecordRef,
+  input: Record<string, unknown>
+) {
+  if (account?.status !== 'connected') throw new MailError('not_connected', 409);
+  const subject = text(input.subject, 200).trim();
+  const body = text(input.body, 20_000);
+  const replyId = text(input.replyId, 37);
+  if ((!subject && !replyId) || !body.trim()) throw new MailError('bad_request', 400);
+  let reply: Stored | undefined;
+  if (replyId) {
+    if (!/^[a-f\d-]{36}$/.test(replyId)) throw new MailError('bad_request', 400);
+    reply = (
+      await db<Stored[]>('mail_record_messages', {
+        ...scoped(user, ref),
+        id: eq(replyId),
+        mailbox: eq(account.address),
+        limit: '1',
+      })
+    )[0];
+    if (!reply?.internet_id || !reply.thread_id) throw new MailError('bad_request', 400);
   }
-
+  const token = await accessToken(account);
+  if (!(await recordAllowed(user, ref))) throw new MailError('unauthorized', 403);
+  const threadHeader = reply?.internet_id ?? '';
+  if (reply && !/^<[^<>\s]+>$/.test(threadHeader)) throw new MailError('bad_request', 400);
+  await registerWatch(account, ref);
+  let sent: { id?: string; threadId?: string };
   try {
-    if (request.method === 'GET') {
-      return await handleCallback(request);
+    sent = await provider.send(token, {
+      to: ref.address,
+      from: account.address,
+      subject: reply?.subject ?? subject,
+      body,
+      inReplyTo: threadHeader,
+      references: threadHeader,
+      threadId: reply?.thread_id,
+    });
+  } catch (e) {
+    if (e instanceof MailError && e.code === 'needs_reconnect') throw e;
+    // Provider or transport failures may follow an accepted send. Never auto-retry.
+    throw new MailError('send_uncertain', 502);
+  }
+  if (!sent.id) throw new MailError('send_uncertain', 502);
+  let logged = false;
+  try {
+    const message = await provider.message(token, sent.id).catch(() => null);
+    await store(account, ref, [
+      message ?? {
+        id: sent.id,
+        threadId: sent.threadId ?? '',
+        from: account.address,
+        to: ref.address,
+        subject: reply?.subject ?? subject,
+        date: now(),
+        snippet: '',
+        body,
+        messageId: null,
+      },
+    ]);
+    logged = true;
+  } catch {
+    /* A scheduled watch can recover the sent copy. Do not invite a second send. */
+  }
+  return json({ ok: true, id: sent.id, logged });
+}
+
+// An operator-only route for a scheduler using a separate random secret. No ordinary
+// authenticated request can start background jobs on behalf of another person's mail.
+function syncAuthorized(value: string, secret: string): boolean {
+  if (secret.length < 32 || value.length !== secret.length) return false;
+  let mismatch = 0;
+  for (let i = 0; i < secret.length; i += 1) mismatch |= secret.charCodeAt(i) ^ value.charCodeAt(i);
+  return mismatch === 0;
+}
+
+runtime.serve(async (request: Request) => {
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+  if (request.method === 'GET') return callback(request);
+  if (request.method !== 'POST') return error('bad_request', 405);
+  try {
+    const input: unknown = await request.json().catch(() => null);
+    if (!input || typeof input !== 'object' || Array.isArray(input))
+      return error('bad_request', 400);
+    // The object check above rules out non-record payloads.
+    const body = input as Record<string, unknown>;
+    if (body.action === 'sync') {
+      return syncAuthorized(
+        request.headers.get('X-Mail-Sync-Secret') ?? '',
+        env('MAIL_SYNC_SECRET') ?? ''
+      ) && configured()
+        ? await runSync()
+        : error('unauthorized', 401);
     }
-    if (request.method !== 'POST') {
-      return fail('bad_request', 'POST only', 405);
-    }
-
-    const user = await signedInUser(request);
-    if (!user) return fail('unauthorized', 'Sign in again.', 401);
-
-    let body: Record<string, unknown>;
-    try {
-      const parsed = (await request.json()) as unknown;
-      if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-        return fail('bad_request', 'Body must be an object.', 400);
-      }
-      body = parsed as Record<string, unknown>;
-    } catch {
-      return fail('bad_request', 'Body must be JSON.', 400);
-    }
-
-    const action = readString(body.action, 40);
-
-    if (action === 'status') {
-      const configured = Boolean(env('GOOGLE_CLIENT_ID') && env('GOOGLE_CLIENT_SECRET'));
-      let account: AccountRow | null = null;
-      if (configured) {
-        try {
-          account = await findAccount(user.id);
-        } catch {
-          account = null;
-        }
-      }
+    const user = await signedIn(request);
+    if (!user) return error('unauthorized', 401);
+    if (body.action === 'connect') return await connect(user);
+    if (body.action === 'finish') return await finishConnection(user, body);
+    if (body.action === 'disconnect') return await disconnect(user);
+    const account = await accountFor(user);
+    if (body.action === 'status') {
+      const credentials = account?.status === 'connected' ? await credentialsFor(account) : null;
+      const connected = configured() && Boolean(credentials?.refresh_token.startsWith('gcm1.'));
       return json({
         ok: true,
-        configured,
-        connected: account?.status === 'connected',
-        address: account?.status === 'connected' ? account.address : null,
-        scopes: account?.scopes ?? [],
+        configured: configured(),
+        connected,
+        address: connected ? account?.address : null,
       });
     }
-
-    if (action === 'connect') {
-      if (!env('GOOGLE_CLIENT_ID') || !env('GOOGLE_CLIENT_SECRET')) {
-        return fail('not_configured', 'The Google client is not set on the function.', 503);
-      }
-      return json({
-        ok: true,
-        url: await connectUrl(user, returnPathOf(body.returnPath)),
-        scopes: SCOPES,
-      });
-    }
-
-    if (action === 'thread') return await handleThread(user, body);
-    if (action === 'send') return await handleSend(user, body);
-    if (action === 'disconnect') return await handleDisconnect(user);
-
-    return fail('bad_request', 'Unknown action.', 400);
-  } catch (error) {
-    if (error instanceof MailError) {
-      const status = error.code === 'not_configured' ? 503 : 502;
-      return fail(error.code, error.message, status);
-    }
-    const message = error instanceof Error ? error.message : 'unexpected';
-    return fail('google_error', message, 502);
+    if (body.action !== 'thread' && body.action !== 'send') return error('bad_request', 400);
+    const ref = recordRef(body);
+    if (!ref) return error('bad_request', 400);
+    if (!(await recordAllowed(user, ref))) return error('unauthorized', 403);
+    return body.action === 'thread'
+      ? await thread(user, account, ref, body)
+      : await send(user, account, ref, body);
+  } catch (e) {
+    return e instanceof MailError ? error(e.code, e.status) : error('network', 502);
   }
 });

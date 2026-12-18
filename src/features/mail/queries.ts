@@ -1,58 +1,46 @@
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../../lib/supabase';
 import { fetchMailStatus, fetchMailThread } from './client';
-import type { MailAccount } from './types';
+import type { MailRecord } from './types';
 
-export const mailKeys = {
-  status: ['mail', 'status'] as const,
-  account: ['mail', 'account'] as const,
-  thread: (address: string) => ['mail', 'thread', address] as const,
-};
+function useMailScope() {
+  const [scope, setScope] = useState<string | null>(null);
+  useEffect(() => {
+    function update(session: Session | null) {
+      const tenant = session?.user.app_metadata.tenant_id;
+      setScope(session && typeof tenant === 'string' ? `${tenant}:${session.user.id}` : null);
+    }
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => update(session));
+    return () => data.subscription.unsubscribe();
+  }, []);
+  return scope;
+}
 
-/**
- * Whether the `mail` function has a Google client at all. A failure here (the
- * function is not deployed yet, or the machine is offline) is not a page error:
- * the panel explains it and offers the mail-client fallback.
- */
 export function useMailStatusQuery() {
+  const scope = useMailScope();
   return useQuery({
-    queryKey: mailKeys.status,
+    queryKey: ['mail', scope, 'status'],
     queryFn: fetchMailStatus,
-    staleTime: 5 * 60_000,
+    enabled: scope !== null,
+    staleTime: 20_000,
     retry: false,
   });
 }
 
-/**
- * The connected mailbox. Read straight from `email_accounts`, which the owner
- * can see through row level security; the tokens live in another table no
- * client can read.
- */
-export function useMailAccountQuery() {
-  return useQuery({
-    queryKey: mailKeys.account,
-    queryFn: async (): Promise<MailAccount | null> => {
-      const { data, error } = await supabase
-        .from('email_accounts')
-        .select('id, address, scopes, status, connected_at, last_used_at')
-        .eq('provider', 'gmail')
-        .eq('status', 'connected')
-        .limit(1);
-      if (error) throw error;
-      return data[0] ?? null;
+export function useMailThreadQuery(target: MailRecord | null) {
+  const scope = useMailScope();
+  return useInfiniteQuery({
+    queryKey: ['mail', scope, 'thread', target],
+    queryFn: ({ pageParam }) => {
+      if (!target) throw new Error('missing mail record');
+      return fetchMailThread(target, pageParam);
     },
-    staleTime: 60_000,
-    retry: false,
-  });
-}
-
-/** The conversation with one customer address, read live from Gmail. */
-export function useMailThreadQuery(address: string | null, enabled: boolean) {
-  return useQuery({
-    queryKey: mailKeys.thread(address ?? ''),
-    queryFn: () => fetchMailThread(address ?? ''),
-    enabled: enabled && address !== null && address !== '',
-    staleTime: 30_000,
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.nextCursor,
+    enabled: scope !== null && target !== null,
+    staleTime: 20_000,
     retry: false,
   });
 }

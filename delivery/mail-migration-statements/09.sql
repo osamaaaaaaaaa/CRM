@@ -1,0 +1,1 @@
+alter table public.email_accounts drop constraint email_accounts_user_id_provider_key;

@@ -63,6 +63,7 @@ import { ActivityFormPage } from './routes/activities/ActivityFormPage';
 import { TeamPage } from './routes/team/TeamPage';
 import { TeamInvitePage } from './routes/team/TeamInvitePage';
 import { SettingsPage } from './routes/settings/SettingsPage';
+import { PersonalMailPage } from './routes/settings/PersonalMailPage';
 import { SubscriptionPage } from './routes/settings/SubscriptionPage';
 import { PlatformLayout } from './routes/platform/PlatformLayout';
 import { PlatformOverviewPage } from './routes/platform/PlatformOverviewPage';
@@ -73,17 +74,18 @@ import { CustomFieldsPage } from './routes/settings/CustomFieldsPage';
 import { DistributionPage } from './routes/settings/DistributionPage';
 import { IntegrationsPage } from './routes/settings/IntegrationsPage';
 import { LoadingState } from './components/ui/StateView';
+import { safeNextPath } from './lib/navigation';
 import { AppShell } from './components/layout/AppShell';
 import { ModuleGate } from './components/layout/ModuleGate';
 
 /**
  * Signing in from a link: an invitation carries `next`, and the person must land back on it
- * rather than on the dashboard, or the link would be spent by the act of signing in.
+ * rather than on the dashboard, or the link would be spent by the act of signing in. The value
+ * comes from the link, so it is read as a path here and nothing else.
  */
 function LoginRoute({ session, tenantId }: { session: boolean; tenantId: string | null }) {
   const [params] = useSearchParams();
-  const raw = params.get('next');
-  const next = raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : null;
+  const next = safeNextPath(params.get('next'));
   if (session) return <Navigate to={next ?? (tenantId ? '/overview' : '/onboarding')} replace />;
   return <LoginPage />;
 }
@@ -133,7 +135,10 @@ export function App() {
           )
         }
       />
-      <Route path="/login" element={<LoginRoute session={Boolean(session)} tenantId={tenantId} />} />
+      <Route
+        path="/login"
+        element={<LoginRoute session={Boolean(session)} tenantId={tenantId} />}
+      />
       {/* The other end of an invitation: the owner sends the link, the person lands here. */}
       <Route path="/join/:token" element={<JoinPage />} />
       <Route
@@ -530,6 +535,8 @@ export function App() {
         path="/settings/integrations"
         element={guard(<IntegrationsPage tenantRole={tenantRole} />)}
       />
+
+      <Route path="/settings/mail" element={guard(<PersonalMailPage />)} />
 
       <Route
         path="/settings/subscription"

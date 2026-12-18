@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { ar } from '../../i18n/ar';
-import { mapErrorToArabic } from '../../lib/errors';
+import { mapAuthErrorToArabic } from '../../lib/errors';
 import { zodResolver } from '../../lib/zodResolver';
 import { signInWithPassword, signUpWithPassword } from '../../features/auth/api';
 import { Button } from '../../components/ui/Button';
@@ -48,14 +48,15 @@ export function LoginPage() {
         }
       }
     } catch (error) {
-      setServerError(mapErrorToArabic(error));
+      // A refused password is not a broken page: the auth mapper says which it is.
+      setServerError(mapAuthErrorToArabic(error));
     }
   }
 
   const pillars = [ar.auth.featurePipeline, ar.auth.featureFollowup, ar.auth.featureIsolation];
 
   return (
-    <main className="min-h-screen bg-[#F6F8FB] flex flex-col lg:flex-row">
+    <main className="min-h-dvh bg-[#F6F8FB] flex flex-col lg:flex-row">
       {/* Architectural Indigo Showcase Side */}
       <div className="hidden lg:flex lg:w-1/2 bg-blue-950 text-white p-12 flex-col justify-between relative overflow-hidden">
         <div className="flex items-center gap-3 relative z-10">
@@ -89,7 +90,7 @@ export function LoginPage() {
       </div>
 
       {/* Daylight Form Side */}
-      <div className="flex-1 flex items-center justify-center p-6">
+      <div className="flex-1 flex items-center justify-center p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
         <div className="animate-page-enter w-full max-w-sm space-y-6">
           <div className="flex lg:hidden items-center gap-3">
             <img src="/logo.png" alt={ar.app.title} className="h-9 w-9 rounded-lg shadow-xs" />

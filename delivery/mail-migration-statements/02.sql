@@ -1,0 +1,1 @@
+create function private.guard_email_activity_boundary() returns trigger language plpgsql set search_path = '' as $$ begin if (old.kind = 'email' or new.kind = 'email') and (old.kind is distinct from new.kind or old.created_by is distinct from new.created_by) then raise exception 'email_activity_owner_immutable' using errcode = '42501'; end if; return new; end $$;

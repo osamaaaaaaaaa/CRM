@@ -42,6 +42,7 @@ export interface ParsedMail {
 
 export interface OutgoingMessage {
   to: string;
+  from?: string;
   subject: string;
   body: string;
   inReplyTo?: string | null;
@@ -94,7 +95,7 @@ export function decodeBase64UrlText(text: string): string {
   return new TextDecoder().decode(base64UrlDecode(text));
 }
 
-export function encodeUtf8(text: string): Uint8Array {
+export function encodeUtf8(text: string): Uint8Array<ArrayBuffer> {
   return new TextEncoder().encode(text);
 }
 
@@ -219,6 +220,7 @@ function wrap76(text: string): string {
  */
 export function buildMimeMessage(message: OutgoingMessage, now: Date = new Date()): string {
   const lines = [
+    ...(message.from ? [`From: ${message.from.trim()}`] : []),
     `To: ${message.to.trim()}`,
     `Subject: ${encodeMimeHeader(message.subject)}`,
     `Date: ${now.toUTCString()}`,

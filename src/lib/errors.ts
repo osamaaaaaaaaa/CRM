@@ -244,3 +244,109 @@ export function mapErrorToArabic(error: unknown): string {
 
   return ar.errors.genericLoad;
 }
+
+interface AuthErrorLike {
+  code?: string;
+  status?: number;
+  message?: string;
+  name?: string;
+}
+
+/**
+ * The words for a sign-in or sign-up the auth server refused.
+ *
+ * `mapErrorToArabic` speaks Postgres and ends on the loading line, so every auth failure used to
+ * land there: a wrong password told the owner the app had failed to load. A rejection and a
+ * failure are different news and get different sentences here, one saying what to check and the
+ * other asking to try again.
+ */
+export function mapAuthErrorToArabic(error: unknown): string {
+  if (!error || typeof error !== 'object') {
+    return ar.auth.errors.generic;
+  }
+
+  const err = error as AuthErrorLike;
+  const code = (err.code ?? '').toLowerCase();
+  const msg = (err.message ?? '').toLowerCase();
+  const status = typeof err.status === 'number' ? err.status : undefined;
+
+  // Nothing reached the auth server, or the request never left the browser. Only a status the
+  // auth client actually sent counts: an absent status is not a network failure.
+  if (
+    err.name === 'AuthRetryableFetchError' ||
+    status === 0 ||
+    msg.includes('failed to fetch') ||
+    msg.includes('networkerror') ||
+    msg.includes('network request failed')
+  ) {
+    return ar.auth.errors.unreachable;
+  }
+
+  if (
+    code === 'invalid_credentials' ||
+    msg.includes('invalid login credentials') ||
+    msg.includes('invalid credentials')
+  ) {
+    return ar.auth.errors.wrongCredentials;
+  }
+
+  if (code === 'email_not_confirmed' || msg.includes('email not confirmed')) {
+    return ar.auth.errors.emailNotConfirmed;
+  }
+
+  if (
+    code === 'user_already_exists' ||
+    code === 'email_exists' ||
+    msg.includes('already registered') ||
+    msg.includes('already been registered')
+  ) {
+    return ar.auth.errors.emailTaken;
+  }
+
+  if (
+    code === 'weak_password' ||
+    msg.includes('weak password') ||
+    msg.includes('password should be at least')
+  ) {
+    return ar.auth.errors.weakPassword;
+  }
+
+  if (
+    code === 'email_address_invalid' ||
+    code === 'validation_failed' ||
+    msg.includes('invalid email') ||
+    msg.includes('unable to validate email')
+  ) {
+    return ar.auth.errors.badEmail;
+  }
+
+  if (
+    code === 'over_request_rate_limit' ||
+    code === 'over_email_send_rate_limit' ||
+    status === 429
+  ) {
+    return ar.auth.errors.tooManyTries;
+  }
+
+  if (
+    code === 'signup_disabled' ||
+    code === 'email_provider_disabled' ||
+    code === 'provider_disabled'
+  ) {
+    return ar.auth.errors.signUpClosed;
+  }
+
+  if (code === 'user_banned') {
+    return ar.auth.errors.accountStopped;
+  }
+
+  if (
+    code === 'session_expired' ||
+    code === 'session_not_found' ||
+    code === 'refresh_token_not_found'
+  ) {
+    return ar.auth.errors.sessionOver;
+  }
+
+  return ar.auth.errors.generic;
+}

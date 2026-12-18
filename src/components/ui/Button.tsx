@@ -15,9 +15,11 @@ export function Button({
   const base =
     'inline-flex items-center justify-center gap-1.5 rounded-md font-medium whitespace-nowrap transition-all duration-200 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/30 disabled:pointer-events-none disabled:opacity-50 cursor-pointer';
 
+  // A thumb is not a mouse: on a phone the button is 40 to 44 pixels tall, and from md up it
+  // keeps the height the desktop layout was drawn with.
   const sizes = {
-    sm: 'h-8 px-3 text-xs',
-    md: 'h-9 px-4 text-sm',
+    sm: 'h-10 px-3 text-xs md:h-8',
+    md: 'h-11 px-4 text-sm md:h-9',
   };
 
   const variants = {

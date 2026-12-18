@@ -1,0 +1,1 @@
+create table public.mail_connect_attempts ( tenant_id uuid not null references public.tenants on delete cascade, user_id uuid not null references auth.users on delete cascade, nonce uuid not null unique, verifier text not null, expires_at timestamptz not null, primary key (tenant_id, user_id) );

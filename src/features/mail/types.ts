@@ -14,7 +14,10 @@ export type MailErrorCode =
   | 'google_error'
   | 'db_error'
   | 'network'
-  | 'timeout';
+  | 'timeout'
+  | 'invalid_state'
+  | 'consent_incomplete'
+  | 'send_uncertain';
 
 export interface MailStatus {
   /** The function holds a Google client id and secret. */
@@ -23,47 +26,33 @@ export interface MailStatus {
   address: string | null;
 }
 
-export interface MailAccount {
-  id: string;
+export type MailRecord = {
+  kind: 'lead' | 'contact' | 'company';
+  recordId: string;
   address: string;
-  scopes: string[];
-  status: string;
-  connected_at: string;
-  last_used_at: string | null;
-}
+};
 
 export interface MailMessage {
   id: string;
-  threadId: string;
+  mailbox: string;
   from: string;
   to: string;
   subject: string;
-  /** ISO timestamp. */
   date: string;
   snippet: string;
   body: string;
-  messageId: string | null;
+  canReply: boolean;
+  direction: 'outbound' | 'inbound';
 }
-
 export interface MailThread {
-  address: string;
-  mailbox: string;
   messages: MailMessage[];
+  nextCursor: string | null;
+  delayed: boolean;
 }
-
-export interface OutgoingMail {
-  to: string;
-  subject: string;
-  body: string;
-  threadId?: string | null;
-  inReplyTo?: string | null;
-  references?: string | null;
-}
-
+export type OutgoingMail = MailRecord & { subject: string; body: string; replyId?: string };
 export interface SentMail {
   id: string;
-  threadId: string;
-  from: string;
+  logged: boolean;
 }
 
 /**

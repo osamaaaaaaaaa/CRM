@@ -9,12 +9,25 @@ import { LoadingState } from '../../components/ui/StateView';
 /** What a failed token means, in the words of the person holding it. */
 function reasonFor(error: unknown): string {
   const text = String((error as { message?: string } | null)?.message ?? '');
+  if (text === 'account_in_another_tenant') return ar.join.accountInAnotherCompany;
   if (text.includes('invite_email_mismatch')) return ar.join.emailMismatch;
   if (text.includes('invite_expired')) return ar.join.expired;
   if (text.includes('invite_used')) return ar.join.used;
   if (text.includes('invite_revoked')) return ar.join.revoked;
   if (text.includes('invite_not_found')) return ar.join.notFound;
   return ar.join.failed;
+}
+
+/**
+ * A token the database cannot even read as a token is the same news as one nobody handed out:
+ * there is no invitation behind this link. Any other refusal means the check did not happen, and
+ * the page says so instead of calling a possibly-good link wrong.
+ */
+function isBadToken(error: unknown): boolean {
+  const err = error as { code?: string; message?: string } | null;
+  if (!err) return false;
+  if (err.code === '22P02') return true;
+  return String(err.message ?? '').includes('invalid input syntax');
 }
 
 /**
@@ -28,8 +41,10 @@ export function JoinPage() {
   const { token } = useParams<{ token: string }>();
   const { session, isLoading } = useAuth();
   const [preview, setPreview] = useState<InvitePreview | null>(null);
+  // The link itself has a state: being checked, good, or one of the two ways it can be dead.
+  // Without it a token nobody handed out left the page on «بنجهّز الدعوة...» for good.
+  const [link, setLink] = useState<'checking' | 'ready' | 'invalid' | 'unreachable'>('checking');
   const [state, setState] = useState<'idle' | 'failed'>('idle');
-  const [previewFailed, setPreviewFailed] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   const next = `/join/${token ?? ''}`;
@@ -39,12 +54,14 @@ export function JoinPage() {
     let alive = true;
     previewInvite(token)
       .then((row) => {
-        if (alive) setPreview(row);
+        if (!alive) return;
+        setPreview(row);
+        setLink(row ? 'ready' : 'invalid');
       })
-      .catch(() => {
+      .catch((error) => {
         if (!alive) return;
         setPreview(null);
-        setPreviewFailed(true);
+        setLink(isBadToken(error) ? 'invalid' : 'unreachable');
       });
     return () => {
       alive = false;
@@ -73,15 +90,22 @@ export function JoinPage() {
 
   if (isLoading || !token) return <LoadingState />;
 
+  // A dead link stops here: no spinner, and no way in that could not work.
+  const settled = link === 'invalid' || link === 'unreachable';
+
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#F6F8FB] p-6">
+    <main className="flex min-h-dvh items-center justify-center bg-[#F6F8FB] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
       <div className="crm-card w-full max-w-md space-y-4 rounded-xl p-6 text-center">
         <img src="/logo.png" alt="" className="mx-auto h-10 w-10 rounded-xl" />
         <h1 className="text-base font-bold text-slate-900">{ar.join.title}</h1>
 
-        {previewFailed ? (
+        {link === 'invalid' ? (
           <p className="rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs font-medium text-rose-700">
             {ar.join.notFound}
+          </p>
+        ) : link === 'unreachable' ? (
+          <p className="rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs font-medium text-rose-700">
+            {ar.join.failed}
           </p>
         ) : preview ? (
           <p className="text-xs leading-relaxed text-slate-600">
@@ -94,13 +118,21 @@ export function JoinPage() {
           <p className="text-xs text-slate-500">{ar.join.loadingInvite}</p>
         )}
 
-        {message ? (
+        {message && !settled ? (
           <p className="rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs font-medium text-rose-700">
             {message}
           </p>
         ) : null}
 
-        {!session ? (
+        {settled ? (
+          session ? (
+            <Link to="/overview">
+              <Button variant="secondary" className="w-full">
+                {ar.join.goToApp}
+              </Button>
+            </Link>
+          ) : null
+        ) : !session ? (
           <div className="space-y-2">
             <p className="text-[11px] leading-relaxed text-slate-500">{ar.join.signInFirst}</p>
             <Link to={`/login?next=${encodeURIComponent(next)}`}>

@@ -37,6 +37,8 @@ import {
   InvoicesIcon,
   LeadsIcon,
   LogOutIcon,
+  MailIcon,
+  CloseIcon,
   MenuIcon,
   OverviewIcon,
   PhoneIcon,
@@ -73,6 +75,70 @@ interface AppShellProps {
   children: ReactNode;
 }
 
+/**
+ * The same navigation on the desktop rail and in the phone drawer, so a module that is off is
+ * off in both places and a new screen is added once.
+ */
+function NavList({
+  groups,
+  collapsed,
+  onNavigate,
+}: {
+  groups: NavGroup[];
+  collapsed: boolean;
+  onNavigate: () => void;
+}) {
+  const location = useLocation();
+  return (
+    <>
+      {groups.map((group) => (
+        <div key={group.label} className="space-y-1">
+          {!collapsed ? (
+            <p className="px-2.5 pb-1 text-[11px] font-semibold tracking-wide text-slate-400">
+              {group.label}
+            </p>
+          ) : null}
+          {group.items.map((item) => {
+            const Icon = item.icon;
+            const active = location.pathname.startsWith(item.to);
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                onClick={onNavigate}
+                title={collapsed ? item.label : undefined}
+                className={`group flex h-11 items-center justify-between gap-2 rounded-lg px-2.5 text-xs transition-all duration-200 md:h-9 ${
+                  active
+                    ? 'bg-blue-50 text-blue-700 font-semibold shadow-2xs border border-blue-100'
+                    : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 border border-transparent'
+                }`}
+              >
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <Icon
+                    className={`h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-110 ${
+                      active ? 'text-blue-600' : 'text-slate-400 group-hover:text-slate-700'
+                    }`}
+                  />
+                  {!collapsed ? <span className="truncate">{item.label}</span> : null}
+                </span>
+                {!collapsed && item.count !== null && item.count > 0 ? (
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold tabular-nums ${
+                      active ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'
+                    }`}
+                  >
+                    {item.count}
+                  </span>
+                ) : null}
+              </Link>
+            );
+          })}
+        </div>
+      ))}
+    </>
+  );
+}
+
 export function AppShell({ userEmail, userId, tenantRole, children }: AppShellProps) {
   // The person at the bottom of the rail is named the same way as everybody else in the
   // app: the name on their membership, then the one on their account, then the handle
@@ -84,6 +150,22 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
   const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  // The drawer is a phone surface: it locks the page behind it, closes on Escape, and closes
+  // itself once a destination is chosen.
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    function onKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') setMobileOpen(false);
+    }
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [mobileOpen]);
 
   // The modules this tenant has. The nav below is built from it, and the badge counts only
   // ask for what the tenant can open: a disabled module fires no query anywhere in the shell.
@@ -304,6 +386,13 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
           module: null,
         },
         {
+          to: '/settings/mail',
+          label: ar.mail.personal.title,
+          icon: MailIcon,
+          count: null,
+          module: 'email',
+        },
+        {
           to: '/settings/integrations',
           label: arIntegrations.navLabel,
           icon: IntegrationsIcon,
@@ -399,6 +488,7 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
     if (p.startsWith('/reminders')) return ar.reminders.title;
     if (p.startsWith('/activities')) return ar.activities.title;
     if (p.startsWith('/team')) return ar.team.title;
+    if (p.startsWith('/settings/mail')) return ar.mail.personal.title;
     if (p.startsWith('/settings/subscription')) return ar.subscription.title;
     if (p.startsWith('/platform')) return ar.platform.dashboardTitle;
     if (p.startsWith('/settings/fields')) return ar.customFields.title;
@@ -408,11 +498,23 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
     return ar.app.title;
   }
 
+  // The four screens a rep opens all day, in the order they open them; «المزيد» always closes
+  // the row. A module the tenant does not have is skipped rather than shown dead.
+  const phoneTabs = ['/overview', '/leads', '/deals', '/invoices', '/quotations', '/collections']
+    .map((to) => navGroups.flatMap((group) => group.items).find((item) => item.to === to))
+    .filter((item): item is NavItem => Boolean(item))
+    .slice(0, 4)
+    // A tab is a thumb wide, so the one screen with a sentence for a name gets a short one.
+    .map((item) => ({
+      ...item,
+      tabLabel: item.to === '/deals' ? ar.app.navDealsTab : item.label,
+    }));
+
   return (
-    <div className="min-h-screen bg-[#F6F8FB] text-slate-900 flex flex-col md:flex-row">
-      {/* Crisp Daylight Collapsible Sidebar */}
+    <div className="flex min-h-dvh flex-col bg-[#F6F8FB] text-slate-900 md:flex-row">
+      {/* The desktop rail. On a phone the drawer at the end of this file carries the same list. */}
       <aside
-        className={`shrink-0 border-b md:border-b-0 md:border-e border-slate-200/90 bg-white flex flex-col transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:sticky md:top-0 md:h-screen ${
+        className={`hidden shrink-0 flex-col border-slate-200/90 bg-white transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:sticky md:top-0 md:flex md:h-screen md:border-e ${
           collapsed ? 'md:w-16' : 'md:w-64'
         }`}
       >
@@ -434,89 +536,28 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
             ) : null}
           </Link>
 
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => setMobileOpen((prev) => !prev)}
-              aria-label={mobileOpen ? ar.app.closeMenu : ar.app.openMenu}
-              className="inline-flex md:hidden h-8 w-8 items-center justify-center rounded-md border border-slate-200 text-slate-600 hover:bg-slate-100"
-            >
-              <MenuIcon />
-            </button>
-            <button
-              type="button"
-              onClick={() => setCollapsed((prev) => !prev)}
-              title={ar.app.toggleSidebar}
-              aria-label={ar.app.toggleSidebar}
-              className="hidden md:inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 text-slate-400 transition-all hover:bg-slate-100 hover:text-slate-700 active:scale-95 cursor-pointer"
-            >
-              <ChevronToggleIcon
-                className={`h-3.5 w-3.5 transition-transform duration-300 ${
-                  collapsed ? 'rotate-180' : ''
-                }`}
-              />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setCollapsed((prev) => !prev)}
+            title={ar.app.toggleSidebar}
+            aria-label={ar.app.toggleSidebar}
+            className="hidden md:inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 text-slate-400 transition-all hover:bg-slate-100 hover:text-slate-700 active:scale-95 cursor-pointer"
+          >
+            <ChevronToggleIcon
+              className={`h-3.5 w-3.5 transition-transform duration-300 ${
+                collapsed ? 'rotate-180' : ''
+              }`}
+            />
+          </button>
         </div>
 
         {/* Navigation Links */}
-        <nav
-          className={`p-3 space-y-5 flex-1 overflow-y-auto ${
-            mobileOpen ? 'block' : 'hidden md:block'
-          }`}
-        >
-          {navGroups.map((group) => (
-            <div key={group.label} className="space-y-1">
-              {!collapsed ? (
-                <p className="px-2.5 pb-1 text-[11px] font-semibold tracking-wide text-slate-400">
-                  {group.label}
-                </p>
-              ) : null}
-              {group.items.map((item) => {
-                const Icon = item.icon;
-                const active = location.pathname.startsWith(item.to);
-                return (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    onClick={() => setMobileOpen(false)}
-                    title={collapsed ? item.label : undefined}
-                    className={`group flex items-center justify-between gap-2 rounded-lg px-2.5 h-9 text-xs transition-all duration-200 ${
-                      active
-                        ? 'bg-blue-50 text-blue-700 font-semibold shadow-2xs border border-blue-100'
-                        : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 border border-transparent'
-                    }`}
-                  >
-                    <span className="flex items-center gap-2.5 min-w-0">
-                      <Icon
-                        className={`h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-110 ${
-                          active ? 'text-blue-600' : 'text-slate-400 group-hover:text-slate-700'
-                        }`}
-                      />
-                      {!collapsed ? <span className="truncate">{item.label}</span> : null}
-                    </span>
-                    {!collapsed && item.count !== null && item.count > 0 ? (
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold tabular-nums ${
-                          active ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'
-                        }`}
-                      >
-                        {item.count}
-                      </span>
-                    ) : null}
-                  </Link>
-                );
-              })}
-            </div>
-          ))}
+        <nav className="p-3 space-y-5 flex-1 overflow-y-auto">
+          <NavList groups={navGroups} collapsed={collapsed} onNavigate={() => {}} />
         </nav>
 
         {/* User Footer */}
-        <div
-          className={`p-3 border-t border-slate-100 bg-slate-50/50 space-y-2.5 ${
-            mobileOpen ? 'block' : 'hidden md:block'
-          }`}
-        >
+        <div className="p-3 border-t border-slate-100 bg-slate-50/50 space-y-2.5">
           {!collapsed ? (
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs font-medium text-slate-600 truncate">{myName}</p>
@@ -537,7 +578,45 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
 
       {/* Main Content Column */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-30 h-15 border-b border-slate-200/80 bg-white/85 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between gap-3">
+        {/* The phone's own bar: the screen's name, the bell, and the quick add when the screen
+            has one. It sits under the notch rather than behind it. */}
+        <div className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur-md md:hidden">
+          <div className="flex h-14 items-center justify-between gap-3 px-4">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <img
+                src={tenantLogoUrl ?? '/logo.png'}
+                alt={ar.app.title}
+                className="h-8 w-8 shrink-0 rounded-lg border border-slate-200 object-cover"
+              />
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold leading-tight text-slate-900">
+                  {resolvePageTitle()}
+                </p>
+                <p className="truncate text-[11px] font-medium text-blue-600">
+                  {tenant?.name ?? ar.app.subtitle}
+                </p>
+              </div>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <NotificationBell key={userId ?? 'anonymous'} userId={userId} />
+              {quickAdds.slice(0, 1).map((action) => (
+                <button
+                  key={action.to}
+                  type="button"
+                  onClick={() => navigate(action.to)}
+                  aria-label={action.label}
+                  title={action.label}
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 shadow-2xs transition-all hover:bg-slate-50 hover:text-slate-900 active:scale-95 cursor-pointer"
+                >
+                  <PlusIcon className="h-4 w-4" />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* The desktop bar, unchanged. */}
+        <header className="sticky top-0 z-30 h-15 border-b border-slate-200/80 bg-white/85 backdrop-blur-md px-4 sm:px-6 hidden md:flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
             <h1 className="text-sm sm:text-base font-bold text-slate-900 truncate">
@@ -588,11 +667,125 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
 
         <main
           key={location.pathname}
-          className="animate-page-enter flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto"
+          className="animate-page-enter flex-1 p-4 pb-[calc(4.75rem+env(safe-area-inset-bottom))] sm:p-6 sm:pb-[calc(5.25rem+env(safe-area-inset-bottom))] max-w-7xl w-full mx-auto md:pb-6"
         >
           {children}
         </main>
       </div>
+
+      {/* The phone's tab bar: four places a thumb reaches, and the drawer for everything else.
+          The padding is the home bar's, so no tab is ever under it. */}
+      <nav
+        aria-label={ar.app.primaryNav}
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+      >
+        <ul className="flex items-stretch">
+          {phoneTabs.map((item) => {
+            const Icon = item.icon;
+            const active = location.pathname.startsWith(item.to);
+            return (
+              <li key={item.to} className="flex-1">
+                <Link
+                  to={item.to}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex h-14 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors ${
+                    active ? 'text-blue-700' : 'text-slate-500'
+                  }`}
+                >
+                  <span className="relative">
+                    <Icon className="h-5 w-5" />
+                    {item.count !== null && item.count > 0 ? (
+                      <span className="absolute -top-1.5 -end-2 rounded-full bg-rose-600 px-1 text-[9px] font-bold text-white tabular-nums">
+                        {item.count}
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="max-w-full truncate px-1">{item.tabLabel}</span>
+                </Link>
+              </li>
+            );
+          })}
+          <li className="flex-1">
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              aria-label={ar.app.openMenu}
+              aria-expanded={mobileOpen}
+              className="flex h-14 w-full flex-col items-center justify-center gap-1 text-[11px] font-medium text-slate-500 transition-colors hover:text-slate-900 cursor-pointer"
+            >
+              <MenuIcon className="h-5 w-5" />
+              <span>{ar.app.more}</span>
+            </button>
+          </li>
+        </ul>
+      </nav>
+
+      {/* The drawer: every screen, grouped as on the rail, over the page it came from. */}
+      {mobileOpen ? (
+        <div className="fixed inset-0 z-50 md:hidden">
+          <div
+            className="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]"
+            onMouseDown={() => setMobileOpen(false)}
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={ar.app.openMenu}
+            className="absolute inset-y-0 start-0 flex w-[86%] max-w-xs flex-col bg-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-2xl"
+          >
+            <div className="flex h-14 items-center justify-between gap-2 border-b border-slate-100 px-3.5">
+              <Link
+                to="/overview"
+                onClick={() => setMobileOpen(false)}
+                className="flex min-w-0 items-center gap-2.5"
+              >
+                <img
+                  src={tenantLogoUrl ?? '/logo.png'}
+                  alt={ar.app.title}
+                  className="h-8 w-8 shrink-0 rounded-lg border border-slate-200 object-cover"
+                />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold text-slate-900">
+                    {tenant?.name ?? ar.app.title}
+                  </p>
+                  <p className="truncate text-[11px] font-medium text-blue-600">
+                    {ar.app.subtitle}
+                  </p>
+                </div>
+              </Link>
+              <button
+                type="button"
+                onClick={() => setMobileOpen(false)}
+                aria-label={ar.app.closeMenu}
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
+              >
+                <CloseIcon className="h-4 w-4" />
+              </button>
+            </div>
+            <nav className="flex-1 space-y-5 overflow-y-auto p-3">
+              <NavList
+                groups={navGroups}
+                collapsed={false}
+                onNavigate={() => setMobileOpen(false)}
+              />
+            </nav>
+            <div className="space-y-2.5 border-t border-slate-100 bg-slate-50/60 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="truncate text-xs font-medium text-slate-600">{myName}</p>
+                {tenantRole ? <RoleBadge role={tenantRole} /> : null}
+              </div>
+              <button
+                type="button"
+                onClick={() => void signOut()}
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-600 shadow-2xs transition-all hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 active:scale-[0.98] cursor-pointer"
+              >
+                <LogOutIcon className="h-3.5 w-3.5 shrink-0" />
+                <span>{ar.app.signOut}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

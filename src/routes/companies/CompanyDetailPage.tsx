@@ -108,13 +108,10 @@ export function CompanyDetailPage() {
   const invoicesTotal = invoicesQuery.data?.total ?? 0;
   // The company's deal value, summed by company_deal_totals, not by adding up a preview.
   const totalDealsMinor = dealTotalsQuery.data?.[0]?.total_minor ?? 0;
-  // A company carries no email column of its own, so the panel opens on the first
-  // contact that has one and lets him type another.
-  const mailAddress = companyContacts.map((c) => c.email).find((email) => email !== null) ?? null;
   const mailTarget: MailTarget = {
     recordName: company.name,
-    address: mailAddress,
-    addressEditable: true,
+    address: null,
+    addressEditable: false,
     returnPath: `/companies/${company.id}`,
     leadId: null,
     dealId: null,

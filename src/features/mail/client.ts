@@ -2,6 +2,7 @@ import { supabase, supabasePublishableKey, supabaseUrl } from '../../lib/supabas
 import type {
   MailErrorCode,
   MailMessage,
+  MailRecord,
   MailStatus,
   MailThread,
   OutgoingMail,
@@ -35,11 +36,12 @@ interface Envelope {
   connected?: unknown;
   address?: unknown;
   url?: unknown;
-  mailbox?: unknown;
+  nextCursor?: unknown;
+  delayed?: unknown;
+  logged?: unknown;
+  providerRevoked?: unknown;
   messages?: unknown;
   id?: unknown;
-  threadId?: unknown;
-  from?: unknown;
 }
 
 function readString(value: unknown): string | null {
@@ -81,14 +83,13 @@ async function post(body: Record<string, unknown>): Promise<Envelope> {
     clearTimeout(timer);
   }
 
-  if (response.status === 404) throw new MailError('not_deployed');
   if (response.status === 401 || response.status === 403) throw new MailError('unauthorized');
 
   let envelope: Envelope;
   try {
     envelope = (await response.json()) as Envelope;
   } catch {
-    throw new MailError('network');
+    throw new MailError(response.status === 404 ? 'not_deployed' : 'network');
   }
 
   if (envelope.ok === false) {
@@ -112,6 +113,9 @@ function toErrorCode(code: string | null): MailErrorCode {
     case 'db_error':
     case 'network':
     case 'timeout':
+    case 'invalid_state':
+    case 'consent_incomplete':
+    case 'send_uncertain':
       return code;
     default:
       return 'google_error';
@@ -128,14 +132,18 @@ export async function fetchMailStatus(): Promise<MailStatus> {
 }
 
 /**
- * The Google consent URL. The caller navigates to it, and the function returns
- * the browser to `returnPath` when Google comes back.
+ * The consent URL for the current CRM member. The return is handled in mail settings.
  */
-export async function fetchMailConnectUrl(returnPath: string): Promise<string> {
-  const envelope = await post({ action: 'connect', returnPath });
+export async function fetchMailConnectUrl(): Promise<string> {
+  const envelope = await post({ action: 'connect' });
   const url = readString(envelope.url);
-  if (!url || !url.startsWith('https://accounts.google.com/')) throw new MailError('bad_response');
+  if (!url || new URL(url).origin !== 'https://accounts.google.com')
+    throw new MailError('bad_response');
   return url;
+}
+
+export async function finishMailboxConnection(code: string, state: string): Promise<void> {
+  await post({ action: 'finish', code, state });
 }
 
 function toMessage(value: unknown): MailMessage | null {
@@ -143,43 +151,42 @@ function toMessage(value: unknown): MailMessage | null {
   if (!record) return null;
   const id = readString(record.id);
   const date = readString(record.date);
-  if (!id || !date) return null;
+  if (!id || !date || !Number.isFinite(Date.parse(date))) return null;
   return {
     id,
-    threadId: readString(record.threadId) ?? '',
+    date,
+    mailbox: readString(record.mailbox) ?? '',
     from: readString(record.from) ?? '',
     to: readString(record.to) ?? '',
     subject: readString(record.subject) ?? '',
-    date,
     snippet: readString(record.snippet) ?? '',
     body: typeof record.body === 'string' ? record.body : '',
-    messageId: readString(record.messageId),
+    canReply: record.canReply === true,
+    direction: record.direction === 'outbound' ? 'outbound' : 'inbound',
   };
 }
 
-export async function fetchMailThread(address: string): Promise<MailThread> {
-  const envelope = await post({ action: 'thread', address });
-  const messages = Array.isArray(envelope.messages)
-    ? envelope.messages.map(toMessage).filter((m): m is MailMessage => m !== null)
-    : [];
+export async function fetchMailThread(
+  target: MailRecord,
+  cursor: string | null
+): Promise<MailThread> {
+  const envelope = await post({ action: 'thread', ...target, cursor });
+  if (!Array.isArray(envelope.messages)) throw new MailError('bad_response');
   return {
-    address: readString(envelope.address) ?? address,
-    mailbox: readString(envelope.mailbox) ?? '',
-    messages,
+    messages: envelope.messages.map(toMessage).filter((m): m is MailMessage => m !== null),
+    nextCursor: readString(envelope.nextCursor),
+    delayed: envelope.delayed === true,
   };
 }
 
 export async function sendMailMessage(mail: OutgoingMail): Promise<SentMail> {
   const envelope = await post({ action: 'send', ...mail });
   const id = readString(envelope.id);
-  if (!id) throw new MailError('bad_response');
-  return {
-    id,
-    threadId: readString(envelope.threadId) ?? '',
-    from: readString(envelope.from) ?? '',
-  };
+  if (!id) throw new MailError('send_uncertain');
+  return { id, logged: envelope.logged === true };
 }
 
-export async function disconnectMailbox(): Promise<void> {
-  await post({ action: 'disconnect' });
+export async function disconnectMailbox(): Promise<{ providerRevoked: boolean }> {
+  const result = await post({ action: 'disconnect' });
+  return { providerRevoked: result.providerRevoked !== false };
 }

@@ -34,3 +34,14 @@ createRoot(rootElement).render(
     </QueryClientProvider>
   </StrictMode>
 );
+
+// The service worker is what makes the installed app open without a network. It is registered
+// in production builds only: in development the dev server serves files that the worker would
+// cache under names that later builds do not have.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.register('/sw.js').catch(() => {
+      // A browser that refuses the worker still runs the app; nothing here is load-bearing.
+    });
+  });
+}

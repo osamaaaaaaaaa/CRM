@@ -12,12 +12,14 @@ export interface ContactListParams {
   dir: SortDir;
   search: string;
   companyId?: string;
+  hasEmail?: boolean;
 }
 
 /** One page of contacts, filtered and ordered by the database. */
 export async function listContactsPage(params: ContactListParams): Promise<Page<Contact>> {
   let query = supabase.from('contacts').select('*', { count: 'exact' });
   if (params.companyId) query = query.eq('company_id', params.companyId);
+  if (params.hasEmail) query = query.not('email', 'is', null).neq('email', '');
   const term = params.search.trim();
   if (term) query = query.or(orSearch(['name', 'job_title', 'phone', 'email'], term));
   const { from, to } = rangeFor(params.page, params.pageSize);

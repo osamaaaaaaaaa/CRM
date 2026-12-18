@@ -19,7 +19,15 @@ interface SheetProps {
  * does. Escape, the backdrop and the close control all close it, and the page behind stops
  * scrolling while it is open, so nothing moves under the reader's finger.
  */
-export function Sheet({ open, title, subtitle, onClose, children, footer, size = 'md' }: SheetProps) {
+export function Sheet({
+  open,
+  title,
+  subtitle,
+  onClose,
+  children,
+  footer,
+  size = 'md',
+}: SheetProps) {
   useEffect(() => {
     if (!open) return;
     function onKey(event: KeyboardEvent) {
@@ -47,7 +55,7 @@ export function Sheet({ open, title, subtitle, onClose, children, footer, size =
       }}
     >
       <div
-        className={`animate-popover-in flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white shadow-2xl sm:rounded-xl ${
+        className={`animate-popover-in flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-2xl sm:rounded-xl sm:pb-0 ${
           size === 'lg' ? 'sm:max-w-2xl' : 'sm:max-w-lg'
         }`}
       >
@@ -62,9 +70,16 @@ export function Sheet({ open, title, subtitle, onClose, children, footer, size =
             type="button"
             onClick={onClose}
             aria-label={ar.common.close}
-            className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 md:h-7 md:w-7"
           >
-            <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+            <svg
+              viewBox="0 0 20 20"
+              className="h-3.5 w-3.5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+            >
               <path d="M5 5l10 10M15 5L5 15" />
             </svg>
           </button>

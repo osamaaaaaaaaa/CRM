@@ -12,13 +12,26 @@ import { ar } from '../../i18n/ar';
  */
 
 const acceptInvite = vi.fn(async () => 'member-1');
-const previewInvite = vi.fn(async () => ({
+type Preview = {
+  tenant_name: string;
+  email_hint: string;
+  role: 'sales';
+  expired: boolean;
+};
+
+const previewInvite = vi.fn(async (): Promise<Preview | null> => ({
   tenant_name: 'شركة اختبار',
   email_hint: 'q***@example.com',
-  role: 'sales' as const,
+  role: 'sales',
   expired: false,
 }));
 const assign = vi.fn();
+
+// The signed-in person, switchable per test: the broken case for a token nobody handed out is
+// the visitor who has no session yet.
+const auth = vi.hoisted(() => ({
+  session: { access_token: 't', user: { id: 'u1' } } as unknown,
+}));
 
 vi.mock('../../features/team/invites', () => ({
   acceptInvite: () => acceptInvite(),
@@ -27,7 +40,7 @@ vi.mock('../../features/team/invites', () => ({
 
 vi.mock('../../features/auth/useAuth', () => ({
   useAuth: () => ({
-    session: { access_token: 't', user: { id: 'u1' } },
+    session: auth.session,
     tenantId: null,
     tenantRole: null,
     isLoading: false,
@@ -52,6 +65,7 @@ describe('the join page', () => {
     acceptInvite.mockClear();
     previewInvite.mockClear();
     assign.mockClear();
+    auth.session = { access_token: 't', user: { id: 'u1' } };
     vi.stubGlobal('location', { ...window.location, assign });
   });
 
@@ -92,6 +106,15 @@ describe('the join page', () => {
     await waitFor(() => expect(assign).toHaveBeenCalledWith('/overview'));
   });
 
+  it('explains why an account cannot join a second company', async () => {
+    acceptInvite.mockRejectedValueOnce({ code: '42501', message: 'account_in_another_tenant' });
+    renderPage();
+    await waitFor(() => expect(screen.getByText(ar.join.accountInAnotherCompany)).toBeTruthy());
+    expect(screen.queryByText('account_in_another_tenant')).toBeNull();
+    expect(acceptInvite).toHaveBeenCalledTimes(1);
+    expect(assign).not.toHaveBeenCalled();
+  });
+
   it('says what went wrong when the token is refused, and does not retry by itself', async () => {
     acceptInvite.mockImplementationOnce(async () => {
       throw new Error('invite_used');
@@ -99,5 +122,49 @@ describe('the join page', () => {
     renderPage();
     await waitFor(() => expect(screen.getByText(ar.join.used)).toBeTruthy());
     expect(acceptInvite).toHaveBeenCalledTimes(1);
+  });
+
+  it('settles on an invalid link for a token no invitation carries', async () => {
+    auth.session = null;
+    previewInvite.mockResolvedValueOnce(null);
+    renderPage();
+
+    await waitFor(() => expect(screen.getByText(ar.join.notFound)).toBeTruthy());
+    expect(screen.queryByText(ar.join.loadingInvite)).toBeNull();
+    expect(screen.queryByRole('button', { name: ar.join.signInButton })).toBeNull();
+    expect(screen.queryByRole('button', { name: ar.join.signUpButton })).toBeNull();
+    expect(acceptInvite).not.toHaveBeenCalled();
+  });
+
+  it('settles on an invalid link for a token that is not a token', async () => {
+    auth.session = null;
+    previewInvite.mockRejectedValueOnce({
+      code: '22P02',
+      message: 'invalid input syntax for type uuid: "nope"',
+    });
+    renderPage();
+
+    await waitFor(() => expect(screen.getByText(ar.join.notFound)).toBeTruthy());
+    expect(screen.queryByText(ar.join.loadingInvite)).toBeNull();
+    expect(screen.queryByRole('button', { name: ar.join.signInButton })).toBeNull();
+  });
+
+  it('does not call a good link wrong when the check itself failed', async () => {
+    auth.session = null;
+    previewInvite.mockRejectedValueOnce({ message: 'Failed to fetch' });
+    renderPage();
+
+    await waitFor(() => expect(screen.getByText(ar.join.failed)).toBeTruthy());
+    expect(screen.queryByText(ar.join.notFound)).toBeNull();
+    expect(screen.queryByText(ar.join.loadingInvite)).toBeNull();
+  });
+
+  it('keeps the way in for a live invitation', async () => {
+    auth.session = null;
+    renderPage();
+
+    await waitFor(() => expect(screen.getByText(/شركة اختبار/)).toBeTruthy());
+    expect(screen.getByRole('button', { name: ar.join.signInButton })).toBeTruthy();
+    expect(screen.getByRole('button', { name: ar.join.signUpButton })).toBeTruthy();
   });
 });

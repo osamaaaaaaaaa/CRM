@@ -82,7 +82,7 @@ export function NotificationBell({ userId }: NotificationBellProps) {
         aria-expanded={open}
         title={ar.reminders.bellAria}
         onClick={toggle}
-        className="relative inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 shadow-2xs transition-all hover:bg-slate-50 hover:text-slate-900 active:scale-95 cursor-pointer"
+        className="relative inline-flex h-10 w-10 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 shadow-2xs transition-all hover:bg-slate-50 hover:text-slate-900 active:scale-95 cursor-pointer md:h-8 md:w-8"
       >
         <BellIcon className="h-4 w-4" />
         {unseen.length > 0 ? (
