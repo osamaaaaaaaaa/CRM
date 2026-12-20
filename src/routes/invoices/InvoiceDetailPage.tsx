@@ -149,7 +149,7 @@ export function InvoiceDetailPage() {
       // Marking an invoice sent can make it overdue on the spot, so the rules look again.
       void runAutomations();
     } catch (error) {
-      setActionError(mapErrorToArabic(error));
+      setActionError(mapErrorToArabic(error, 'save'));
     }
   }
 
@@ -167,7 +167,7 @@ export function InvoiceDetailPage() {
       // An issued invoice can be overdue on the spot, so the rules look again.
       void runAutomations();
     } catch (error) {
-      setActionError(mapErrorToArabic(error));
+      setActionError(mapErrorToArabic(error, 'save'));
     }
   }
 
@@ -178,7 +178,7 @@ export function InvoiceDetailPage() {
       await deletePayment.mutateAsync({ id: deletePaymentId, invoiceId: invoice.id });
       notify(ar.invoices.deletePayment.toast);
     } catch (error) {
-      setActionError(mapErrorToArabic(error));
+      setActionError(mapErrorToArabic(error, 'save'));
     } finally {
       setDeletePaymentId(null);
     }

@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ar } from '../../i18n/ar';
 import { fillTemplate } from '../../lib/template';
@@ -89,6 +89,11 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
   const [tab, setTab] = useState<Tab>('forecast');
   const [monthKey, setMonthKey] = useState(() => monthKeyOf(now));
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  // The save speaks in the row it belongs to: a refusal used to be invisible here.
+  const [rowBusy, setRowBusy] = useState<string | null>(null);
+  const [rowError, setRowError] = useState<{ userId: string; message: string } | null>(null);
+  const [rowSaved, setRowSaved] = useState<string | null>(null);
+  const targetInputs = useRef<Record<string, HTMLInputElement | null>>({});
 
   const bounds = useMemo(() => monthBounds(monthKey), [monthKey]);
 
@@ -185,37 +190,86 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
 
   if (!forecast) return <LoadingState />;
 
+  /**
+   * The value the person actually typed.
+   *
+   * The draft map is the controlled value, but the input itself is read first: a keystroke that
+   * arrived without a re-render (or a draft keyed by a different id) used to make this function
+   * see an empty string, take the «nothing to save» path and return without a word.
+   */
+  function amountFor(row: OwnerForecast): string {
+    const typed = targetInputs.current[row.userId ?? '']?.value;
+    if (typeof typed === 'string') return typed;
+    const raw = drafts[row.userId ?? ''];
+    if (raw !== undefined) return raw;
+    return row.targetMinor === null ? '' : minorToEgpInput(row.targetMinor);
+  }
+
   function handleSave(row: OwnerForecast) {
-    if (!row.userId) return;
-    const existing = targetByUser.get(row.userId);
-    const raw = drafts[row.userId];
-    const value =
-      raw === undefined ? (existing ? minorToEgpInput(existing.target_minor) : '') : raw;
-    const minor = value.trim() === '' ? null : parseEgpToMinor(value);
+    if (!row.userId) {
+      const message = ar.forecast.missingMember;
+      setRowError({ userId: '', message });
+      notify(message);
+      return;
+    }
+    const userId = row.userId;
+    const existing = targetByUser.get(userId);
+    const value = amountFor(row).trim();
+    const minor = value === '' ? null : parseEgpToMinor(value);
+
+    setRowError(null);
+    setRowSaved(null);
+
+    if (minor === null && value !== '') {
+      const message = ar.forecast.invalidAmount;
+      setRowError({ userId, message });
+      notify(message);
+      return;
+    }
 
     if (minor === null) {
-      if (value.trim() !== '') {
-        notify(ar.forecast.invalidAmount);
+      if (!existing) {
+        const message = ar.forecast.missingAmount;
+        setRowError({ userId, message });
+        notify(message);
         return;
       }
-      if (!existing) return;
+      setRowBusy(userId);
       deleteTarget.mutate(existing.id, {
-        onSuccess: () => notify(ar.forecast.clearedTarget),
-        onError: (error) => notify(mapErrorToArabic(error)),
+        onSuccess: () => {
+          notify(ar.forecast.clearedTarget);
+          setDrafts((prev) => ({ ...prev, [userId]: '' }));
+        },
+        onError: (error) => {
+          const message = mapErrorToArabic(error, 'save');
+          setRowError({ userId, message });
+          notify(message);
+        },
+        onSettled: () => setRowBusy(null),
       });
       return;
     }
 
+    setRowBusy(userId);
     saveTarget.mutate(
       {
-        user_id: row.userId,
+        user_id: userId,
         period_start: `${monthKey}-01`,
         target_minor: minor,
         note: null,
       },
       {
-        onSuccess: () => notify(ar.forecast.savedTarget),
-        onError: (error) => notify(mapErrorToArabic(error)),
+        onSuccess: () => {
+          notify(ar.forecast.savedTarget);
+          setRowSaved(userId);
+          setDrafts((prev) => ({ ...prev, [userId]: String(minor / 100) }));
+        },
+        onError: (error) => {
+          const message = mapErrorToArabic(error, 'save');
+          setRowError({ userId, message });
+          notify(message);
+        },
+        onSettled: () => setRowBusy(null),
       }
     );
   }
@@ -574,6 +628,9 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
                               dir="ltr"
                               placeholder={ar.forecast.targetLabel}
                               className="h-8 w-28 rounded-md border border-slate-200 bg-white px-2.5 text-xs tabular-nums text-slate-900 shadow-2xs transition-colors hover:border-slate-300 focus:border-blue-500 focus:ring-3 focus:ring-blue-500/12 focus:outline-none"
+                              ref={(element) => {
+                                targetInputs.current[row.userId ?? ''] = element;
+                              }}
                               value={
                                 drafts[row.userId] ??
                                 (row.targetMinor === null ? '' : minorToEgpInput(row.targetMinor))
@@ -588,11 +645,21 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
                             <Button
                               size="sm"
                               variant="secondary"
-                              disabled={saveTarget.isPending || deleteTarget.isPending}
+                              disabled={rowBusy === row.userId}
                               onClick={() => handleSave(row)}
                             >
                               {ar.forecast.saveTarget}
                             </Button>
+                            {rowSaved === row.userId ? (
+                              <span className="text-[11px] font-medium text-emerald-700">
+                                {ar.forecast.savedInline}
+                              </span>
+                            ) : null}
+                            {rowError?.userId === row.userId ? (
+                              <p className="basis-full text-[11px] font-medium text-rose-600">
+                                {rowError.message}
+                              </p>
+                            ) : null}
                           </div>
                         ) : (
                           <span className="text-xs font-medium text-slate-700 tabular-nums">
@@ -653,6 +720,9 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
                             dir="ltr"
                             placeholder={ar.forecast.targetLabel}
                             className="h-8 w-24 rounded-md border border-slate-200 bg-white px-2 text-xs tabular-nums text-slate-900 shadow-2xs focus:border-blue-500 focus:ring-3 focus:ring-blue-500/12 focus:outline-none"
+                            ref={(element) => {
+                              targetInputs.current[row.userId ?? ''] = element;
+                            }}
                             value={
                               drafts[row.userId] ??
                               (row.targetMinor === null ? '' : minorToEgpInput(row.targetMinor))
@@ -667,11 +737,21 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
                           <Button
                             size="sm"
                             variant="secondary"
-                            disabled={saveTarget.isPending || deleteTarget.isPending}
+                            disabled={rowBusy === row.userId}
                             onClick={() => handleSave(row)}
                           >
                             {ar.forecast.saveTarget}
                           </Button>
+                          {rowSaved === row.userId ? (
+                            <span className="text-[11px] font-medium text-emerald-700">
+                              {ar.forecast.savedInline}
+                            </span>
+                          ) : null}
+                          {rowError?.userId === row.userId ? (
+                            <p className="basis-full text-[11px] font-medium text-rose-600">
+                              {rowError.message}
+                            </p>
+                          ) : null}
                         </div>
                       ) : (
                         <p className="font-semibold text-slate-700 tabular-nums">

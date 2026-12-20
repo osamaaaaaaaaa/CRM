@@ -157,7 +157,7 @@ export function CustomFieldsPage({ tenantRole }: { tenantRole: string | null }) 
       }
       setDraft(null);
     } catch (error) {
-      setFormError(mapErrorToArabic(error));
+      setFormError(mapErrorToArabic(error, 'save'));
     }
   }
 
@@ -177,7 +177,7 @@ export function CustomFieldsPage({ tenantRole }: { tenantRole: string | null }) 
       await reorderFields.mutateAsync(next);
       notify(ar.customFields.toastReordered);
     } catch (error) {
-      notify(mapErrorToArabic(error));
+      notify(mapErrorToArabic(error, 'save'));
     }
   }
 
@@ -190,7 +190,7 @@ export function CustomFieldsPage({ tenantRole }: { tenantRole: string | null }) 
       setPendingDelete(null);
     } catch (error) {
       setPendingDelete(null);
-      notify(mapErrorToArabic(error));
+      notify(mapErrorToArabic(error, 'save'));
     }
   }
 

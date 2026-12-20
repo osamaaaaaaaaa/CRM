@@ -76,7 +76,7 @@ export function PaymentDialog({ invoice, remainingMinor, onClose }: PaymentDialo
     } catch (submitError) {
       // The database refuses the same cases with a sentence of its own, which is what a second
       // tab or a stale balance gets; show it instead of a generic failure.
-      setError(mapErrorToArabic(submitError));
+      setError(mapErrorToArabic(submitError, 'save'));
     }
   }
 

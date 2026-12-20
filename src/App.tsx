@@ -6,15 +6,18 @@ import { JoinPage } from './routes/join/JoinPage';
 import { LandingPage } from './routes/landing/LandingPage';
 import { OnboardingPage } from './routes/onboarding/OnboardingPage';
 import { OverviewPage } from './routes/overview/OverviewPage';
+import { TodayPage } from './routes/today/TodayPage';
 import { ReportsPage } from './routes/reports/ReportsPage';
 import { DeveloperReportPage } from './routes/reports/DeveloperReportPage';
 import { PortalsPage } from './routes/settings/PortalsPage';
+import { ReportEmailSettingsPage } from './routes/settings/ReportEmailSettingsPage';
 import { UnitListingPage } from './routes/units/UnitListingPage';
 import { CallsPage } from './routes/calls/CallsPage';
 import { CallDetailPage } from './routes/calls/CallDetailPage';
 import { RepPerformancePage } from './routes/calls/RepPerformancePage';
 import { ForecastPage } from './routes/forecast/ForecastPage';
 import { LeadsPage } from './routes/leads/LeadsPage';
+import { DormantLeadsPage } from './routes/leads/DormantLeadsPage';
 import { LeadFormPage } from './routes/leads/LeadFormPage';
 import { LeadDetailPage } from './routes/leads/LeadDetailPage';
 import { LeadsImportPage } from './routes/leads/LeadsImportPage';
@@ -32,6 +35,10 @@ import { InvoiceFormPage } from './routes/invoices/InvoiceFormPage';
 import { InvoiceDetailPage } from './routes/invoices/InvoiceDetailPage';
 import { InvoicePrintPage } from './routes/invoices/InvoicePrintPage';
 import { CollectionsPage } from './routes/collections/CollectionsPage';
+import { CommissionsPage } from './routes/commissions/CommissionsPage';
+import { ApprovalsPage } from './routes/approvals/ApprovalsPage';
+import { AlertsPage } from './routes/alerts/AlertsPage';
+import { ProjectReportPage } from './routes/report/ProjectReportPage';
 import { ActivityLogPage } from './routes/activity-log/ActivityLogPage';
 import { InventoryPage } from './routes/inventory/InventoryPage';
 import { ItemFormPage } from './routes/inventory/ItemFormPage';
@@ -61,6 +68,10 @@ import { VisitsPage } from './routes/visits/VisitsPage';
 import { RemindersPage } from './routes/reminders/RemindersPage';
 import { ActivityFormPage } from './routes/activities/ActivityFormPage';
 import { TeamPage } from './routes/team/TeamPage';
+import { TeamPerformancePage } from './routes/team/TeamPerformancePage';
+import { MemberPerformancePage } from './routes/team/MemberPerformancePage';
+import { TeamPerformanceReportPage } from './routes/team/TeamPerformanceReportPage';
+import { TeamWeeklyReportPage } from './routes/team/TeamWeeklyReportPage';
 import { TeamInvitePage } from './routes/team/TeamInvitePage';
 import { SettingsPage } from './routes/settings/SettingsPage';
 import { PersonalMailPage } from './routes/settings/PersonalMailPage';
@@ -70,6 +81,7 @@ import { PlatformOverviewPage } from './routes/platform/PlatformOverviewPage';
 import { PlatformTenantsPage } from './routes/platform/PlatformTenantsPage';
 import { PlatformTenantDetailPage } from './routes/platform/PlatformTenantDetailPage';
 import { PlatformPlansPage } from './routes/platform/PlatformPlansPage';
+import { PlatformReportsPage } from './routes/platform/PlatformReportsPage';
 import { CustomFieldsPage } from './routes/settings/CustomFieldsPage';
 import { DistributionPage } from './routes/settings/DistributionPage';
 import { IntegrationsPage } from './routes/settings/IntegrationsPage';
@@ -154,6 +166,12 @@ export function App() {
         }
       />
 
+      <Route
+        path="/today"
+        element={guard(
+          <TodayPage tenantRole={tenantRole} currentUserId={session?.user.id ?? null} />
+        )}
+      />
       <Route path="/overview" element={guard(<OverviewPage />)} />
 
       <Route
@@ -187,6 +205,14 @@ export function App() {
         element={guard(
           <ModuleGate module="leads">
             <LeadsPage tenantRole={tenantRole} />
+          </ModuleGate>
+        )}
+      />
+      <Route
+        path="/leads/dormant"
+        element={guard(
+          <ModuleGate module="leads">
+            <DormantLeadsPage tenantRole={tenantRole} currentUserId={session?.user.id ?? null} />
           </ModuleGate>
         )}
       />
@@ -235,7 +261,7 @@ export function App() {
         path="/deals/new"
         element={guard(
           <ModuleGate module="deals">
-            <DealFormPage />
+            <DealFormPage currentUserId={session?.user.id ?? null} />
           </ModuleGate>
         )}
       />
@@ -259,7 +285,7 @@ export function App() {
         path="/deals/:id/edit"
         element={guard(
           <ModuleGate module="deals">
-            <DealFormPage />
+            <DealFormPage currentUserId={session?.user.id ?? null} />
           </ModuleGate>
         )}
       />
@@ -363,6 +389,13 @@ export function App() {
         )}
       />
 
+      <Route path="/commissions" element={guard(<CommissionsPage tenantRole={tenantRole} />)} />
+
+      <Route path="/approvals" element={guard(<ApprovalsPage tenantRole={tenantRole} />)} />
+      <Route path="/alerts" element={guard(<AlertsPage />)} />
+      {/* The developer's read-only page: no shell, no session, the token is the credential. */}
+      <Route path="/r/:token" element={<ProjectReportPage />} />
+
       <Route
         path="/automation"
         element={guard(
@@ -426,7 +459,7 @@ export function App() {
         path="/projects/:id"
         element={guard(
           <ModuleGate module="projects">
-            <ProjectDetailPage />
+            <ProjectDetailPage tenantRole={tenantRole} />
           </ModuleGate>
         )}
       />
@@ -517,6 +550,11 @@ export function App() {
         )}
       />
       <Route path="/team/invite" element={guard(<TeamInvitePage />)} />
+      {/* The people side of the product: who is working, who is idle, who is best. */}
+      <Route path="/team/performance" element={guard(<TeamPerformancePage />)} />
+      <Route path="/team/performance/report" element={guard(<TeamPerformanceReportPage />)} />
+      <Route path="/team/performance/weekly" element={guard(<TeamWeeklyReportPage />)} />
+      <Route path="/team/performance/:userId" element={guard(<MemberPerformancePage />)} />
 
       <Route
         path="/settings/fields"
@@ -537,6 +575,10 @@ export function App() {
       />
 
       <Route path="/settings/mail" element={guard(<PersonalMailPage />)} />
+      <Route
+        path="/settings/reports"
+        element={guard(<ReportEmailSettingsPage tenantId={tenantId ?? null} />)}
+      />
 
       <Route
         path="/settings/subscription"
@@ -559,6 +601,7 @@ export function App() {
         <Route path="tenants" element={<PlatformTenantsPage />} />
         <Route path="tenants/:tenantId" element={<PlatformTenantDetailPage />} />
         <Route path="plans" element={<PlatformPlansPage />} />
+        <Route path="reports" element={<PlatformReportsPage />} />
         <Route path="subscriptions" element={<Navigate to="/platform/tenants" replace />} />
       </Route>
 

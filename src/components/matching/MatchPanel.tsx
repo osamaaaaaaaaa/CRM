@@ -119,6 +119,17 @@ function MatchPanelBody(props: MatchPanelProps) {
 
   async function handleSave() {
     setFormError(null);
+    const empty =
+      form.projectId === '' &&
+      form.district.trim() === '' &&
+      form.budgetFromEgp.trim() === '' &&
+      form.budgetToEgp.trim() === '' &&
+      form.rooms.trim() === '' &&
+      form.unitType === '';
+    if (empty) {
+      setFormError(ar.matching.errorNoCriteria);
+      return;
+    }
     const from = parseEgp(form.budgetFromEgp);
     const to = parseEgp(form.budgetToEgp);
     if (form.budgetFromEgp.trim() !== '' && from === null) {
@@ -199,6 +210,7 @@ function MatchPanelBody(props: MatchPanelProps) {
 
   function createQuotation(match: UnitMatch) {
     const params = new URLSearchParams({ unitId: match.unit.id });
+    if (props.leadId) params.set('leadId', props.leadId);
     if (props.dealId) params.set('dealId', props.dealId);
     if (props.contactId) params.set('contactId', props.contactId);
     if (props.companyId) params.set('companyId', props.companyId);

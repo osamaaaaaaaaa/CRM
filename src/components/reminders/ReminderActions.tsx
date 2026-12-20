@@ -35,7 +35,7 @@ export function ReminderActions({ reminder, showEdit = false }: ReminderActionsP
       await completeReminder.mutateAsync({ id: reminder.id, completed: true });
       notify(ar.reminders.toastCompleted);
     } catch (cause) {
-      setError(mapErrorToArabic(cause));
+      setError(mapErrorToArabic(cause, 'save'));
     }
   }
 
@@ -47,7 +47,7 @@ export function ReminderActions({ reminder, showEdit = false }: ReminderActionsP
       await snoozeReminder.mutateAsync({ id: reminder.id, dueAt: dueAt.toISOString() });
       notify(ar.reminders.toastSnoozed);
     } catch (cause) {
-      setError(mapErrorToArabic(cause));
+      setError(mapErrorToArabic(cause, 'save'));
     }
   }
 

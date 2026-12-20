@@ -99,7 +99,7 @@ export function ReminderForm({
       notify(ar.reminders.toastCreated);
       onCreated?.();
     } catch (cause) {
-      setError(mapErrorToArabic(cause) || ar.reminders.errorCreate);
+      setError(mapErrorToArabic(cause, 'save') || ar.reminders.errorCreate);
     }
   }
 

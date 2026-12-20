@@ -29,8 +29,9 @@ import {
 } from '../../features/leads/mutations';
 import { useActivitiesQuery } from '../../features/activities/queries';
 import { canWriteFollowUp } from '../../features/activities/permissions';
-import { canWriteBusiness } from '../../features/auth/permissions';
+import { canManageTenant, canWriteBusiness } from '../../features/auth/permissions';
 import { FollowUpLog } from '../../components/activities/FollowUpLog';
+import { DuplicateLeadNotice } from '../../components/leads/DuplicateLeadNotice';
 import { useTenantModules } from '../../features/modules/api';
 import { buildLeadSnapshot } from '../../features/ai/record';
 import { AiAssistCard } from '../../components/ai/AiAssistCard';
@@ -45,6 +46,7 @@ import type { MailTarget } from '../../features/mail/types';
 import { PriorityBadge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { Sheet } from '../../components/ui/Sheet';
 import { Input } from '../../components/ui/Input';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { useToast } from '../../components/ui/useToast';
@@ -167,7 +169,7 @@ export function LeadDetailPage({
       notify(ar.common.toastDeleted);
       navigate('/leads', { replace: true });
     } catch (error) {
-      setActionError(mapErrorToArabic(error));
+      setActionError(mapErrorToArabic(error, 'save'));
       setDeleteOpen(false);
     }
   }
@@ -185,7 +187,7 @@ export function LeadDetailPage({
       notify(ar.common.toastLeadConverted);
       navigate(`/contacts/${contactId}`);
     } catch (error) {
-      setActionError(mapErrorToArabic(error));
+      setActionError(mapErrorToArabic(error, 'save'));
     }
   }
 
@@ -199,6 +201,9 @@ export function LeadDetailPage({
             : ar.distribution.emptyRotation
         );
       },
+      // A refused rotation (no members, no permission, a lead already owned) used to leave the
+      // button looking dead.
+      onError: (error) => notify(mapErrorToArabic(error, 'save')),
     });
   }
 
@@ -401,10 +406,13 @@ export function LeadDetailPage({
         </div>
       </header>
 
-      {convertPanelOpen && !lead.converted_contact_id ? (
-        <div className="crm-card animate-popover-in space-y-4 rounded-xl border-blue-200 bg-blue-50/30 p-5">
-          <h3 className="text-sm font-bold text-blue-700">{ar.leads.convertTitle}</h3>
-
+      <Sheet
+        open={convertPanelOpen && !lead.converted_contact_id}
+        onClose={() => setConvertPanelOpen(false)}
+        title={ar.leads.convertTitle}
+        subtitle={lead.name}
+      >
+        <div className="space-y-4">
           <div className="space-y-2.5 text-xs text-slate-700">
             {lead.company_name ? (
               <label className="flex cursor-pointer items-center gap-2.5">
@@ -458,10 +466,18 @@ export function LeadDetailPage({
             </Button>
           </div>
         </div>
-      ) : null}
+      </Sheet>
 
       {/* The body of the record: the log is the page, the facts around it are the margin. */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <DuplicateLeadNotice
+          phone={lead.phone ?? ''}
+          email={lead.email ?? ''}
+          leadId={lead.id}
+          thisLeadOwnerId={lead.owner_id}
+          canManage={canManageTenant(tenantRole)}
+        />
+
         <FollowUpLog
           kind="lead"
           recordId={lead.id}

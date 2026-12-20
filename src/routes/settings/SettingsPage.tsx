@@ -134,7 +134,7 @@ export function SettingsPage({
       });
       notify(ar.settings.savedSuccess);
     } catch (error) {
-      setServerError(mapErrorToArabic(error));
+      setServerError(mapErrorToArabic(error, 'save'));
     }
   }
 

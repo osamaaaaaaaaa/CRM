@@ -132,7 +132,7 @@ export function ContactFormPage() {
         navigate(`/contacts/${created.id}`);
       }
     } catch (error) {
-      setServerError(mapErrorToArabic(error));
+      setServerError(mapErrorToArabic(error, 'save'));
     }
   }
 

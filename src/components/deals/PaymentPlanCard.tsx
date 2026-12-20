@@ -116,7 +116,7 @@ export function PaymentPlanCard({ dealId }: { dealId: string }) {
           : ar.paymentPlans.toastIssuedNone
       );
     } catch (error) {
-      setActionError(mapErrorToArabic(error));
+      setActionError(mapErrorToArabic(error, 'save'));
     }
   }
 
@@ -127,7 +127,7 @@ export function PaymentPlanCard({ dealId }: { dealId: string }) {
       notify(ar.paymentPlans.toastDeleted);
       setDeleteOpen(false);
     } catch (error) {
-      setActionError(mapErrorToArabic(error));
+      setActionError(mapErrorToArabic(error, 'save'));
       setDeleteOpen(false);
     }
   }

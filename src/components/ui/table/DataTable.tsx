@@ -38,6 +38,8 @@ export interface DataTableProps<T> {
   /** Mobile rendering for one row. Defaults to a label/value card built from the columns. */
   renderCard?: (row: T) => ReactNode;
   onRowClick?: (row: T) => void;
+  /** A row to mark and put in view, for a deep link that names one record. */
+  highlightRowKey?: string;
   /** The pager, drawn as the last row of the same card. */
   footer?: ReactNode;
 }
@@ -73,6 +75,7 @@ export function DataTable<T>({
   onSort,
   renderCard,
   onRowClick,
+  highlightRowKey,
   footer,
 }: DataTableProps<T>) {
   if (isError) {
@@ -107,11 +110,20 @@ export function DataTable<T>({
 
       {/* Below md the rows are cards: one column of content, no sideways scroll. */}
       <ul className="divide-y divide-slate-100 md:hidden">
-        {rows.map((row) => (
-          <li key={rowKey(row)} className="px-4 py-3.5">
-            {card(row)}
-          </li>
-        ))}
+        {rows.map((row) => {
+          const highlight = highlightRowKey !== undefined && rowKey(row) === highlightRowKey;
+          return (
+            <li
+              key={rowKey(row)}
+              id={highlight ? `row-${rowKey(row)}` : undefined}
+              className={`px-4 py-3.5 ${
+                highlight ? 'bg-amber-50/60 ring-2 ring-amber-300 ring-inset' : ''
+              }`}
+            >
+              {card(row)}
+            </li>
+          );
+        })}
       </ul>
 
       <table className="hidden w-full text-sm md:table">
@@ -157,29 +169,35 @@ export function DataTable<T>({
           </tr>
         </thead>
         <tbody className={`divide-y divide-slate-100 ${isFetching ? 'opacity-60' : ''}`}>
-          {rows.map((row) => (
-            <tr
-              key={rowKey(row)}
-              onClick={onRowClick ? () => onRowClick(row) : undefined}
-              className={`transition-colors hover:bg-blue-50/35 ${onRowClick ? 'cursor-pointer' : ''}`}
-            >
-              {columns.map((column) => (
-                <td
-                  key={column.key}
-                  className={[
-                    'px-4 py-3 align-middle',
-                    column.align === 'end' ? 'text-end' : 'text-start',
-                    column.hideBelow ? HIDE_BELOW[column.hideBelow] : '',
-                    column.className ?? '',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                >
-                  {column.cell(row)}
-                </td>
-              ))}
-            </tr>
-          ))}
+          {rows.map((row) => {
+            const highlight = highlightRowKey !== undefined && rowKey(row) === highlightRowKey;
+            return (
+              <tr
+                key={rowKey(row)}
+                id={highlight ? `row-${rowKey(row)}` : undefined}
+                onClick={onRowClick ? () => onRowClick(row) : undefined}
+                className={`transition-colors hover:bg-blue-50/35 ${
+                  highlight ? 'bg-amber-50/60 ring-2 ring-amber-300 ring-inset' : ''
+                } ${onRowClick ? 'cursor-pointer' : ''}`}
+              >
+                {columns.map((column) => (
+                  <td
+                    key={column.key}
+                    className={[
+                      'px-4 py-3 align-middle',
+                      column.align === 'end' ? 'text-end' : 'text-start',
+                      column.hideBelow ? HIDE_BELOW[column.hideBelow] : '',
+                      column.className ?? '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                  >
+                    {column.cell(row)}
+                  </td>
+                ))}
+              </tr>
+            );
+          })}
         </tbody>
       </table>
 

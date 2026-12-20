@@ -5,6 +5,10 @@ import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDate, formatCairoDateTime, formatMoneyEGP } from '../../lib/format';
 import { formatUnitTypeLabel } from '../../lib/options';
 import { useProjectQuery, useProjectUnitCountsQuery } from '../../features/projects/queries';
+import { useCompaniesQuery } from '../../features/companies/queries';
+import { ProjectLibrary } from '../../components/projects/ProjectLibrary';
+import { ReportLinkSheet } from '../../components/projects/ReportLinkSheet';
+import { canManageTenant } from '../../features/auth/permissions';
 import { useDeleteProjectMutation } from '../../features/projects/mutations';
 import { useUnitsPageQuery } from '../../features/units/queries';
 import { useUnitVisitsQuery } from '../../features/visits/queries';
@@ -26,15 +30,18 @@ import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui
 const UNIT_PREVIEW = 6;
 const VISIT_PREVIEW = 5;
 
-export function ProjectDetailPage() {
+export function ProjectDetailPage({ tenantRole }: { tenantRole: string | null }) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { notify } = useToast();
 
   const projectQuery = useProjectQuery(id);
+  const companiesQuery = useCompaniesQuery();
+  const canManage = canManageTenant(tenantRole);
   const statsQuery = useProjectUnitCountsQuery(id);
   const deleteProject = useDeleteProjectMutation();
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [reportLinkOpen, setReportLinkOpen] = useState(false);
 
   const project = projectQuery.data;
   const coverQuery = useTenantImageUrlQuery(project?.cover_path);
@@ -93,7 +100,12 @@ export function ProjectDetailPage() {
           <ArrowBackIcon />
           <span>{ar.projects.backToProjects}</span>
         </Link>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {canManage ? (
+            <Button variant="secondary" onClick={() => setReportLinkOpen(true)}>
+              {ar.reportLink.button}
+            </Button>
+          ) : null}
           <Button variant="secondary" onClick={() => navigate(`/projects/${project.id}/edit`)}>
             <EditIcon />
             {ar.common.edit}
@@ -163,10 +175,41 @@ export function ProjectDetailPage() {
             </div>
           </div>
 
+          <div className="grid grid-cols-1 gap-3 border-t border-slate-100 pt-3 text-xs sm:grid-cols-2">
+            <div>
+              <p className="text-slate-500">{ar.projects.developerCompanyLabel}</p>
+              <p className="font-semibold text-slate-900">
+                {(companiesQuery.data ?? []).find(
+                  (company) => company.id === project.developer_company_id
+                )?.name ??
+                  project.developer ??
+                  '—'}
+              </p>
+            </div>
+            <div>
+              <p className="text-slate-500">{ar.projects.commissionRateLabel}</p>
+              <p className="font-semibold text-blue-700 tabular-nums">
+                {project.commission_rate_bp / 100}٪
+              </p>
+              <p className="text-[11px] text-slate-400">{ar.projects.libraryRateHint}</p>
+            </div>
+          </div>
+
           {project.description ? (
             <p className="whitespace-pre-line border-t border-slate-100 pt-3 text-sm text-slate-700">
               {project.description}
             </p>
+          ) : null}
+
+          {project.broker_notes ? (
+            <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-3">
+              <p className="text-[11px] font-semibold text-amber-800">
+                {ar.projects.brokerNotesLabel}
+              </p>
+              <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-amber-900">
+                {project.broker_notes}
+              </p>
+            </div>
           ) : null}
         </div>
       </div>
@@ -181,6 +224,8 @@ export function ProjectDetailPage() {
           {ar.projects.addUnitButton}
         </Button>
       </div>
+
+      <ProjectLibrary project={project} canManage={canManage} />
 
       <PreviewCard
         title={ar.projects.unitsTabTitle}
@@ -257,6 +302,12 @@ export function ProjectDetailPage() {
           ))}
         </ul>
       </PreviewCard>
+
+      <ReportLinkSheet
+        projectId={project.id}
+        open={reportLinkOpen}
+        onClose={() => setReportLinkOpen(false)}
+      />
 
       <ConfirmDialog
         open={deleteOpen}

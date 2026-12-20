@@ -80,7 +80,7 @@ export function TeamPage({ currentUserId, tenantRole }: TeamPageProps) {
       setRemoveTargetId(null);
       notify(ar.common.toastDeleted);
     } catch (error) {
-      setActionError(mapErrorToArabic(error));
+      setActionError(mapErrorToArabic(error, 'save'));
       setRemoveTargetId(null);
     }
   }
@@ -98,7 +98,7 @@ export function TeamPage({ currentUserId, tenantRole }: TeamPageProps) {
       setNameEditId(null);
       notify(nameDraft.trim() ? ar.team.displayNameSaved : ar.team.displayNameCleared);
     } catch (error) {
-      setActionError(mapErrorToArabic(error));
+      setActionError(mapErrorToArabic(error, 'save'));
     }
   }
 
@@ -121,7 +121,11 @@ export function TeamPage({ currentUserId, tenantRole }: TeamPageProps) {
             className="h-8 w-full min-w-40 rounded-md border border-slate-200 bg-white px-2.5 text-xs text-slate-900 shadow-2xs placeholder:text-slate-400 focus:border-blue-500 focus:ring-3 focus:ring-blue-500/12 focus:outline-none"
           />
           <div className="flex flex-wrap gap-1.5">
-            <Button size="sm" disabled={setNameMutation.isPending} onClick={() => void saveName(member)}>
+            <Button
+              size="sm"
+              disabled={setNameMutation.isPending}
+              onClick={() => void saveName(member)}
+            >
               {ar.team.saveButton}
             </Button>
             <Button variant="secondary" size="sm" onClick={() => setNameEditId(null)}>
@@ -163,7 +167,8 @@ export function TeamPage({ currentUserId, tenantRole }: TeamPageProps) {
   }
 
   function removeCell(member: TeamMember) {
-    const canRemoveRow = canManageTeam && member.role !== 'owner' && member.user_id !== currentUserId;
+    const canRemoveRow =
+      canManageTeam && member.role !== 'owner' && member.user_id !== currentUserId;
     if (!canRemoveRow) return <span className="text-xs text-slate-400">—</span>;
     return (
       <Button variant="danger" size="sm" onClick={() => setRemoveTargetId(member.id)}>

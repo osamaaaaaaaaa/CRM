@@ -24,17 +24,34 @@ function decodeJwtPayload(token: string): Record<string, unknown> | null {
   }
 }
 
-function extractTenantClaims(session: Session | null): {
+/**
+ * The tenant a session belongs to.
+ *
+ * The claims come from the custom access token hook, which stamps the JWT only: the stored
+ * `user.app_metadata` does not carry them. Reading the JWT first and falling back per field
+ * (not per object, where an empty `{}` in the token used to hide a populated user record) is
+ * what keeps every screen that asks for the tenant from waiting forever.
+ */
+export function extractTenantClaims(session: Session | null): {
   tenantId: string | null;
   tenantRole: string | null;
 } {
   if (!session) return { tenantId: null, tenantRole: null };
   const jwtClaims = decodeJwtPayload(session.access_token);
-  const jwtAppMeta = jwtClaims?.app_metadata as Record<string, unknown> | undefined;
-  const userAppMeta = session.user.app_metadata as Record<string, unknown> | undefined;
-  const appMeta = jwtAppMeta ?? userAppMeta;
-  const tenantId = typeof appMeta?.tenant_id === 'string' ? appMeta.tenant_id : null;
-  const tenantRole = typeof appMeta?.tenant_role === 'string' ? appMeta.tenant_role : null;
+  const jwtAppMeta = (jwtClaims?.app_metadata ?? {}) as Record<string, unknown>;
+  const userAppMeta = (session.user.app_metadata ?? {}) as Record<string, unknown>;
+  const tenantId =
+    typeof jwtAppMeta.tenant_id === 'string'
+      ? jwtAppMeta.tenant_id
+      : typeof userAppMeta.tenant_id === 'string'
+        ? userAppMeta.tenant_id
+        : null;
+  const tenantRole =
+    typeof jwtAppMeta.tenant_role === 'string'
+      ? jwtAppMeta.tenant_role
+      : typeof userAppMeta.tenant_role === 'string'
+        ? userAppMeta.tenant_role
+        : null;
   return { tenantId, tenantRole };
 }
 

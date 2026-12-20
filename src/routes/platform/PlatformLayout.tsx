@@ -8,6 +8,7 @@ const TABS = [
   { to: '/platform', label: ar.platform.tabOverview, end: true },
   { to: '/platform/tenants', label: ar.platform.tabTenants, end: false },
   { to: '/platform/plans', label: ar.platform.tabPlans, end: false },
+  { to: '/platform/reports', label: ar.platform.reportMail.tabReports, end: false },
 ];
 
 /**

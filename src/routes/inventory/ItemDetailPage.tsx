@@ -158,7 +158,7 @@ export function ItemDetailPage() {
       setReason('');
       setDirection('add');
     } catch (error) {
-      setFormError(mapErrorToArabic(error));
+      setFormError(mapErrorToArabic(error, 'save'));
     }
   }
 
@@ -181,7 +181,7 @@ export function ItemDetailPage() {
       });
       notify(currentItem.is_active ? ar.inventory.toastDeactivated : ar.inventory.toastActivated);
     } catch (error) {
-      setActionError(mapErrorToArabic(error));
+      setActionError(mapErrorToArabic(error, 'save'));
     }
   }
 

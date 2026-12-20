@@ -433,6 +433,26 @@ export function ReportsIcon({ className = 'w-4 h-4' }: IconProps) {
   );
 }
 
+export function PerformanceIcon({ className = 'w-4 h-4' }: IconProps) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <circle cx="9" cy="7" r="3" />
+      <path d="M3.5 20a5.5 5.5 0 0 1 11 0" />
+      <path d="M17 13v7" />
+      <path d="M20.5 9v11" />
+      <path d="M13.5 16v4" />
+    </svg>
+  );
+}
+
 export function ForecastIcon({ className = 'w-4 h-4' }: IconProps) {
   return (
     <svg
@@ -892,6 +912,68 @@ export function ChevronEndIcon({ className = 'w-4 h-4' }: IconProps) {
       aria-hidden="true"
     >
       <path d="m9 6 6 6-6 6" />
+    </svg>
+  );
+}
+
+/** Two coins and a rate: the commission screen. */
+export function CommissionsIcon({ className = 'w-4 h-4' }: IconProps) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="8" cy="8" r="4.5" />
+      <path d="M3.5 8h9M8 3.5v9" />
+      <path d="M14 14.5h6.5M17.25 11.5v6" />
+      <circle cx="17.25" cy="16.5" r="4.5" />
+    </svg>
+  );
+}
+
+/** An hourglass: the lead nobody has touched. */
+export function DormantIcon({ className = 'w-4 h-4' }: IconProps) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M6 3h12M6 21h12" />
+      <path d="M7 3c0 4 5 5.5 5 9s-5 5-5 9" />
+      <path d="M17 3c0 4-5 5.5-5 9s5 5 5 9" />
+      <path d="M9.5 17.5h5" />
+    </svg>
+  );
+}
+
+/** A rising sun: the work of one day, and the screen a broker opens first. */
+export function TodayIcon({ className = 'w-4 h-4' }: IconProps) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M3 18h18" />
+      <path d="M6.5 18a5.5 5.5 0 0 1 11 0" />
+      <path d="M12 4v2.5M5.2 7.2l1.8 1.8M18.8 7.2 17 9M2.5 13.5H5M19 13.5h2.5" />
     </svg>
   );
 }

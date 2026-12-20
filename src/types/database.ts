@@ -53,6 +53,7 @@ export type Database = {
           id: string
           kind: string
           lead_id: string | null
+          outcome: string | null
           priority: string
           subject: string
           tenant_id: string
@@ -72,6 +73,7 @@ export type Database = {
           id?: string
           kind?: string
           lead_id?: string | null
+          outcome?: string | null
           priority?: string
           subject: string
           tenant_id?: string
@@ -90,6 +92,7 @@ export type Database = {
           id?: string
           kind?: string
           lead_id?: string | null
+          outcome?: string | null
           priority?: string
           subject?: string
           tenant_id?: string
@@ -380,6 +383,61 @@ export type Database = {
           },
         ]
       }
+      commission_shares: {
+        Row: {
+          agent_id: string
+          amount_minor: number
+          commission_id: string
+          created_at: string
+          created_by: string
+          id: string
+          position: number
+          share_bp: number
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          agent_id: string
+          amount_minor?: number
+          commission_id: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          position?: number
+          share_bp: number
+          tenant_id?: string
+          updated_at?: string
+        }
+        Update: {
+          agent_id?: string
+          amount_minor?: number
+          commission_id?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          position?: number
+          share_bp?: number
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commission_shares_commission_id_tenant_id_fkey"
+            columns: ["commission_id"]
+            isOneToOne: false
+            referencedRelation: "deal_commissions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commission_shares_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       companies: {
         Row: {
           address: string | null
@@ -637,6 +695,83 @@ export type Database = {
           },
         ]
       }
+      deal_commissions: {
+        Row: {
+          base_minor: number
+          created_at: string
+          created_by: string
+          deal_id: string
+          due_date: string | null
+          expected_minor: number
+          id: string
+          notes: string | null
+          paid_date: string | null
+          project_id: string | null
+          rate_bp: number | null
+          reference: string | null
+          status: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          base_minor?: number
+          created_at?: string
+          created_by?: string
+          deal_id: string
+          due_date?: string | null
+          expected_minor?: number
+          id?: string
+          notes?: string | null
+          paid_date?: string | null
+          project_id?: string | null
+          rate_bp?: number | null
+          reference?: string | null
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Update: {
+          base_minor?: number
+          created_at?: string
+          created_by?: string
+          deal_id?: string
+          due_date?: string | null
+          expected_minor?: number
+          id?: string
+          notes?: string | null
+          paid_date?: string | null
+          project_id?: string | null
+          rate_bp?: number | null
+          reference?: string | null
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_commissions_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: true
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_commissions_project_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_commissions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       deals: {
         Row: {
           broker_commission_minor: number | null
@@ -750,6 +885,36 @@ export type Database = {
             foreignKeyName: "deals_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dormant_lead_settings: {
+        Row: {
+          days: number
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          days?: number
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          days?: number
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dormant_lead_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
             referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
@@ -1697,13 +1862,202 @@ export type Database = {
           },
         ]
       }
+      project_materials: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          kind: string
+          position: number
+          project_id: string
+          tenant_id: string
+          title: string
+          updated_at: string
+          url: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          kind?: string
+          position?: number
+          project_id: string
+          tenant_id?: string
+          title: string
+          updated_at?: string
+          url: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          kind?: string
+          position?: number
+          project_id?: string
+          tenant_id?: string
+          title?: string
+          updated_at?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_materials_project_id_tenant_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_materials_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_payment_plans: {
+        Row: {
+          created_at: string
+          created_by: string
+          down_payment_bp: number
+          id: string
+          installments_per_year: number
+          name: string
+          notes: string | null
+          position: number
+          project_id: string
+          tenant_id: string
+          updated_at: string
+          years: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string
+          down_payment_bp?: number
+          id?: string
+          installments_per_year?: number
+          name: string
+          notes?: string | null
+          position?: number
+          project_id: string
+          tenant_id?: string
+          updated_at?: string
+          years?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          down_payment_bp?: number
+          id?: string
+          installments_per_year?: number
+          name?: string
+          notes?: string | null
+          position?: number
+          project_id?: string
+          tenant_id?: string
+          updated_at?: string
+          years?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_payment_plans_project_id_tenant_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_payment_plans_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_unit_types: {
+        Row: {
+          area_from_sqm: number | null
+          area_to_sqm: number | null
+          bedrooms: number | null
+          created_at: string
+          created_by: string
+          id: string
+          name: string
+          notes: string | null
+          position: number
+          price_from_minor: number
+          price_per_sqm_minor: number | null
+          project_id: string
+          tenant_id: string
+          unit_type: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          area_from_sqm?: number | null
+          area_to_sqm?: number | null
+          bedrooms?: number | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          name: string
+          notes?: string | null
+          position?: number
+          price_from_minor?: number
+          price_per_sqm_minor?: number | null
+          project_id: string
+          tenant_id?: string
+          unit_type?: string
+          updated_at?: string
+        }
+        Update: {
+          area_from_sqm?: number | null
+          area_to_sqm?: number | null
+          bedrooms?: number | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          name?: string
+          notes?: string | null
+          position?: number
+          price_from_minor?: number
+          price_per_sqm_minor?: number | null
+          project_id?: string
+          tenant_id?: string
+          unit_type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_unit_types_project_id_tenant_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_unit_types_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       projects: {
         Row: {
           cover_path: string | null
+          broker_notes: string | null
+          commission_rate_bp: number
           created_at: string
           created_by: string
           description: string | null
           developer: string | null
+          developer_company_id: string | null
           id: string
           location: string | null
           name: string
@@ -1714,10 +2068,13 @@ export type Database = {
         ComputedFields: never
         Insert: {
           cover_path?: string | null
+          broker_notes?: string | null
+          commission_rate_bp?: number
           created_at?: string
           created_by?: string
           description?: string | null
           developer?: string | null
+          developer_company_id?: string | null
           id?: string
           location?: string | null
           name: string
@@ -1727,10 +2084,13 @@ export type Database = {
         }
         Update: {
           cover_path?: string | null
+          broker_notes?: string | null
+          commission_rate_bp?: number
           created_at?: string
           created_by?: string
           description?: string | null
           developer?: string | null
+          developer_company_id?: string | null
           id?: string
           location?: string | null
           name?: string
@@ -1739,6 +2099,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "projects_developer_company_id_fkey"
+            columns: ["developer_company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "projects_tenant_id_fkey"
             columns: ["tenant_id"]
@@ -1947,6 +2314,71 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      platform_report_mail: {
+        Row: {
+          id: boolean
+          provider: string
+          sender_email: string
+          ciphertext: string | null
+          connected_at: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          id?: boolean
+          provider: string
+          sender_email: string
+          ciphertext?: string | null
+          connected_at?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          provider?: string
+          sender_email?: string
+          ciphertext?: string | null
+          connected_at?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      report_settings: {
+        Row: {
+          tenant_id: string
+          enabled: boolean
+          recipients: string[]
+          weekday: number
+          send_hour: number
+          send_minute: number
+          last_sent_at: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          tenant_id: string
+          enabled?: boolean
+          recipients?: string[]
+          weekday?: number
+          send_hour?: number
+          send_minute?: number
+          last_sent_at?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          enabled?: boolean
+          sender_email?: string | null
+          recipients?: string[]
+          weekday?: number
+          send_hour?: number
+          send_minute?: number
+          last_sent_at?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
       }
       sales_targets: {
         Row: {

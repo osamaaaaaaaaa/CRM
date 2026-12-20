@@ -71,7 +71,7 @@ export function DistributionPage({ tenantRole }: { tenantRole: string | null }) 
       await saveSettings.mutateAsync(!enabled);
       notify(enabled ? ar.distribution.toastDisabled : ar.distribution.toastEnabled);
     } catch (error) {
-      notify(mapErrorToArabic(error));
+      notify(mapErrorToArabic(error, 'save'));
     }
   }
 

@@ -53,7 +53,7 @@ export function OnboardingPage() {
       await createTenant(values.name, values.businessType, values.planCode);
       navigate('/overview', { replace: true });
     } catch (error) {
-      setServerError(mapErrorToArabic(error));
+      setServerError(mapErrorToArabic(error, 'save'));
     }
   }
 

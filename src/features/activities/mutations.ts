@@ -40,6 +40,7 @@ export function useAddNoteMutation() {
         description: input.description ?? null,
         due_at: input.due_at ?? null,
         completed_at: input.completed_at ?? null,
+        outcome: input.outcome ?? null,
         priority: input.priority ?? 'medium',
         lead_id: input.lead_id ?? null,
         deal_id: input.deal_id ?? null,

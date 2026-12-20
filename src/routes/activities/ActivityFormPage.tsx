@@ -156,7 +156,7 @@ export function ActivityFormPage({ tenantRole }: { tenantRole: string | null }) 
       }
       navigate(-1);
     } catch (error) {
-      setServerError(mapErrorToArabic(error));
+      setServerError(mapErrorToArabic(error, 'save'));
     }
   }
 

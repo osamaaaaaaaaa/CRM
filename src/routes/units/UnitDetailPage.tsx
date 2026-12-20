@@ -19,6 +19,7 @@ import {
   DealsIcon,
   EditIcon,
   ProjectsIcon,
+  SendIcon,
   TrashIcon,
 } from '../../components/ui/Icons';
 import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui/StateView';
@@ -75,15 +76,22 @@ export function UnitDetailPage() {
       await updateUnit.mutateAsync({ id: unit.id, patch: { status: nextStatus } });
       notify(ar.common.toastStatusUpdated);
     } catch (error) {
-      notify(mapErrorToArabic(error));
+      notify(mapErrorToArabic(error, 'save'));
     }
   }
 
   async function handleDelete() {
     if (!unit) return;
-    await deleteUnit.mutateAsync(unit.id);
-    notify(ar.common.toastDeleted);
-    navigate('/units', { replace: true });
+    try {
+      await deleteUnit.mutateAsync(unit.id);
+      notify(ar.common.toastDeleted);
+      navigate('/units', { replace: true });
+    } catch (error) {
+      // A unit a deal or a hold points at is refused by the database; say why instead of
+      // leaving the confirm dialog to close on nothing.
+      setDeleteOpen(false);
+      notify(mapErrorToArabic(error, 'save'));
+    }
   }
 
   return (
@@ -97,6 +105,10 @@ export function UnitDetailPage() {
           <span>{ar.units.backToUnits}</span>
         </Link>
         <div className="flex items-center gap-2">
+          <Button variant="secondary" onClick={() => navigate(`/units/${unit.id}/listing`)}>
+            <SendIcon />
+            {ar.portals.listing.openButton}
+          </Button>
           <Button variant="secondary" onClick={() => navigate(`/units/${unit.id}/edit`)}>
             <EditIcon />
             {ar.common.edit}

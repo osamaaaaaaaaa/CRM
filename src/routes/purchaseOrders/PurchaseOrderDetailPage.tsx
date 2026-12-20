@@ -100,7 +100,7 @@ export function PurchaseOrderDetailPage() {
       );
       setPending(null);
     } catch (error) {
-      setActionError(mapErrorToArabic(error));
+      setActionError(mapErrorToArabic(error, 'save'));
       setPending(null);
     }
   }
@@ -112,7 +112,7 @@ export function PurchaseOrderDetailPage() {
       notify(ar.purchaseOrders.toastReceived);
       setPending(null);
     } catch (error) {
-      setActionError(mapErrorToArabic(error));
+      setActionError(mapErrorToArabic(error, 'save'));
       setPending(null);
     }
   }
@@ -124,7 +124,7 @@ export function PurchaseOrderDetailPage() {
       notify(ar.common.toastDeleted);
       navigate('/purchase-orders');
     } catch (error) {
-      setActionError(mapErrorToArabic(error));
+      setActionError(mapErrorToArabic(error, 'save'));
       setPending(null);
     }
   }

@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ar } from '../../i18n/ar';
 import { useAuth } from '../../features/auth/useAuth';
 import { acceptInvite, previewInvite, type InvitePreview } from '../../features/team/invites';
-import { Button } from '../../components/ui/Button';
+import { buttonClass } from '../../components/ui/Button';
 import { LoadingState } from '../../components/ui/StateView';
 
 /** What a failed token means, in the words of the person holding it. */
@@ -126,31 +126,37 @@ export function JoinPage() {
 
         {settled ? (
           session ? (
-            <Link to="/overview">
-              <Button variant="secondary" className="w-full">
-                {ar.join.goToApp}
-              </Button>
+            <Link
+              to="/overview"
+              className={buttonClass({ variant: 'secondary', className: 'w-full' })}
+            >
+              {ar.join.goToApp}
             </Link>
           ) : null
         ) : !session ? (
           <div className="space-y-2">
             <p className="text-[11px] leading-relaxed text-slate-500">{ar.join.signInFirst}</p>
-            <Link to={`/login?next=${encodeURIComponent(next)}`}>
-              <Button className="w-full">{ar.join.signInButton}</Button>
+            <Link
+              to={`/login?next=${encodeURIComponent(next)}`}
+              className={buttonClass({ className: 'w-full' })}
+            >
+              {ar.join.signInButton}
             </Link>
-            <Link to={`/login?mode=signup&next=${encodeURIComponent(next)}`}>
-              <Button variant="secondary" className="w-full">
-                {ar.join.signUpButton}
-              </Button>
+            <Link
+              to={`/login?mode=signup&next=${encodeURIComponent(next)}`}
+              className={buttonClass({ variant: 'secondary', className: 'w-full' })}
+            >
+              {ar.join.signUpButton}
             </Link>
           </div>
         ) : state === 'idle' ? (
           <p className="text-xs text-slate-500">{ar.join.joining}</p>
         ) : state === 'failed' ? (
-          <Link to="/overview">
-            <Button variant="secondary" className="w-full">
-              {ar.join.goToApp}
-            </Button>
+          <Link
+            to="/overview"
+            className={buttonClass({ variant: 'secondary', className: 'w-full' })}
+          >
+            {ar.join.goToApp}
           </Link>
         ) : null}
       </div>

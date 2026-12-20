@@ -68,7 +68,10 @@ export function ReservationsPage() {
   const now = useNow(30_000);
   const [params, setParams] = useSearchParams();
   const scopeParam = params.get('scope');
-  const scope: HoldScope = scopeParam === 'finished' ? 'finished' : 'active';
+  // An alert row links here with `?focus=<hold id>`, and a hold that needs attention is on the
+  // active list, so a focused link opens that tab whichever one was last used.
+  const focusId = params.get('focus');
+  const scope: HoldScope = scopeParam === 'finished' && !focusId ? 'finished' : 'active';
 
   const state = useTableState({
     defaultSort: 'expires_at',
@@ -111,6 +114,12 @@ export function ReservationsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    if (!focusId) return;
+    const element = document.getElementById(`row-${focusId}`);
+    element?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [focusId, holdsQuery.data?.rows.length]);
+
   const unitLabel = useMemo(
     () => new Map((unitsQuery.data ?? []).map((unit) => [unit.id, unit.label])),
     [unitsQuery.data]
@@ -134,7 +143,7 @@ export function ReservationsPage() {
   function release(hold: HoldRow) {
     void releaseHold.mutateAsync(hold.id).then(
       () => notify(ar.realEstate.reservations.releasedToast),
-      (error) => notify(mapErrorToArabic(error))
+      (error) => notify(mapErrorToArabic(error, 'save'))
     );
   }
 
@@ -322,6 +331,7 @@ export function ReservationsPage() {
               : ar.realEstate.reservations.emptyFinished
           }
           rowKey={(hold) => hold.id}
+          highlightRowKey={focusId ?? undefined}
           sort={state.sort}
           dir={state.dir}
           onSort={(key) => state.setSort(key)}
@@ -350,7 +360,7 @@ export function ReservationsPage() {
                 notify(ar.realEstate.reservations.createdToast);
                 setDialogOpen(false);
               },
-              (error) => notify(mapErrorToArabic(error))
+              (error) => notify(mapErrorToArabic(error, 'save'))
             )
           }
         />

@@ -236,7 +236,7 @@ export function PurchaseOrderFormPage() {
       notify(ar.purchaseOrders.toastCreated);
       navigate(`/purchase-orders/${created.id}`);
     } catch (error) {
-      setServerError(mapErrorToArabic(error));
+      setServerError(mapErrorToArabic(error, 'save'));
     }
   }
 

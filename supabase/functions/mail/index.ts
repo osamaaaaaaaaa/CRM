@@ -164,17 +164,41 @@ async function active(user: User): Promise<boolean> {
   });
   return result.length > 0;
 }
+/**
+ * The tenant claim out of the access token itself.
+ *
+ * `/auth/v1/user` answers with the stored user record, and the custom access token hook writes
+ * the tenant into the JWT only, so `app_metadata.tenant_id` on that record is empty. Reading
+ * the claim from the token is what the database does (`auth.jwt()`), and without it every
+ * signed-in request came back 401 and the mail screen said the request failed.
+ */
+function claimTenant(token: string): string | null {
+  try {
+    const part = token.split('.')[1];
+    if (!part) return null;
+    const base64 = part.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
+    const claims = JSON.parse(atob(padded)) as { app_metadata?: { tenant_id?: unknown } };
+    const tenant = claims.app_metadata?.tenant_id;
+    return typeof tenant === 'string' && tenant !== '' ? tenant : null;
+  } catch {
+    return null;
+  }
+}
+
 async function signedIn(request: Request): Promise<User | null> {
   const auth = request.headers.get('Authorization');
   if (!auth?.startsWith('Bearer ')) return null;
+  const token = auth.slice('Bearer '.length);
   const apikey = env('SUPABASE_ANON_KEY') ?? required('SUPABASE_PUBLISHABLE_KEY');
   const response = await fetchWithTimeout(`${supabaseUrl()}/auth/v1/user`, {
     headers: { Authorization: auth, apikey },
   });
   if (!response.ok) return null;
   const data = (await response.json()) as { id?: string; app_metadata?: { tenant_id?: string } };
-  if (!data.id || !data.app_metadata?.tenant_id) return null;
-  const user = { id: data.id, tenant: data.app_metadata.tenant_id };
+  const tenant = data.app_metadata?.tenant_id ?? claimTenant(token);
+  if (!data.id || !tenant) return null;
+  const user = { id: data.id, tenant };
   return (await active(user)) ? user : null;
 }
 

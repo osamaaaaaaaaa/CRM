@@ -398,7 +398,7 @@ export function InvoiceFormPage() {
       notify(ar.invoices.toastCreated);
       navigate(`/invoices/${created.id}`);
     } catch (error) {
-      setServerError(mapErrorToArabic(error));
+      setServerError(mapErrorToArabic(error, 'save'));
     }
   }
 

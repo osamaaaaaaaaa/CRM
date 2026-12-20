@@ -357,3 +357,218 @@ Stage one of the mobile app: the web product installs to a home screen and opens
 - **Google:** a 25 USD one-time account, a Play Console listing with the Data safety form, a signed AAB, and the current target-API-level requirement.
 - **Both:** version numbers and release notes, store screenshots per device size, a data-deletion path for customer data, and someone to answer review.
 - **Capacitor, what would block it later:** the app itself is fine (a static SPA, localStorage session, Supabase over HTTPS). The two things to plan for are (1) the mail OAuth return, which lands on the `mail` edge function and then on `APP_URL` (`https://rawafed-crm.web.app`) in the system browser, so a native shell needs universal links to bring the session back; and (2) deep links such as `/join/<token>`, which need universal links / app links configured. The service worker should be switched off inside a native shell, where assets are already local.
+
+## Phase one: commissions, project library, dormant leads (2026-12-19)
+
+Requested by the owner: three additions to the brokerage CRM, then four more in a second
+phase. This entry covers the first three. Nothing was deployed and no SQL was applied.
+
+### What is in the tree
+
+- `supabase/migrations/20261219060000_commissions_library_dormant_leads.sql`
+  - **Commissions.** `deal_commissions` (one row per deal: rate in basis points, the deal
+    value it was computed on, the expected amount, status expected/due/paid, due date, paid
+    date, reference, project) and `commission_shares` (one row per agent, share in basis
+    points, amount). The rate defaults from `projects.commission_rate_bp` and can be
+    overridden per deal; the project defaults from the deal's unit. `expected_minor` is
+    computed by trigger with `round_half_up(base * rate_bp, 10000)`, the invoice slices'
+    arithmetic. Shares are recomputed on every commission change; the last share takes the
+    rounding remainder when the split totals 100%, so the split adds up to the piastre. A
+    deal amount change re-runs the same arithmetic through `deals_resync_commission`.
+    `set_commission_shares()` replaces a split atomically. Read RPCs:
+    `commission_rows`, `commission_totals`, `commission_by_agent`, `commission_by_project`.
+  - **Project library.** `projects.developer_company_id`, `projects.commission_rate_bp`
+    (default 250 bp), `projects.broker_notes`; `project_unit_types` (the price list per unit
+    type), `project_payment_plans` (the plans on offer), `project_materials` (brochure, price
+    list, floor plan, video, link).
+  - **Dormant leads.** `activities.outcome`; `dormant_lead_settings` (quiet days per tenant);
+    `dormant_leads(days, agent)` and `log_lead_contact(lead, outcome, subject, kind, note)`.
+- `src/features/commissions/*` (types, api, queries, mutations, split arithmetic + test),
+  `src/components/commissions/CommissionSheet.tsx`,
+  `src/routes/commissions/CommissionsPage.tsx`.
+- `src/features/projects/library.ts`, `src/components/projects/ProjectLibrary.tsx`, and the
+  project page now carries the library and the broker terms.
+- `src/features/leads/dormant.ts`, `src/routes/leads/DormantLeadsPage.tsx`.
+- Routes `/commissions` and `/leads/dormant`, both in the sales group of the rail.
+- Dictionary: `ar.commissions`, `ar.dormant`, `ar.projects` library keys, `ar.deals`
+  commission keys.
+- `tools/phase1-shots.mjs`: production-bundle screenshots with every Supabase call answered
+  from fixtures; used for the 1440/390 evidence.
+
+### Decisions
+
+- **Visibility.** Owner, admin and viewer read every commission; sales and support read only
+  the commissions they hold a share in. Writing is owner/admin, or the sales agent who owns
+  the deal. Dormant leads: an agent sees their own; owner/admin see the team and may narrow
+  to one agent.
+- **Shares may total less than 100%.** The unallocated part is shown as «الباقي غير موزّع»
+  rather than silently handed to the last agent. More than 100% is refused in SQL.
+- **The split is recomputed, not snapshotted.** A deal whose value changes carries its
+  commission and its split with it, so the commission screen and the deal cannot disagree.
+- **`src/types/database.ts` was extended by hand** for the new tables and columns. This
+  environment has no Supabase CLI/Docker to run `npm run db:types`; the generated file must
+  be regenerated after the migration is applied. The RPCs are called through `callRpc`, the
+  same route the other post-generation functions use.
+
+### Verification (phase one)
+
+- `npx tsc --noEmit` clean.
+- `npx vitest run`: 634 passed (including the new split arithmetic suite).
+- `npm run build` ok.
+- SQL: all migrations applied on a local PostgreSQL 14 through `tools/pgcheck.py`'s stubs,
+  with the known `20261216021030` ordering workaround. The three new pgTAP files pass through
+  `tools/checks/pgtap_shim.sql`:
+  `commissions_rls_test.sql` (26 assertions), `project_library_rls_test.sql` (15),
+  `dormant_leads_test.sql` (18). They cover cross-tenant reads, the agent's own-share view,
+  viewer refusals, the share arithmetic, the 100% cap, a cross-tenant agent, the status
+  direction, dormant visibility per role, the days setting and one-tap contact logging.
+- Screenshots: `/downloads/phase1-shots/{1440,390}/{commissions,project-library,dormant-leads}.png`
+  and `1440/commission-sheet.png`, RTL, no horizontal overflow, no console errors.
+- Money checked by hand against the fixture: 6,200,000 × 2.5% = 155,000 (60/40 → 93,000 /
+  62,000); 3,400,000 × 2.5% = 85,000; 2,500,000 × 2% = 50,000; 4,800,000 × 2.5% = 120,000
+  (50/50 → 60,000 each); 7,500,000 × 2.5% = 187,500. Totals: expected 275,000, due 272,500,
+  paid 50,000, 5 deals.
+
+### Not finished / next
+
+- The deal form does not yet carry the commission section; commissions are recorded and
+  edited on the commissions screen and shown per deal there. The deal page card is the next
+  small step.
+- Phase two is untouched: duplicate leads, approvals, the developer report link, alerts.
+- `npm run lint` was not run as a whole: the tree already had unformatted files before this
+  slice. New files were formatted with Prettier and linted with ESLint on their own.
+
+## Phase two plan (2026-12-19, after phase one was delivered)
+
+The owner asked for four more on the same tree. The tree is green at the end of phase one;
+this is the plan the next run starts from.
+
+### 4. Duplicate leads
+
+- `lead_duplicates(p_phone text, p_email text, p_exclude uuid default null)` security definer:
+  tenant-scoped, phone compared on digits only (so `+20 100…` and `0100…` meet), email
+  compared lower-cased, returns id, name, phone, email, status, owner_id, created_at.
+- Lead form: a debounced check under the phone/email fields. A plain sentence, the lead, its
+  owner by name and when it came in, plus a link. Saving is never blocked.
+- Owner/admin actions on the banner: assign the new lead to the existing lead's owner, or
+  hand the existing lead to the current agent. Both are owner updates on `leads`, no merge
+  that loses history.
+- Lead record: the same card when the lead already has a twin. Import: a duplicate column in
+  the preview, counted in the summary, never a silent skip.
+- pgTAP: same-tenant phone match, other tenant no match, digit normalisation, email case,
+  exclude self, cross-tenant read refused.
+
+### 5. Approvals
+
+- `approvals`: tenant, kind (`discount`, `hold_extension`), status (`pending`, `approved`,
+  `refused`), deal_id/unit_id/hold_id, `amount_minor` for a discount, `extended_to` for a
+  hold, reason, requested_by, decided_by, decided_at, decision_note, timestamps.
+- Request: owner/admin/sales/support on a record in their tenant; read: the requester and
+  owner/admin; decision: owner/admin only. A decided row's request fields are immutable.
+- `decide_approval(id, approve, note)` applies the effect in the same transaction: a
+  discount lowers the unit price (never below zero), a hold extension moves `expires_at`.
+  Nothing about the deal or the hold changes while the request is pending, which is the
+  point of the feature.
+- Screens: `/approvals` with pending/decided, a request sheet on the unit and the hold, and
+  the decision sheet with the note. The deal form's commission section rides along here.
+
+### 6. Developer report link
+
+- `project_report_links`: tenant, project, `token_hash` unique, label, expires_at,
+  revoked_at, created_by. `create_project_report_link(project_id, days)` returns the raw
+  token once; only its SHA-256 hash is stored.
+- `project_report(token)` security definer, executable by anon: valid, unrevoked, unexpired
+  token resolves its own project and returns name, period, units sold, total value and
+  commission due. No customer names, no other project, no app navigation. The project is
+  read from the token row, never from the request.
+- Public route `/r/:token` outside the shell, RTL, read-only. Revoke is an update of
+  `revoked_at`; expiry is checked on every read.
+
+### 7. Alerts
+
+- `attention_items()` returns one row per thing that needs a person now: holds expiring
+  within 48 hours, leads past the tenant's quiet days, commissions due or overdue, and
+  pending approvals for owner/admin. `attention_counts()` returns the four counts for the
+  shell badge.
+- `/alerts` groups by kind; every item links to its hold, lead, commission or approval.
+  No email, no push, nothing leaves the app.
+- pgTAP: each source appears once, an agent sees only their own leads and commissions,
+  a manager sees pending approvals, another tenant sees nothing.
+
+## Phase two implemented (2026-12-19)
+
+All four features are in the tree, on top of phase one. Migration
+`20261219080000_duplicates_approvals_report_links_alerts.sql`; the delivery copy is split
+into `part-01..03.sql` under `/downloads/phase2-sql` (7379, 6350, 6690 bytes), one statement
+per line, no comments, and the three parts were applied in order on a fresh local database.
+
+- **Duplicate leads.** `lead_duplicates()` matches on the last nine digits of the phone or
+  the lower-cased email, tenant-scoped, excluding the lead itself. The lead form shows the
+  match under the phone/email fields; the record shows it with the owner and date. Owner and
+  admin get the two reassignments: give the new lead to the existing owner, or hand the
+  existing lead to this lead's owner. Saving is never blocked.
+- **Approvals.** `approvals` holds discount and hold-extension requests with reason,
+  requester, decision and note. `decide_approval()` applies the effect in the same
+  transaction: the discount lowers the unit price (never below zero), the extension moves the
+  hold expiry. Nothing changes while pending. `/approvals` lists pending/decided, the request
+  sheet picks a unit or a hold, and the decision sheet records the note. A decided request's
+  subject and reason are immutable.
+- **Developer report link.** `project_report_links` stores only an MD5 digest of a
+  244-bit token made from two UUIDs. `create_project_report_link()` returns the raw token
+  once; `project_report(token)` is anon-executable and resolves its own project, returning
+  name, period, units sold, value and commission due. `/r/:token` is outside the shell.
+  `revoke_project_report_link()` and expiry are checked on every read. MD5 is a lookup digest
+  for a random secret, chosen so the migration needs no pgcrypto extension.
+- **Alerts.** `attention_items()` gathers holds expiring within 48 hours, dormant leads
+  (role-scoped), commissions due or overdue, and pending approvals for managers.
+  `attention_counts()` feeds the rail badge. `/alerts` groups them and links each to its
+  record. Nothing leaves the app.
+- **Deal form commission.** New deals (and deals without a commission) get a commission
+  section: project, rate (defaulted from the project), agent at 100%. The split between two
+  agents stays on the commissions screen, where the second share and its rounding live.
+
+Verification: tsc clean; 634 Vitest tests; build ok; all migrations plus the three SQL parts
+applied on local PostgreSQL 14; `phase_two_test.sql` passes 35 assertions through the pgTAP
+shim (duplicates by digits/email/tenant, viewer refusal, approval pending-no-change, approve
+applies the discount, double decision refused, decided row immutable, hold extension,
+refused changes nothing, cross-tenant request, report link creation/read/revocation/anon,
+alert kinds, per-agent and per-tenant alert scope). Screenshots of `/approvals`, `/alerts`
+and `/r/:token` at 1440 and 390 on the built bundle with fixture data: RTL, no overflow, no
+console errors.
+
+Caveats: `src/types/database.ts` is still hand-extended; `npx supabase projects list` has no
+access token here, so `db:types` cannot run. Phase-two screenshots are fixtures only, by the
+owner's instruction. The deal form records one agent at 100%; a second agent is added on the
+commissions screen.
+
+Follow-up fix (same session): `DealFormPage` called `useAuth()` only to learn the current user id, which added a second auth-session read to the page and left the form on the loading state in the fixture browser. The route now passes `currentUserId` from `App`, the same way the lead and contact pages receive it, and the form renders with the commission section (screenshot `deal-form.png`).
+
+Fix after the production 42501 on lead inserts (2026-12-19, 15:04): `leads_phone_key_idx` evaluates `private.phone_key()` as the writing role, and the migration had revoked EXECUTE from `authenticated`, so every lead insert failed. The migration now revokes from `public, anon` only and grants EXECUTE to `authenticated`; `phase_two_test.sql` inserts and updates a lead as an authenticated member (37 assertions), and the suite fails if that grant is removed (checked by running the suite with an explicit revoke). No other expression index or generated column in either phase migration calls a revoked function; `lower(email)` is built in.
+
+## The phone comes first on الصفقات and التحصيل (2026-12-20)
+
+The founder's complaint was not the tables: on a phone the page was a stack, and the data began
+one or three screens down. `DealsPage` put four KPI cards, a search field and two dropdowns
+above the board, and `CollectionsPage` put four KPI cards, four aging cards, the debtor list and
+then the invoice list on the same page.
+
+- **`StatStrip`** (`src/components/ui/StatStrip.tsx`): the figures of a list on one line. Items
+  are content-sized, so nothing truncates; the row swipes sideways when it does not fit and
+  takes no height of its own. It replaces the KPI card grids on both screens at every width.
+- **`ListToolbar`** (`src/components/ui/ListToolbar.tsx`): the search field and a «فلاتر» button
+  carrying the number of active filters, pinned under the app bar by `.crm-list-toolbar`. The
+  filters live in a sheet the screen owns, so the row never becomes a stack of dropdowns.
+- **الصفقات**: below `md` the board is replaced by a row of stage chips, each with its stage's
+  count, and the chosen stage's deals as cards that scroll with the page. The board and the
+  table toggle stay as they were from `md` up. Only the layout that is on screen fires its
+  queries (`useIsDesktop`), so a phone does not fetch six board previews it cannot show.
+- **التحصيل**: the aging summary is a compact strip that still filters, and the two lists are
+  tabs («مين مديون لك» / «الفواتير») with their counts, one rendered at a time. The bucket
+  filter moved into the sheet beside the search.
+
+Measured on the built bundle with fixture data (`shot-deals-collections.mjs`): at 390 the first
+deal moved from 998px to 628px from the top of the page and the first debtor from 2397px to
+about 600px, both inside the first screen; at 1440 the two screens keep their layouts.
+
+Deliberately left: the desktop board, the table view, the invoice/quote document tables, and
+every other screen. The leads screen was not changed in this delivery.

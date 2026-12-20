@@ -87,7 +87,7 @@ export function LeadQuickAddForm({ onDone }: { onDone: () => void }) {
       void runAutomations();
       onDone();
     } catch (error) {
-      setServerError(mapErrorToArabic(error));
+      setServerError(mapErrorToArabic(error, 'save'));
     }
   }
 

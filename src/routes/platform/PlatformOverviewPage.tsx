@@ -98,7 +98,7 @@ export function PlatformOverviewPage() {
       notify(ar.platform.rejectSuccess);
       setRejecting(null);
     } catch (error) {
-      setActionError(mapErrorToArabic(error));
+      setActionError(mapErrorToArabic(error, 'save'));
       setRejecting(null);
     }
   }

@@ -101,7 +101,7 @@ export function VisitsPage({ tenantRole }: { tenantRole: string | null }) {
       })
       .then(
         () => notify(ar.realEstate.visits.updatedToast),
-        (error) => notify(mapErrorToArabic(error))
+        (error) => notify(mapErrorToArabic(error, 'save'))
       );
   }
 
@@ -270,7 +270,7 @@ export function VisitsPage({ tenantRole }: { tenantRole: string | null }) {
                 notify(ar.realEstate.visits.createdToast);
                 setDialogOpen(false);
               },
-              (error) => notify(mapErrorToArabic(error))
+              (error) => notify(mapErrorToArabic(error, 'save'))
             )
           }
         />

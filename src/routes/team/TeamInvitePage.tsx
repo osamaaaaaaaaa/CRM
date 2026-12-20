@@ -50,7 +50,7 @@ export function TeamInvitePage() {
       notify(ar.common.toastCreated);
       navigate('/team');
     } catch (error) {
-      setServerError(mapErrorToArabic(error));
+      setServerError(mapErrorToArabic(error, 'save'));
     }
   }
 

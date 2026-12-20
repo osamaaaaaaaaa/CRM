@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ar } from '../../i18n/ar';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDate, formatCairoDateTime, formatMoneyEGP } from '../../lib/format';
+import { useDealCommissionQuery } from '../../features/commissions/queries';
+import { formatRateBp } from '../../features/commissions/split';
 import { useDealQuery, useStagesQuery } from '../../features/deals/queries';
 import { useDeleteDealMutation, useUpdateDealMutation } from '../../features/deals/mutations';
 import { useCompaniesQuery } from '../../features/companies/queries';
@@ -58,10 +60,13 @@ export function DealDetailPage({
   const deleteDeal = useDeleteDealMutation();
   const { run: runAutomations } = useAutomationRunner();
 
+  const commissionQuery = useDealCommissionQuery(id);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  if (dealQuery.isLoading || stagesQuery.isLoading) return <LoadingState />;
+  // Only the deal itself gates the page. Waiting for the stage list as well held the whole
+  // record on «جاري التحميل...» for as long as that second read took.
+  if (dealQuery.isLoading) return <LoadingState />;
   if (dealQuery.isError) {
     if (isPermissionError(dealQuery.error)) return <NoPermissionState />;
     return (
@@ -102,7 +107,7 @@ export function DealDetailPage({
       notify(ar.common.toastDeleted);
       navigate('/deals', { replace: true });
     } catch (error) {
-      setActionError(mapErrorToArabic(error));
+      setActionError(mapErrorToArabic(error, 'save'));
       setDeleteOpen(false);
     }
   }
@@ -214,7 +219,9 @@ export function DealDetailPage({
           </div>
           <div className="space-y-1">
             <p className="text-slate-400">{ar.deals.expectedCloseLabel}</p>
-            <p className="font-medium text-slate-800">{formatCairoDate(deal.expected_close_date)}</p>
+            <p className="font-medium text-slate-800">
+              {formatCairoDate(deal.expected_close_date)}
+            </p>
           </div>
           <div className="space-y-1">
             <p className="text-slate-400">{ar.common.createdAt}</p>
@@ -286,7 +293,13 @@ export function DealDetailPage({
             kind="deal"
             recordId={deal.id}
             customerName={contact?.name ?? deal.title}
-            phones={[contact?.whatsapp, contact?.phone, lead?.whatsapp, lead?.phone, company?.phone]}
+            phones={[
+              contact?.whatsapp,
+              contact?.phone,
+              lead?.whatsapp,
+              lead?.phone,
+              company?.phone,
+            ]}
             leadId={deal.lead_id}
             dealId={deal.id}
             contactId={deal.contact_id}
@@ -306,6 +319,33 @@ export function DealDetailPage({
           currentUserId={currentUserId}
         />
       </div>
+
+      {commissionQuery.data ? (
+        <section className="crm-card rounded-xl p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
+              <h3 className="text-sm font-bold text-slate-900">{ar.deals.commissionSection}</h3>
+              <p className="mt-0.5 text-xs text-slate-500">
+                {formatMoneyEGP(commissionQuery.data.expected_minor)}
+                {' · '}
+                {
+                  ar.commissions.statuses[
+                    commissionQuery.data.status as 'expected' | 'due' | 'paid'
+                  ]
+                }
+                {' · '}
+                {ar.commissions.rateLabel}: {formatRateBp(commissionQuery.data.rate_bp)}
+              </p>
+            </div>
+            <Link
+              to={`/commissions?focus=${commissionQuery.data.id}`}
+              className="text-xs font-semibold text-blue-700 hover:underline"
+            >
+              {ar.commissions.sheetEditTitle}
+            </Link>
+          </div>
+        </section>
+      ) : null}
 
       <ConfirmDialog
         open={deleteOpen}

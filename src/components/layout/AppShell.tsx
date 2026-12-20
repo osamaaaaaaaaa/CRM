@@ -12,6 +12,7 @@ import { isReadOnly, isTrialEndingSoon } from '../../features/subscription/types
 import { useTeamQuery } from '../../features/team/queries';
 import { emailLocalPart, personName } from '../../features/team/names';
 import { useNavCountsQuery } from '../../features/nav/counts';
+import { attentionTotal, useAttentionCountsQuery } from '../../features/alerts/alerts';
 import { useAutomationRunner } from '../../features/automation/useAutomation';
 import { NotificationBell } from './NotificationBell';
 import { RoleBadge } from '../ui/Badge';
@@ -27,10 +28,14 @@ import {
   AutomationIcon,
   BellIcon,
   ChevronToggleIcon,
+  CheckIcon,
   CollectionsIcon,
+  CommissionsIcon,
   CompaniesIcon,
   ContactsIcon,
   DealsIcon,
+  DormantIcon,
+  BellIcon as AlertsIcon,
   ForecastIcon,
   FieldsIcon,
   InventoryIcon,
@@ -41,16 +46,19 @@ import {
   CloseIcon,
   MenuIcon,
   OverviewIcon,
+  PerformanceIcon,
   PhoneIcon,
   PlusIcon,
   ProjectsIcon,
   PurchaseOrderIcon,
   QuotationsIcon,
   ReportsIcon,
+  SendIcon,
   SettingsIcon,
   ShuffleIcon,
   SubscriptionIcon,
   TeamIcon,
+  TodayIcon,
   UnitsIcon,
 } from '../ui/Icons';
 
@@ -66,6 +74,26 @@ interface NavItem {
 interface NavGroup {
   label: string;
   items: NavItem[];
+}
+
+/**
+ * A nav entry is on when the screen is its own or a child of it. `startsWith` alone lit
+ * «الليدز» on `/leads/dormant` and «الإعدادات» on every settings page, so two entries claimed
+ * the same screen.
+ */
+function isNavActive(pathname: string, to: string): boolean {
+  return pathname === to || pathname.startsWith(`${to}/`);
+}
+
+/**
+ * The one destination that is on: the most specific path that matches. «الفريق» and «أداء
+ * الفريق» share a prefix, and only the longer one is the screen the person is actually on.
+ */
+function currentDestinationFor(pathname: string, destinations: readonly string[]): string | null {
+  return (
+    destinations.filter((to) => isNavActive(pathname, to)).sort((a, b) => b.length - a.length)[0] ??
+    null
+  );
 }
 
 interface AppShellProps {
@@ -89,6 +117,8 @@ function NavList({
   onNavigate: () => void;
 }) {
   const location = useLocation();
+  const destinations = groups.flatMap((group) => group.items.map((item) => item.to));
+  const currentDestination = currentDestinationFor(location.pathname, destinations);
   return (
     <>
       {groups.map((group) => (
@@ -100,7 +130,7 @@ function NavList({
           ) : null}
           {group.items.map((item) => {
             const Icon = item.icon;
-            const active = location.pathname.startsWith(item.to);
+            const active = currentDestination === item.to;
             return (
               <Link
                 key={item.to}
@@ -183,6 +213,8 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
   // Counted by the database, not by loading lists to call `.length` on them: the rail needs
   // five numbers and none of them should cost a list request.
   const navCountsQuery = useNavCountsQuery({ enabled: !inPlatformConsole });
+  const attentionQuery = useAttentionCountsQuery({ enabled: !inPlatformConsole });
+  const attentionCount = attentionTotal(attentionQuery.data);
 
   // The catch-up pass: rules are evaluated once when the app opens, because this project
   // has no server cron. The runner itself refuses to act twice on the same record event.
@@ -211,6 +243,15 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
     {
       label: ar.app.groupMain,
       items: [
+        {
+          // The work of the day comes before the numbers of the month: a broker opens this
+          // first, and the dashboard is what a manager reads after the calls are made.
+          to: '/today',
+          label: ar.app.navToday,
+          icon: TodayIcon,
+          count: null,
+          module: null,
+        },
         {
           to: '/overview',
           label: ar.app.navOverview,
@@ -245,6 +286,13 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
           module: 'leads',
         },
         {
+          to: '/leads/dormant',
+          label: ar.app.navDormant,
+          icon: DormantIcon,
+          count: null,
+          module: 'leads',
+        },
+        {
           to: '/deals',
           label: ar.app.navDeals,
           icon: DealsIcon,
@@ -271,6 +319,24 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
           icon: CollectionsIcon,
           count: collectionsCount,
           module: 'collections',
+        },
+        {
+          to: '/commissions',
+          label: ar.app.navCommissions,
+          icon: CommissionsIcon,
+          count: null,
+        },
+        {
+          to: '/approvals',
+          label: ar.app.navApprovals,
+          icon: CheckIcon,
+          count: null,
+        },
+        {
+          to: '/alerts',
+          label: ar.app.navAlerts,
+          icon: AlertsIcon,
+          count: attentionCount,
         },
         {
           to: '/automation',
@@ -372,6 +438,13 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
       items: [
         { to: '/team', label: ar.app.navTeam, icon: TeamIcon, count: null, module: null },
         {
+          to: '/team/performance',
+          label: ar.performance.title,
+          icon: PerformanceIcon,
+          count: null,
+          module: null,
+        },
+        {
           to: '/settings/fields',
           label: ar.app.navCustomFields,
           icon: FieldsIcon,
@@ -393,9 +466,23 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
           module: 'email',
         },
         {
+          to: '/settings/reports',
+          label: ar.reportEmail.title,
+          icon: MailIcon,
+          count: null,
+          module: null,
+        },
+        {
           to: '/settings/integrations',
           label: arIntegrations.navLabel,
           icon: IntegrationsIcon,
+          count: null,
+          module: null,
+        },
+        {
+          to: '/settings/portals',
+          label: ar.portals.title,
+          icon: SendIcon,
           count: null,
           module: null,
         },
@@ -487,8 +574,10 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
     if (p.startsWith('/units')) return ar.units.title;
     if (p.startsWith('/reminders')) return ar.reminders.title;
     if (p.startsWith('/activities')) return ar.activities.title;
+    if (p.startsWith('/team/performance')) return ar.performance.title;
     if (p.startsWith('/team')) return ar.team.title;
     if (p.startsWith('/settings/mail')) return ar.mail.personal.title;
+    if (p.startsWith('/settings/reports')) return ar.reportEmail.title;
     if (p.startsWith('/settings/subscription')) return ar.subscription.title;
     if (p.startsWith('/platform')) return ar.platform.dashboardTitle;
     if (p.startsWith('/settings/fields')) return ar.customFields.title;
@@ -500,7 +589,10 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
 
   // The four screens a rep opens all day, in the order they open them; «المزيد» always closes
   // the row. A module the tenant does not have is skipped rather than shown dead.
-  const phoneTabs = ['/overview', '/leads', '/deals', '/invoices', '/quotations', '/collections']
+  // «النهاردة» leads the row: it is the screen a broker opens before anything else, and a
+  // screen that is only in the drawer is a screen that gets forgotten. The dashboard gives up
+  // its thumb to it and stays one tap away in «المزيد».
+  const phoneTabs = ['/today', '/leads', '/deals', '/invoices', '/overview', '/quotations']
     .map((to) => navGroups.flatMap((group) => group.items).find((item) => item.to === to))
     .filter((item): item is NavItem => Boolean(item))
     .slice(0, 4)
@@ -682,7 +774,7 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
         <ul className="flex items-stretch">
           {phoneTabs.map((item) => {
             const Icon = item.icon;
-            const active = location.pathname.startsWith(item.to);
+            const active = isNavActive(location.pathname, item.to);
             return (
               <li key={item.to} className="flex-1">
                 <Link

@@ -71,7 +71,7 @@ export function StagesPage() {
       setNewName('');
       notify(ar.common.toastCreated);
     } catch (error) {
-      setServerError(mapErrorToArabic(error));
+      setServerError(mapErrorToArabic(error, 'save'));
     }
   }
 
@@ -83,7 +83,7 @@ export function StagesPage() {
       setDeleteTargetId(null);
       notify(ar.common.toastDeleted);
     } catch (error) {
-      setServerError(mapErrorToArabic(error));
+      setServerError(mapErrorToArabic(error, 'save'));
       setDeleteTargetId(null);
     }
   }

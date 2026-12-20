@@ -92,7 +92,7 @@ export function PlatformTenantDetailPage() {
       }
       setConfirm(null);
     } catch (error) {
-      setActionError(mapErrorToArabic(error));
+      setActionError(mapErrorToArabic(error, 'save'));
       setConfirm(null);
     }
   }

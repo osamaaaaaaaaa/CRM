@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { ar } from '../../i18n/ar';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
-import { minorToEgpInput, parseEgpToMinor } from '../../lib/format';
+import { formatMoneyEGP, minorToEgpInput, parseEgpToMinor } from '../../lib/format';
 import { PRIORITY_OPTIONS } from '../../lib/options';
 import { zodResolver } from '../../lib/zodResolver';
 import { useDealQuery, useStagesQuery } from '../../features/deals/queries';
@@ -25,6 +25,19 @@ import { useCreateDealMutation, useUpdateDealMutation } from '../../features/dea
 import { useCompaniesQuery } from '../../features/companies/queries';
 import { useContactsQuery } from '../../features/contacts/queries';
 import { useLeadsQuery } from '../../features/leads/queries';
+import { useProjectsQuery } from '../../features/projects/queries';
+import { useDealCommissionQuery } from '../../features/commissions/queries';
+import {
+  useCreateCommissionMutation,
+  useSaveCommissionSharesMutation,
+} from '../../features/commissions/mutations';
+import {
+  bpToPercent,
+  expectedCommissionMinor,
+  percentToBp,
+} from '../../features/commissions/split';
+import { useTeamQuery } from '../../features/team/queries';
+import { personName } from '../../features/team/names';
 import { getStageDotClass } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Input, Textarea } from '../../components/ui/Input';
@@ -54,7 +67,7 @@ const dealFormSchema = z.object({
 
 type DealFormValues = z.infer<typeof dealFormSchema>;
 
-export function DealFormPage() {
+export function DealFormPage({ currentUserId }: { currentUserId: string | null }) {
   const { id } = useParams<{ id?: string }>();
   const [searchParams] = useSearchParams();
   const isEdit = Boolean(id);
@@ -66,6 +79,15 @@ export function DealFormPage() {
   const companiesQuery = useCompaniesQuery();
   const contactsQuery = useContactsQuery();
   const leadsQuery = useLeadsQuery();
+  const projectsQuery = useProjectsQuery();
+  const teamQuery = useTeamQuery();
+  const commissionQuery = useDealCommissionQuery(id);
+  const createCommission = useCreateCommissionMutation();
+  const saveCommissionShares = useSaveCommissionSharesMutation();
+  const [commissionProject, setCommissionProject] = useState('');
+  const [commissionRate, setCommissionRate] = useState('2.5');
+  const [commissionRateEdited, setCommissionRateEdited] = useState(false);
+  const [commissionAgent, setCommissionAgent] = useState(currentUserId ?? '');
   const createDeal = useCreateDealMutation();
   const updateDeal = useUpdateDealMutation();
   const [serverError, setServerError] = useState<string | null>(null);
@@ -205,6 +227,7 @@ export function DealFormPage() {
     };
 
     try {
+      let targetDealId = id ?? '';
       if (isEdit && id) {
         await updateDeal.mutateAsync({ id, patch: payload });
         if (customFields.length > 0) {
@@ -214,10 +237,9 @@ export function DealFormPage() {
             values: customValues,
           });
         }
-        notify(ar.common.toastSaved);
-        navigate(`/deals/${id}`);
       } else {
         const created = await createDeal.mutateAsync(payload);
+        targetDealId = created.id;
         if (customFields.length > 0) {
           await setCustomValuesRemote.mutateAsync({
             entity: 'deal',
@@ -225,11 +247,32 @@ export function DealFormPage() {
             values: customValues,
           });
         }
-        notify(ar.common.toastCreated);
-        navigate(`/deals/${created.id}`);
       }
+
+      // The split belongs on the deal: when a broker closes it, the agent and the rate are
+      // part of the same save. Splitting between two agents stays on the commissions screen.
+      //
+      // The condition is what the section shows, not whether a field was touched: the form
+      // previews an amount from the default 2.5% and the signed-in agent, and a preview the
+      // save does not write is a promise the app breaks (that is how a deal came back with no
+      // commission and /commissions stayed empty).
+      const commissionBp = percentToBp(commissionRate);
+      if (commissionAgent && commissionBp !== null && targetDealId && !commissionQuery.data) {
+        const commission = await createCommission.mutateAsync({
+          deal_id: targetDealId,
+          project_id: commissionProject || null,
+          rate_bp: commissionBp,
+        });
+        await saveCommissionShares.mutateAsync({
+          commissionId: commission.id,
+          shares: [{ agentId: commissionAgent, shareBp: 10000 }],
+        });
+      }
+
+      notify(isEdit ? ar.common.toastSaved : ar.common.toastCreated);
+      navigate(`/deals/${targetDealId}`);
     } catch (error) {
-      setServerError(mapErrorToArabic(error));
+      setServerError(mapErrorToArabic(error, 'save'));
     }
   }
 
@@ -332,6 +375,84 @@ export function DealFormPage() {
             ) : null}
           </div>
           <Textarea label={ar.deals.notesLabel} rows={3} {...register('notes')} />
+        </div>
+
+        <div className="space-y-4">
+          <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-blue-600">
+            {ar.deals.commissionSection}
+          </h3>
+          {commissionQuery.data ? (
+            <div className="rounded-lg border border-blue-100 bg-blue-50/50 p-3">
+              <p className="text-xs font-semibold text-slate-900">
+                {formatMoneyEGP(commissionQuery.data.expected_minor)}
+              </p>
+              <p className="text-[11px] text-slate-500">{ar.deals.commissionHint}</p>
+              <Link
+                to="/commissions"
+                className="mt-1 inline-block text-[11px] font-medium text-blue-700 hover:underline"
+              >
+                {ar.commissions.sheetEditTitle}
+              </Link>
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <SearchableSelect
+                  label={ar.deals.commissionProject}
+                  value={commissionProject}
+                  onChange={(value) => {
+                    setCommissionProject(value);
+                    if (!commissionRateEdited) {
+                      const project = (projectsQuery.data ?? []).find((row) => row.id === value);
+                      if (project) setCommissionRate(bpToPercent(project.commission_rate_bp));
+                    }
+                  }}
+                  options={[
+                    { value: '', label: ar.deals.commissionNoProject },
+                    ...(projectsQuery.data ?? []).map((project) => ({
+                      value: project.id,
+                      label: project.name,
+                    })),
+                  ]}
+                />
+                <Input
+                  label={ar.deals.commissionRate}
+                  value={commissionRate}
+                  inputMode="decimal"
+                  suffix="%"
+                  onChange={(event) => {
+                    setCommissionRate(event.target.value);
+                    setCommissionRateEdited(true);
+                  }}
+                />
+                <SearchableSelect
+                  label={ar.deals.commissionAgent}
+                  value={commissionAgent}
+                  onChange={(value) => {
+                    setCommissionAgent(value);
+                  }}
+                  options={(teamQuery.data ?? [])
+                    .filter((member) => member.status === 'active')
+                    .map((member) => ({
+                      value: member.user_id,
+                      label: personName(member) || ar.commissions.agentLabel,
+                    }))}
+                />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-100 bg-blue-50/40 px-3 py-2 text-xs">
+                <span className="text-slate-500">{ar.commissions.expectedLabel}</span>
+                <span className="font-bold text-blue-700 tabular-nums">
+                  {formatMoneyEGP(
+                    expectedCommissionMinor(
+                      parseEgpToMinor(watch('amount_egp') ?? '') ?? 0,
+                      percentToBp(commissionRate) ?? 0
+                    )
+                  )}
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-400">{ar.deals.commissionAgentHint}</p>
+            </>
+          )}
         </div>
 
         <CustomFieldsSection

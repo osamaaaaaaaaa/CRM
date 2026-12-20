@@ -36,7 +36,7 @@ export function VoidInvoiceDialog({ invoice, onClose }: VoidInvoiceDialogProps) 
       notify(ar.invoices.toastVoided);
       onClose();
     } catch (submitError) {
-      setError(mapErrorToArabic(submitError));
+      setError(mapErrorToArabic(submitError, 'save'));
     }
   }
 

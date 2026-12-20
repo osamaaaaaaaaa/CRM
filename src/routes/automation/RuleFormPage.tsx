@@ -346,7 +346,7 @@ function RuleFormBody({ existing, stages, members }: RuleFormBodyProps) {
       }
       navigate('/automation');
     } catch (error) {
-      setServerError(mapErrorToArabic(error));
+      setServerError(mapErrorToArabic(error, 'save'));
     }
   }
 

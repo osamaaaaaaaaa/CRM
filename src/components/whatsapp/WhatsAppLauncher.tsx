@@ -24,6 +24,11 @@ interface WhatsAppLauncherProps {
   target: WhatsAppTarget;
   /** The lead or deal snapshot the AI assist drafts from; null hides that option. */
   aiRecord: AiRecordSnapshot | null;
+  /**
+   * The wording this row's state calls for, so the panel opens on the message the person
+   * actually needs to send. The picker still lets them change it.
+   */
+  initialTemplateKey?: WhatsAppTemplateKey;
 }
 
 function aiErrorMessage(error: unknown): string {
@@ -44,15 +49,15 @@ function aiErrorMessage(error: unknown): string {
  * link logs the message as a completed `whatsapp` activity on the record, so
  * the follow-up history stays true. No Meta Business account is involved.
  */
-export function WhatsAppLauncher({ target, aiRecord }: WhatsAppLauncherProps) {
+export function WhatsAppLauncher({ target, aiRecord, initialTemplateKey }: WhatsAppLauncherProps) {
   const { notify } = useToast();
   const createActivity = useCreateActivityMutation();
   const statusQuery = useAiStatusQuery();
   const tenantQuery = useActiveTenantQuery();
 
   const [open, setOpen] = useState(false);
-  const [templateKey, setTemplateKey] = useState<WhatsAppTemplateKey>(() =>
-    defaultTemplateKey(target)
+  const [templateKey, setTemplateKey] = useState<WhatsAppTemplateKey>(
+    () => initialTemplateKey ?? defaultTemplateKey(target)
   );
   /** Null until he edits: the body then follows the template and the record. */
   const [draft, setDraft] = useState<string | null>(null);

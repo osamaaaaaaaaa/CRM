@@ -87,7 +87,7 @@ export function AutomationPage() {
         notify(ar.automation.runNothing);
       }
     } catch (error) {
-      setActionError(mapErrorToArabic(error));
+      setActionError(mapErrorToArabic(error, 'save'));
     }
   }
 
@@ -97,7 +97,7 @@ export function AutomationPage() {
       await updateRule.mutateAsync({ id: rule.id, patch: { is_active: !rule.isActive } });
       notify(ar.automation.toggleSaved);
     } catch (error) {
-      setActionError(mapErrorToArabic(error));
+      setActionError(mapErrorToArabic(error, 'save'));
     }
   }
 
@@ -109,7 +109,7 @@ export function AutomationPage() {
       setDeleteTarget(null);
       notify(ar.automation.deleted);
     } catch (error) {
-      setActionError(mapErrorToArabic(error));
+      setActionError(mapErrorToArabic(error, 'save'));
     }
   }
 

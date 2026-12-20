@@ -38,7 +38,8 @@ import { useToast } from '../../components/ui/useToast';
 import { ArrowBackIcon } from '../../components/ui/Icons';
 import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui/StateView';
 import { DateField } from '../../components/ui/DateField';
-import { canWriteBusiness } from '../../features/auth/permissions';
+import { canManageTenant, canWriteBusiness } from '../../features/auth/permissions';
+import { DuplicateLeadNotice } from '../../components/leads/DuplicateLeadNotice';
 
 const leadFormSchema = z.object({
   name: z.string().trim().min(1, ar.validation.required).max(160),
@@ -234,7 +235,7 @@ export function LeadFormPage({ tenantRole }: { tenantRole: string | null }) {
         navigate('/leads');
       }
     } catch (error) {
-      setServerError(mapErrorToArabic(error));
+      setServerError(mapErrorToArabic(error, 'save'));
     }
   }
 
@@ -299,6 +300,14 @@ export function LeadFormPage({ tenantRole }: { tenantRole: string | null }) {
               error={errors.email?.message}
               {...register('email')}
             />
+            <div className="sm:col-span-2 lg:col-span-3">
+              <DuplicateLeadNotice
+                phone={watch('phone') ?? ''}
+                email={watch('email') ?? ''}
+                leadId={id}
+                canManage={canManageTenant(tenantRole)}
+              />
+            </div>
             <SearchableSelect
               label={ar.leads.cityLabel}
               value={cityVal}

@@ -52,7 +52,7 @@ export function PlanEditorCard({ plan }: { plan: Plan }) {
       });
       notify(ar.platform.planSaved);
     } catch (submitError) {
-      setError(mapErrorToArabic(submitError));
+      setError(mapErrorToArabic(submitError, 'save'));
     }
   }
 

@@ -2,7 +2,7 @@
  * Which modules a tenant has, and the preset each business type starts on.
  *
  * The database owns the truth: `tenants.enabled_modules`, filled by the preset trigger in
- * `supabase/migrations/20261216021100_tenant_business_type_modules.sql`. This file names the
+ * `supabase/migrations/20261216021000_tenant_business_type_modules.sql`. This file names the
  * same keys, groups them for the nav and the settings screen, and mirrors the presets so the
  * settings screen can show what a change turns on before it is saved. The two lists are kept
  * in step by `types.test.ts` and by `supabase/tests/tenant_modules_test.sql`.

@@ -92,7 +92,7 @@ export function QuotationDetailPage() {
       await updateStatus.mutateAsync({ id: quotation.id, status: next });
       notify(ar.quotations.toastStatus);
     } catch (error) {
-      setActionError(mapErrorToArabic(error));
+      setActionError(mapErrorToArabic(error, 'save'));
     }
   }
 
@@ -105,7 +105,7 @@ export function QuotationDetailPage() {
       navigate(`/invoices/${invoiceId}`);
     } catch (error) {
       setConvertOpen(false);
-      setActionError(mapErrorToArabic(error));
+      setActionError(mapErrorToArabic(error, 'save'));
     }
   }
 
@@ -147,7 +147,7 @@ export function QuotationDetailPage() {
       });
       notify(ar.quotations.toastDealLinked);
     } catch (error) {
-      setActionError(mapErrorToArabic(error));
+      setActionError(mapErrorToArabic(error, 'save'));
     }
   }
 
@@ -158,7 +158,7 @@ export function QuotationDetailPage() {
       notify(ar.quotations.toastDeleted);
       navigate('/quotations', { replace: true });
     } catch (error) {
-      setActionError(mapErrorToArabic(error));
+      setActionError(mapErrorToArabic(error, 'save'));
       setDeleteOpen(false);
     }
   }

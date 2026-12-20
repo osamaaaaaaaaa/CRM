@@ -122,7 +122,7 @@ export function ActivationPanel({
       notify(ar.platform.activateSuccess);
       onClose();
     } catch (submitError) {
-      setError(mapErrorToArabic(submitError));
+      setError(mapErrorToArabic(submitError, 'save'));
     }
   }
 
@@ -133,7 +133,7 @@ export function ActivationPanel({
       notify(ar.platform.statusSuccess);
       onClose();
     } catch (submitError) {
-      setError(mapErrorToArabic(submitError));
+      setError(mapErrorToArabic(submitError, 'save'));
     }
   }
 

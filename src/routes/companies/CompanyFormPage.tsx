@@ -192,7 +192,7 @@ export function CompanyFormPage({ tenantId }: { tenantId: string }) {
         navigate(`/companies/${created.id}`);
       }
     } catch (error) {
-      setServerError(mapErrorToArabic(error));
+      setServerError(mapErrorToArabic(error, 'save'));
     }
   }
 

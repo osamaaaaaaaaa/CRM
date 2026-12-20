@@ -86,7 +86,7 @@ export function FollowUpLog({
     try {
       await addNote.mutateAsync({ ...input, created_by: currentUserId ?? undefined });
     } catch (caught) {
-      setError(mapErrorToArabic(caught));
+      setError(mapErrorToArabic(caught, 'save'));
       setText(input.description ?? '');
     }
   }

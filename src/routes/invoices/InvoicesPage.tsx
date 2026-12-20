@@ -4,11 +4,8 @@ import { ar } from '../../i18n/ar';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDate, formatMoneyEGP } from '../../lib/format';
 import { fillTemplate } from '../../lib/template';
-import {
-  useInvoicesPageQuery,
-  useInvoiceTabCountsQuery,
-} from '../../features/invoices/queries';
-import { useCollectionsTotalsQuery } from '../../features/collections/queries';
+import { useInvoicesPageQuery, useInvoiceTabCountsQuery } from '../../features/invoices/queries';
+import { useCollectionsQuery } from '../../features/collections/queries';
 import type { InvoiceListRow, InvoiceSort, InvoiceTab } from '../../features/invoices/api';
 import { Pager } from '../../components/ui/table/Pager';
 import { SearchField } from '../../components/ui/table/SearchField';
@@ -53,7 +50,11 @@ export function InvoicesPage() {
     companyId: state.filters.company || undefined,
   });
   const tabCountsQuery = useInvoiceTabCountsQuery();
-  const totalsQuery = useCollectionsTotalsQuery(today);
+  // The tiles use the same read the collections screen uses. They used to come from
+  // `collections_totals`, which counts only `status = 'paid'` as collected and only
+  // `status = 'sent'` as owed, so a partially-paid invoice vanished from both figures
+  // while collections counted its 100,000 paid and its 185,000 left.
+  const collectionsQuery = useCollectionsQuery();
 
   const rows = invoicesQuery.data?.rows ?? [];
   const total = invoicesQuery.data?.total ?? 0;
@@ -71,7 +72,7 @@ export function InvoicesPage() {
    * arrive with the row. Nothing here adds up the page.
    */
   const counts = tabCountsQuery.data;
-  const totals = totalsQuery.data;
+  const totals = collectionsQuery.view;
 
   const filtered = useMemo(
     () =>
@@ -89,9 +90,7 @@ export function InvoicesPage() {
             remainingMinor: remainingMinor(invoice.total_minor, paidMinor),
             settled: remainingMinor(invoice.total_minor, paidMinor) === 0,
             percentPaid:
-              totalMinor <= 0
-                ? 100
-                : Math.min(100, Math.round((paidMinor / totalMinor) * 100)),
+              totalMinor <= 0 ? 100 : Math.min(100, Math.round((paidMinor / totalMinor) * 100)),
           },
         };
       }),
@@ -151,7 +150,9 @@ export function InvoicesPage() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="crm-card animate-card-rise rounded-xl p-4">
               <p className="text-xs font-medium text-slate-500">{ar.invoices.kpiCount}</p>
-              <p className="mt-1 text-2xl font-bold text-slate-900 tabular-nums">{counts ? counts.all : '—'}</p>
+              <p className="mt-1 text-2xl font-bold text-slate-900 tabular-nums">
+                {counts ? counts.all : '—'}
+              </p>
               <p className="mt-0.5 text-[11px] text-slate-400">
                 {counts ? fillTemplate(ar.invoices.kpiCountHint, { drafts: counts.draft }) : ' '}
               </p>
@@ -333,15 +334,15 @@ export function InvoicesPage() {
                         <td className="px-4 py-3 text-xs font-bold text-slate-900 tabular-nums whitespace-nowrap">
                           {formatMoneyEGP(invoice.total_minor)}
                           {balance.paidMinor > 0 ? (
-                          <p className="text-[11px] font-medium text-amber-700">
-                            {balance.remainingMinor > 0
-                              ? fillTemplate(ar.invoices.paidOfTotal, {
-                                  paid: formatMoneyEGP(balance.paidMinor),
-                                  total: formatMoneyEGP(invoice.total_minor),
-                                })
-                              : ar.invoices.paidFull}
-                          </p>
-                        ) : null}
+                            <p className="text-[11px] font-medium text-amber-700">
+                              {balance.remainingMinor > 0
+                                ? fillTemplate(ar.invoices.paidOfTotal, {
+                                    paid: formatMoneyEGP(balance.paidMinor),
+                                    total: formatMoneyEGP(invoice.total_minor),
+                                  })
+                                : ar.invoices.paidFull}
+                            </p>
+                          ) : null}
                         </td>
                         <td className="px-4 py-3">
                           <div className="flex items-center justify-end gap-1.5">

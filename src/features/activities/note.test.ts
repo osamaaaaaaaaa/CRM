@@ -11,6 +11,7 @@ function activity(overrides: Partial<Activity>): Activity {
     description: null,
     due_at: null,
     completed_at: null,
+  outcome: null,
     priority: 'medium',
     lead_id: null,
     deal_id: null,

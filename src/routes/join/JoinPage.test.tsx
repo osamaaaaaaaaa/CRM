@@ -164,7 +164,8 @@ describe('the join page', () => {
     renderPage();
 
     await waitFor(() => expect(screen.getByText(/شركة اختبار/)).toBeTruthy());
-    expect(screen.getByRole('button', { name: ar.join.signInButton })).toBeTruthy();
-    expect(screen.getByRole('button', { name: ar.join.signUpButton })).toBeTruthy();
+    // These are links that look like buttons: one control, one tab stop.
+    expect(screen.getByRole('link', { name: ar.join.signInButton })).toBeTruthy();
+    expect(screen.getByRole('link', { name: ar.join.signUpButton })).toBeTruthy();
   });
 });

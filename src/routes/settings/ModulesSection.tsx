@@ -56,7 +56,7 @@ export function ModulesSection({ tenant, canEdit }: { tenant: Tenant; canEdit: b
       });
       notify(ar.modules.savedSuccess);
     } catch (error) {
-      setServerError(mapErrorToArabic(error));
+      setServerError(mapErrorToArabic(error, 'save'));
     }
   }
 

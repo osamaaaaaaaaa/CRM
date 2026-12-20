@@ -177,7 +177,7 @@ export function PaymentPlanPage() {
       }
       navigate(`/deals/${dealId}`);
     } catch (error) {
-      setActionError(mapErrorToArabic(error));
+      setActionError(mapErrorToArabic(error, 'save'));
     }
   }
 

@@ -13,6 +13,7 @@ import { useContactsQuery } from '../../features/contacts/queries';
 import { useDealsQuery } from '../../features/deals/queries';
 import { useProjectsQuery } from '../../features/projects/queries';
 import { useUnitsQuery } from '../../features/units/queries';
+import { useLeadsQuery } from '../../features/leads/queries';
 import { useQuotationLinesQuery, useQuotationQuery } from '../../features/quotations/queries';
 import {
   useCreateQuotationMutation,
@@ -92,6 +93,7 @@ export function QuotationFormPage() {
   const contactsQuery = useContactsQuery();
   const dealsQuery = useDealsQuery();
   const unitsQuery = useUnitsQuery();
+  const leadsQuery = useLeadsQuery();
   const projectsQuery = useProjectsQuery();
   const quotationQuery = useQuotationQuery(id);
   const linesQuery = useQuotationLinesQuery(id);
@@ -141,6 +143,37 @@ export function QuotationFormPage() {
       [tenant.address, tenant.city].filter(Boolean).join(ar.common.listSeparator)
     );
   }, [isEdit, tenantQuery.data, setValue]);
+
+  // A quotation opened from a lead carries that lead's person and company through: the match
+  // sheet passes `leadId`, and the buyer fields were staying empty because only companyId and
+  // contactId were read.
+  useEffect(() => {
+    if (isEdit) return;
+    const leadId = searchParams.get('leadId');
+    if (!leadId) return;
+    const lead = (leadsQuery.data ?? []).find((row) => row.id === leadId);
+    if (!lead) return;
+    const buyer = lead.company_name?.trim() || lead.name;
+    setValue('buyer_name', buyer);
+    if (lead.converted_contact_id) setValue('contact_id', lead.converted_contact_id);
+
+    // A lead carries a company name and a phone or an email, not record ids. Match what the
+    // records already hold so the company and the contact are filled rather than «بدون تحديد».
+    const wanted = buyer.trim().toLowerCase();
+    const company = (companiesQuery.data ?? []).find(
+      (row) => row.name.trim().toLowerCase() === wanted
+    );
+    if (company) setValue('company_id', company.id);
+    const digits = (value: string | null | undefined) => (value ?? '').replace(/\D/g, '').slice(-9);
+    const email = (value: string | null | undefined) => (value ?? '').trim().toLowerCase();
+    const contact = (contactsQuery.data ?? []).find(
+      (row) =>
+        (digits(lead.phone) !== '' && digits(row.phone) === digits(lead.phone)) ||
+        (digits(lead.whatsapp) !== '' && digits(row.phone) === digits(lead.whatsapp)) ||
+        (email(lead.email) !== '' && email(row.email) === email(lead.email))
+    );
+    if (contact) setValue('contact_id', contact.id);
+  }, [isEdit, searchParams, leadsQuery.data, companiesQuery.data, contactsQuery.data, setValue]);
 
   // A quotation opened from a company starts on that company.
   useEffect(() => {
@@ -407,7 +440,7 @@ export function QuotationFormPage() {
       notify(ar.quotations.toastCreated);
       navigate(`/quotations/${created.id}`);
     } catch (error) {
-      setServerError(mapErrorToArabic(error));
+      setServerError(mapErrorToArabic(error, 'save'));
     }
   }
 
@@ -482,7 +515,9 @@ export function QuotationFormPage() {
             />
           </div>
           <Input label={ar.quotations.buyerAddressLabel} {...register('buyer_address')} />
-          <p className="text-[11px] text-slate-400">{ar.quotations.customerHint}</p>
+          <p className="text-[11px] text-slate-400">
+            {watch('buyer_name').trim() === '' ? ar.quotations.customerHint : null}
+          </p>
         </div>
 
         <div className="crm-card animate-card-rise stagger-1 space-y-4 rounded-xl p-5">

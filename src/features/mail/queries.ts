@@ -1,19 +1,39 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
+import { extractTenantClaims } from '../auth/useAuth';
 import { supabase } from '../../lib/supabase';
 import { fetchMailStatus, fetchMailThread } from './client';
 import type { MailRecord } from './types';
 
-function useMailScope() {
+/**
+ * Which mailbox the status belongs to.
+ *
+ * The tenant is read from the token claims, the same place the rest of the app reads it: the
+ * hook that stamps `tenant_id` writes the JWT only, so `session.user.app_metadata` has no
+ * tenant in it. Reading the user record here left the scope null forever, which disabled the
+ * status query and left the mail screen on its skeleton with nothing in flight.
+ */
+function useMailScope(): string | null {
   const [scope, setScope] = useState<string | null>(null);
   useEffect(() => {
+    let active = true;
     function update(session: Session | null) {
-      const tenant = session?.user.app_metadata.tenant_id;
-      setScope(session && typeof tenant === 'string' ? `${tenant}:${session.user.id}` : null);
+      if (!active) return;
+      if (!session) {
+        setScope('');
+        return;
+      }
+      const { tenantId } = extractTenantClaims(session);
+      // An empty string is a settled answer (signed in, no company); null means still asking.
+      setScope(tenantId ? `${tenantId}:${session.user.id}` : '');
     }
+    void supabase.auth.getSession().then(({ data }) => update(data.session));
     const { data } = supabase.auth.onAuthStateChange((_event, session) => update(session));
-    return () => data.subscription.unsubscribe();
+    return () => {
+      active = false;
+      data.subscription.unsubscribe();
+    };
   }, []);
   return scope;
 }

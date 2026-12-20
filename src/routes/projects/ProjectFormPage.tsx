@@ -108,7 +108,7 @@ export function ProjectFormPage({ tenantId }: { tenantId: string }) {
         navigate(`/projects/${created.id}`);
       }
     } catch (error) {
-      setServerError(mapErrorToArabic(error));
+      setServerError(mapErrorToArabic(error, 'save'));
     }
   }
 

@@ -203,7 +203,7 @@ export function SubscriptionPage({ tenantRole }: { tenantRole: string | null }) 
       setNote('');
       notify(ar.subscription.requestSent);
     } catch (error) {
-      setServerError(mapErrorToArabic(error));
+      setServerError(mapErrorToArabic(error, 'save'));
     }
   }
 

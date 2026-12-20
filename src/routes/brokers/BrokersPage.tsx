@@ -216,7 +216,7 @@ export function BrokersPage() {
                   .then(() => notify(ar.realEstate.brokers.createdToast));
             return action.then(
               () => setDialogOpen(false),
-              (error) => notify(mapErrorToArabic(error))
+              (error) => notify(mapErrorToArabic(error, 'save'))
             );
           }}
         />

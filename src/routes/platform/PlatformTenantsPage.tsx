@@ -11,7 +11,7 @@ import { intervalLabel, planName, statusLabel } from '../../features/subscriptio
 import { SubscriptionStatusBadge } from '../../features/subscription/StatusBadge';
 import type { TenantActivity } from '../../features/platform/types';
 import { isBusinessType } from '../../features/modules/types';
-import { Button } from '../../components/ui/Button';
+import { buttonClass } from '../../components/ui/Button';
 import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui/StateView';
 
 function businessLabel(value: string): string {
@@ -162,10 +162,11 @@ export function PlatformTenantsPage() {
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex justify-end">
-                          <Link to={`/platform/tenants/${tenant.tenant_id}`}>
-                            <Button size="sm" variant="secondary">
-                              {ar.platform.viewTenant}
-                            </Button>
+                          <Link
+                            to={`/platform/tenants/${tenant.tenant_id}`}
+                            className={buttonClass({ variant: 'secondary', size: 'sm' })}
+                          >
+                            {ar.platform.viewTenant}
                           </Link>
                         </div>
                       </td>
@@ -209,10 +210,15 @@ export function PlatformTenantsPage() {
                     </Fact>
                     <Fact label={ar.platform.lastActivityCol}>{activity.text}</Fact>
                   </dl>
-                  <Link to={`/platform/tenants/${tenant.tenant_id}`} className="mt-3 block">
-                    <Button size="sm" variant="secondary" className="w-full">
-                      {ar.platform.viewTenant}
-                    </Button>
+                  <Link
+                    to={`/platform/tenants/${tenant.tenant_id}`}
+                    className={buttonClass({
+                      variant: 'secondary',
+                      size: 'sm',
+                      className: 'mt-3 w-full',
+                    })}
+                  >
+                    {ar.platform.viewTenant}
                   </Link>
                 </li>
               );

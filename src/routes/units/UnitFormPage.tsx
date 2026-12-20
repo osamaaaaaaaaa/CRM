@@ -208,7 +208,7 @@ export function UnitFormPage({ tenantId }: { tenantId: string }) {
         navigate(`/units/${created.id}`);
       }
     } catch (error) {
-      setServerError(mapErrorToArabic(error));
+      setServerError(mapErrorToArabic(error, 'save'));
     }
   }
 
