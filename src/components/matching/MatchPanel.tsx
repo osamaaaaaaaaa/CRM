@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { formatMoneyEGP } from '../../lib/format';
 import { fillTemplate } from '../../lib/template';
 import { useCreateActivityMutation } from '../../features/activities/mutations';
@@ -127,21 +127,21 @@ function MatchPanelBody(props: MatchPanelProps) {
       form.rooms.trim() === '' &&
       form.unitType === '';
     if (empty) {
-      setFormError(ar.matching.errorNoCriteria);
+      setFormError(t.matching.errorNoCriteria);
       return;
     }
     const from = parseEgp(form.budgetFromEgp);
     const to = parseEgp(form.budgetToEgp);
     if (form.budgetFromEgp.trim() !== '' && from === null) {
-      setFormError(ar.matching.errorSave);
+      setFormError(t.matching.errorSave);
       return;
     }
     if (form.budgetToEgp.trim() !== '' && to === null) {
-      setFormError(ar.matching.errorSave);
+      setFormError(t.matching.errorSave);
       return;
     }
     if (from !== null && to !== null && from > to) {
-      setFormError(ar.matching.errorSave);
+      setFormError(t.matching.errorSave);
       return;
     }
     try {
@@ -154,9 +154,9 @@ function MatchPanelBody(props: MatchPanelProps) {
         unitType: form.unitType === '' ? null : form.unitType,
         note: saved?.note ?? null,
       });
-      notify(ar.matching.savedToast);
+      notify(t.matching.savedToast);
     } catch {
-      setFormError(ar.matching.errorSave);
+      setFormError(t.matching.errorSave);
     }
   }
 
@@ -165,14 +165,14 @@ function MatchPanelBody(props: MatchPanelProps) {
     try {
       await deleteCriteria.mutateAsync(saved.id);
       setForm(EMPTY_FORM);
-      notify(ar.matching.clearedToast);
+      notify(t.matching.clearedToast);
     } catch {
-      setFormError(ar.matching.errorClear);
+      setFormError(t.matching.errorClear);
     }
   }
 
   function offerMessage(match: UnitMatch): string {
-    return fillTemplate(ar.matching.offerMessage, {
+    return fillTemplate(t.matching.offerMessage, {
       name: customerName,
       project: match.unit.projectName ?? '—',
       unit: match.unit.code,
@@ -185,15 +185,15 @@ function MatchPanelBody(props: MatchPanelProps) {
     const message = offerMessage(match);
     const link = buildWhatsAppLink({ phones, message });
     if (!link.ok) {
-      notify(ar.whatsapp.reasons[link.reason]);
+      notify(t.whatsapp.reasons[link.reason]);
       return;
     }
     window.open(link.url, '_blank', 'noreferrer');
-    notify(ar.matching.toastOfferOpened);
+    notify(t.matching.toastOfferOpened);
     try {
       await createActivity.mutateAsync({
         kind: 'whatsapp',
-        subject: fillTemplate(ar.whatsapp.activitySubject, { name: customerName }).slice(0, 200),
+        subject: fillTemplate(t.whatsapp.activitySubject, { name: customerName }).slice(0, 200),
         description: message,
         priority: 'medium',
         due_at: null,
@@ -204,7 +204,7 @@ function MatchPanelBody(props: MatchPanelProps) {
         company_id: props.companyId,
       });
     } catch {
-      notify(ar.whatsapp.toastLogFailed);
+      notify(t.whatsapp.toastLogFailed);
     }
   }
 
@@ -218,43 +218,43 @@ function MatchPanelBody(props: MatchPanelProps) {
   }
 
   const projectOptions = [
-    { value: '', label: ar.matching.anyProject },
+    { value: '', label: t.matching.anyProject },
     ...projects.map((project) => ({ value: project.id, label: project.name })),
   ];
   const typeOptions = [
-    { value: '', label: ar.matching.anyType },
-    ...Object.entries(ar.units.types).map(([value, label]) => ({ value, label })),
+    { value: '', label: t.matching.anyType },
+    ...Object.entries(t.units.types).map(([value, label]) => ({ value, label })),
   ];
 
   return (
     <div className="space-y-4">
       <div className="space-y-3 rounded-lg border border-slate-200/80 bg-slate-50/60 p-3">
-        <p className="text-xs font-bold text-slate-500">{ar.matching.criteriaTitle}</p>
+        <p className="text-xs font-bold text-slate-500">{t.matching.criteriaTitle}</p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <SearchableSelect
-            label={ar.matching.projectLabel}
+            label={t.matching.projectLabel}
             value={form.projectId}
             onChange={(value) => setForm((current) => ({ ...current, projectId: value }))}
             options={projectOptions}
             size="sm"
           />
           <SearchableSelect
-            label={ar.matching.unitTypeLabel}
+            label={t.matching.unitTypeLabel}
             value={form.unitType}
             onChange={(value) => setForm((current) => ({ ...current, unitType: value }))}
             options={typeOptions}
             size="sm"
           />
           <Input
-            label={ar.matching.districtLabel}
-            placeholder={ar.matching.districtPlaceholder}
+            label={t.matching.districtLabel}
+            placeholder={t.matching.districtPlaceholder}
             value={form.district}
             onChange={(event) =>
               setForm((current) => ({ ...current, district: event.target.value }))
             }
           />
           <Input
-            label={ar.matching.budgetFromLabel}
+            label={t.matching.budgetFromLabel}
             type="number"
             inputMode="numeric"
             value={form.budgetFromEgp}
@@ -263,7 +263,7 @@ function MatchPanelBody(props: MatchPanelProps) {
             }
           />
           <Input
-            label={ar.matching.budgetToLabel}
+            label={t.matching.budgetToLabel}
             type="number"
             inputMode="numeric"
             value={form.budgetToEgp}
@@ -272,7 +272,7 @@ function MatchPanelBody(props: MatchPanelProps) {
             }
           />
           <Input
-            label={ar.matching.roomsLabel}
+            label={t.matching.roomsLabel}
             type="number"
             inputMode="numeric"
             value={form.rooms}
@@ -282,7 +282,7 @@ function MatchPanelBody(props: MatchPanelProps) {
         {formError ? <p className="text-xs font-medium text-rose-600">{formError}</p> : null}
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" disabled={saveCriteria.isPending} onClick={() => void handleSave()}>
-            {ar.matching.saveButton}
+            {t.matching.saveButton}
           </Button>
           {saved ? (
             <Button
@@ -291,22 +291,22 @@ function MatchPanelBody(props: MatchPanelProps) {
               disabled={deleteCriteria.isPending}
               onClick={() => void handleClear()}
             >
-              {ar.matching.clearButton}
+              {t.matching.clearButton}
             </Button>
           ) : null}
         </div>
       </div>
 
       {!hasCriteria ? (
-        <p className="text-xs leading-relaxed text-slate-500">{ar.matching.emptyCriteria}</p>
+        <p className="text-xs leading-relaxed text-slate-500">{t.matching.emptyCriteria}</p>
       ) : matches.length === 0 ? (
-        <p className="text-xs leading-relaxed text-slate-500">{ar.matching.noMatches}</p>
+        <p className="text-xs leading-relaxed text-slate-500">{t.matching.noMatches}</p>
       ) : (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs font-bold text-slate-500">{ar.matching.resultsTitle}</p>
+            <p className="text-xs font-bold text-slate-500">{t.matching.resultsTitle}</p>
             <span className="inline-flex items-center rounded-md border border-blue-100 bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-700">
-              {fillTemplate(ar.matching.resultsCount, { count: matches.length })}
+              {fillTemplate(t.matching.resultsCount, { count: matches.length })}
             </span>
           </div>
           <ul className="space-y-2">
@@ -318,18 +318,18 @@ function MatchPanelBody(props: MatchPanelProps) {
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0 space-y-0.5">
                     <p className="break-words text-xs font-semibold text-slate-900">
-                      {fillTemplate(ar.matching.unitLine, {
+                      {fillTemplate(t.matching.unitLine, {
                         code: match.unit.code,
                         type: formatUnitTypeLabel(match.unit.unitType),
                         rooms:
                           match.unit.bedrooms === null
-                            ? ar.matching.roomsUnknown
+                            ? t.matching.roomsUnknown
                             : String(match.unit.bedrooms),
                         area: match.unit.areaSqm === null ? '—' : String(match.unit.areaSqm),
                       })}
                     </p>
                     <p className="break-words text-xs text-slate-500">
-                      {fillTemplate(ar.matching.projectValue, {
+                      {fillTemplate(t.matching.projectValue, {
                         name: projectName.get(match.unit.projectId) ?? '—',
                       })}
                     </p>
@@ -348,17 +348,17 @@ function MatchPanelBody(props: MatchPanelProps) {
                       key={reason}
                       className="inline-flex items-center rounded border border-emerald-100 bg-emerald-50 px-1.5 py-0.5 text-xs font-medium text-emerald-700"
                     >
-                      {ar.matching.reasons[reason]}
+                      {t.matching.reasons[reason]}
                     </span>
                   ))}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
                   <Button size="sm" onClick={() => void sendOffer(match)}>
-                    {ar.matching.whatsappAction}
+                    {t.matching.whatsappAction}
                   </Button>
                   <Button variant="secondary" size="sm" onClick={() => createQuotation(match)}>
-                    {ar.matching.quotationAction}
+                    {t.matching.quotationAction}
                   </Button>
                 </div>
               </li>
@@ -388,13 +388,13 @@ export function MatchPanel(props: MatchPanelProps) {
             <SparkleIcon className="h-4 w-4" />
           </span>
           <div className="min-w-0">
-            <h3 className="text-sm font-bold text-slate-900">{ar.matching.title}</h3>
-            <p className="text-xs text-slate-500">{ar.matching.hint}</p>
+            <h3 className="text-sm font-bold text-slate-900">{t.matching.title}</h3>
+            <p className="text-xs text-slate-500">{t.matching.hint}</p>
           </div>
         </div>
         {summary.hasCriteria ? (
           <span className="inline-flex items-center rounded-md border border-blue-100 bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-700">
-            {fillTemplate(ar.matching.resultsCount, { count: summary.count })}
+            {fillTemplate(t.matching.resultsCount, { count: summary.count })}
           </span>
         ) : null}
       </div>
@@ -455,16 +455,16 @@ export function MatchSheet({ open, onClose, ...props }: MatchSheetProps) {
             </span>
             <div className="min-w-0">
               <h2 id={titleId} className="text-sm font-bold text-slate-900">
-                {ar.matching.title}
+                {t.matching.title}
               </h2>
-              <p className="text-xs text-slate-500">{ar.matching.hint}</p>
+              <p className="text-xs text-slate-500">{t.matching.hint}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label={ar.matching.closeButton}
-            title={ar.matching.closeButton}
+            aria-label={t.matching.closeButton}
+            title={t.matching.closeButton}
             className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-blue-500/30 focus-visible:outline-none"
           >
             <CloseIcon className="h-4 w-4" />

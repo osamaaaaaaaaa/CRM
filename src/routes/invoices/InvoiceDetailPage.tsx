@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDate, formatCairoDateTime, formatMoneyEGP } from '../../lib/format';
 import { fillTemplate } from '../../lib/template';
@@ -138,14 +138,14 @@ export function InvoiceDetailPage() {
     contactQuery.data ? [contactQuery.data] : [],
     companyQuery.data ? [companyQuery.data] : []
   );
-  const missingLabels: Record<EtaMissingField, string> = ar.invoices.eta.fields;
+  const missingLabels: Record<EtaMissingField, string> = t.invoices.eta.fields;
 
   async function setStatus(next: 'draft' | 'sent') {
     setActionError(null);
     try {
       await updateStatus.mutateAsync({ id: invoice.id, status: next });
       // The outcome, in the words the owner would use: not "the status changed".
-      notify(next === 'sent' ? ar.invoices.toastIssued : ar.invoices.toastBackToDraft);
+      notify(next === 'sent' ? t.invoices.toastIssued : t.invoices.toastBackToDraft);
       // Marking an invoice sent can make it overdue on the spot, so the rules look again.
       void runAutomations();
     } catch (error) {
@@ -162,7 +162,7 @@ export function InvoiceDetailPage() {
     setActionError(null);
     try {
       await updateStatus.mutateAsync({ id: invoice.id, status: 'sent' });
-      notify(ar.invoices.toastIssuedForPayment);
+      notify(t.invoices.toastIssuedForPayment);
       setPaymentOpen(true);
       // An issued invoice can be overdue on the spot, so the rules look again.
       void runAutomations();
@@ -176,7 +176,7 @@ export function InvoiceDetailPage() {
     setActionError(null);
     try {
       await deletePayment.mutateAsync({ id: deletePaymentId, invoiceId: invoice.id });
-      notify(ar.invoices.deletePayment.toast);
+      notify(t.invoices.deletePayment.toast);
     } catch (error) {
       setActionError(mapErrorToArabic(error, 'save'));
     } finally {
@@ -189,9 +189,9 @@ export function InvoiceDetailPage() {
       await navigator.clipboard.writeText(
         JSON.stringify(buildEtaDocument(invoice, lines), null, 2)
       );
-      notify(ar.invoices.eta.copied);
+      notify(t.invoices.eta.copied);
     } catch {
-      notify(ar.invoices.eta.copyFailed);
+      notify(t.invoices.eta.copyFailed);
     }
   }
 
@@ -203,7 +203,7 @@ export function InvoiceDetailPage() {
           className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
         >
           <ArrowBackIcon />
-          <span>{ar.invoices.backToInvoices}</span>
+          <span>{t.invoices.backToInvoices}</span>
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -212,12 +212,12 @@ export function InvoiceDetailPage() {
             className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 shadow-2xs hover:bg-slate-50"
           >
             <PrintIcon />
-            {ar.invoices.printButton}
+            {t.invoices.printButton}
           </Link>
           {invoice.status === 'sent' || invoice.status === 'partially_paid' ? (
             <Button variant="secondary" size="sm" onClick={() => setReminderOpen(true)}>
               <WhatsAppIcon />
-              {ar.collections.remindButton}
+              {t.collections.remindButton}
             </Button>
           ) : null}
           {editable ? (
@@ -227,13 +227,13 @@ export function InvoiceDetailPage() {
               onClick={() => navigate(`/invoices/${invoice.id}/edit`)}
             >
               <EditIcon />
-              {ar.common.edit}
+              {t.common.edit}
             </Button>
           ) : null}
           {canVoid(invoice) ? (
             <Button variant="danger" size="sm" onClick={() => setVoidOpen(true)}>
               <TrashIcon />
-              {ar.invoices.voidButton}
+              {t.invoices.voidButton}
             </Button>
           ) : null}
           <WhatsAppLauncher
@@ -252,11 +252,11 @@ export function InvoiceDetailPage() {
       {isVoid(invoice) ? (
         <div className="rounded-lg border border-slate-300 bg-slate-100 p-3 text-xs text-slate-700">
           <p className="font-semibold">
-            {fillTemplate(ar.invoices.voidedBanner, { reason: invoice.void_reason ?? '' })}
+            {fillTemplate(t.invoices.voidedBanner, { reason: invoice.void_reason ?? '' })}
           </p>
           {invoice.voided_at ? (
             <p className="mt-0.5 text-slate-500">
-              {ar.invoices.voidedAtLabel}: {formatCairoDateTime(invoice.voided_at)}
+              {t.invoices.voidedAtLabel}: {formatCairoDateTime(invoice.voided_at)}
             </p>
           ) : null}
         </div>
@@ -270,7 +270,7 @@ export function InvoiceDetailPage() {
               <InvoiceStatusBadge status={status} />
             </div>
             <p className="text-xs text-slate-500">
-              {ar.invoices.billTo}: {invoice.buyer_name || '—'}
+              {t.invoices.billTo}: {invoice.buyer_name || '—'}
             </p>
           </div>
 
@@ -278,23 +278,23 @@ export function InvoiceDetailPage() {
             {canRecordPayment(invoice) ? (
               <Button size="sm" onClick={() => setPaymentOpen(true)}>
                 <CheckIcon />
-                {ar.invoices.recordPaymentButton}
+                {t.invoices.recordPaymentButton}
               </Button>
             ) : null}
             {canSend(invoice) ? (
               <>
                 <Button size="sm" onClick={() => void issueAndCollect()}>
                   <CheckIcon />
-                  {ar.invoices.issueAndCollectButton}
+                  {t.invoices.issueAndCollectButton}
                 </Button>
                 <Button variant="secondary" size="sm" onClick={() => void setStatus('sent')}>
-                  {ar.invoices.markSent}
+                  {t.invoices.markSent}
                 </Button>
               </>
             ) : null}
             {canBackToDraft(invoice) ? (
               <Button variant="secondary" size="sm" onClick={() => void setStatus('draft')}>
-                {ar.invoices.backToDraft}
+                {t.invoices.backToDraft}
               </Button>
             ) : null}
           </div>
@@ -302,11 +302,11 @@ export function InvoiceDetailPage() {
 
         <div className="grid grid-cols-1 gap-4 text-xs sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <p className="text-slate-400">{ar.invoices.issueDateLabel}</p>
+            <p className="text-slate-400">{t.invoices.issueDateLabel}</p>
             <p className="font-semibold text-slate-800">{formatCairoDate(invoice.issue_date)}</p>
           </div>
           <div>
-            <p className="text-slate-400">{ar.invoices.dueDateLabel}</p>
+            <p className="text-slate-400">{t.invoices.dueDateLabel}</p>
             <p
               className={`font-semibold ${status === 'overdue' ? 'text-rose-600' : 'text-slate-800'}`}
             >
@@ -314,13 +314,13 @@ export function InvoiceDetailPage() {
             </p>
           </div>
           <div>
-            <p className="text-slate-400">{ar.invoices.buyerTaxLabel}</p>
+            <p className="text-slate-400">{t.invoices.buyerTaxLabel}</p>
             <p className="font-semibold text-slate-800 tabular-nums" dir="ltr">
               {invoice.buyer_tax_number ?? '—'}
             </p>
           </div>
           <div>
-            <p className="text-slate-400">{ar.invoices.paidAtLabel}</p>
+            <p className="text-slate-400">{t.invoices.paidAtLabel}</p>
             <p className="font-semibold text-slate-800">
               {invoice.paid_at ? formatCairoDate(invoice.paid_at) : '—'}
             </p>
@@ -334,7 +334,7 @@ export function InvoiceDetailPage() {
               className="inline-flex items-center gap-1.5 rounded-md border border-blue-200 bg-blue-50 px-2 py-1 font-medium text-blue-700 hover:bg-blue-100"
             >
               <QuotationsIcon className="h-3.5 w-3.5" />
-              {ar.invoices.linkedQuotation}: <span dir="ltr">{quotation.number}</span>
+              {t.invoices.linkedQuotation}: <span dir="ltr">{quotation.number}</span>
             </Link>
           ) : null}
           {invoice.deal_id ? (
@@ -343,7 +343,7 @@ export function InvoiceDetailPage() {
               className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2 py-1 text-slate-600 hover:text-blue-600"
             >
               <DealsIcon className="h-3.5 w-3.5" />
-              {ar.invoices.linkedDeal}
+              {t.invoices.linkedDeal}
             </Link>
           ) : null}
           {invoice.company_id ? (
@@ -352,7 +352,7 @@ export function InvoiceDetailPage() {
               className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2 py-1 text-slate-600 hover:text-blue-600"
             >
               <CompaniesIcon className="h-3.5 w-3.5" />
-              {ar.invoices.linkedCompany}
+              {t.invoices.linkedCompany}
             </Link>
           ) : null}
           {invoice.contact_id ? (
@@ -361,36 +361,36 @@ export function InvoiceDetailPage() {
               className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2 py-1 text-slate-600 hover:text-blue-600"
             >
               <ContactsIcon className="h-3.5 w-3.5" />
-              {ar.invoices.linkedContact}
+              {t.invoices.linkedContact}
             </Link>
           ) : null}
           {!editable && !isVoid(invoice) ? (
-            <span className="text-slate-400">{ar.invoices.editDisabledHint}</span>
+            <span className="text-slate-400">{t.invoices.editDisabledHint}</span>
           ) : null}
         </div>
       </div>
 
       <div className="crm-card animate-card-rise stagger-1 overflow-x-auto rounded-xl">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-2.5">
-          <p className="text-xs font-semibold text-slate-700">{ar.invoices.sectionLines}</p>
+          <p className="text-xs font-semibold text-slate-700">{t.invoices.sectionLines}</p>
           <p className="text-[11px] text-slate-500 tabular-nums">
-            {fillTemplate(ar.list.recordCount, { count: lines.length })}
+            {fillTemplate(t.list.recordCount, { count: lines.length })}
           </p>
         </div>
         <table className="w-full text-sm">
           <thead className="border-b border-slate-200 bg-slate-50/70 text-xs text-slate-500">
             <tr>
               <th className="px-4 py-3 font-semibold text-start">
-                {ar.invoices.print.tableDescription}
+                {t.invoices.print.tableDescription}
               </th>
               <th className="px-4 py-3 font-semibold text-start">
-                {ar.invoices.print.tableQuantity}
+                {t.invoices.print.tableQuantity}
               </th>
               <th className="px-4 py-3 font-semibold text-start">
-                {ar.invoices.print.tableUnitPrice}
+                {t.invoices.print.tableUnitPrice}
               </th>
               <th className="px-4 py-3 font-semibold text-start">
-                {ar.invoices.print.tableLineTotal}
+                {t.invoices.print.tableLineTotal}
               </th>
             </tr>
           </thead>
@@ -398,7 +398,7 @@ export function InvoiceDetailPage() {
             {lines.length === 0 ? (
               <tr>
                 <td colSpan={4} className="px-4 py-6 text-center text-xs text-slate-400">
-                  {ar.invoices.emptyLines}
+                  {t.invoices.emptyLines}
                 </td>
               </tr>
             ) : (
@@ -429,13 +429,13 @@ export function InvoiceDetailPage() {
         {lines.length > PREVIEW_LINES ? (
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-4 py-2.5">
             <p className="text-[11px] text-slate-500">
-              {fillTemplate(ar.list.previewHidden, { count: lines.length - PREVIEW_LINES })}
+              {fillTemplate(t.list.previewHidden, { count: lines.length - PREVIEW_LINES })}
             </p>
             <Link
               to={`/invoices/${invoice.id}/print`}
               className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:underline"
             >
-              {ar.list.showAll}
+              {t.list.showAll}
             </Link>
           </div>
         ) : null}
@@ -443,16 +443,16 @@ export function InvoiceDetailPage() {
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <div className="crm-card animate-card-rise stagger-2 space-y-3 rounded-xl p-5">
-          <h3 className="text-sm font-bold text-slate-900">{ar.invoices.totalsTitle}</h3>
+          <h3 className="text-sm font-bold text-slate-900">{t.invoices.totalsTitle}</h3>
           <dl className="space-y-2 text-xs">
             <div className="flex items-center justify-between">
-              <dt className="text-slate-500">{ar.invoices.subtotalLabel}</dt>
+              <dt className="text-slate-500">{t.invoices.subtotalLabel}</dt>
               <dd className="font-semibold text-slate-800 tabular-nums">
                 {formatMoneyEGP(invoice.subtotal_minor)}
               </dd>
             </div>
             <div className="flex items-center justify-between">
-              <dt className="text-slate-500">{ar.invoices.discountLabel}</dt>
+              <dt className="text-slate-500">{t.invoices.discountLabel}</dt>
               <dd className="font-semibold text-slate-800 tabular-nums">
                 {formatMoneyEGP(invoice.discount_minor)}
               </dd>
@@ -460,17 +460,17 @@ export function InvoiceDetailPage() {
             <div className="flex items-center justify-between">
               <dt className="text-slate-500">
                 {invoice.vat_rate_bp > 0
-                  ? fillTemplate(ar.invoices.vatLabelRated, {
+                  ? fillTemplate(t.invoices.vatLabelRated, {
                       rate: invoice.vat_rate_bp / 100,
                     })
-                  : ar.invoices.vatNone}
+                  : t.invoices.vatNone}
               </dt>
               <dd className="font-semibold text-slate-800 tabular-nums">
                 {formatMoneyEGP(invoice.vat_minor)}
               </dd>
             </div>
             <div className="flex items-center justify-between border-t border-slate-200 pt-2">
-              <dt className="font-bold text-slate-900">{ar.invoices.totalLabel}</dt>
+              <dt className="font-bold text-slate-900">{t.invoices.totalLabel}</dt>
               <dd className="text-base font-bold text-blue-600 tabular-nums">
                 {formatMoneyEGP(invoice.total_minor)}
               </dd>
@@ -485,18 +485,18 @@ export function InvoiceDetailPage() {
 
         <div className="crm-card animate-card-rise stagger-3 space-y-3 rounded-xl p-5">
           <div>
-            <h3 className="text-sm font-bold text-slate-900">{ar.invoices.eta.title}</h3>
-            <p className="mt-0.5 text-[11px] text-slate-500">{ar.invoices.eta.subtitle}</p>
+            <h3 className="text-sm font-bold text-slate-900">{t.invoices.eta.title}</h3>
+            <p className="mt-0.5 text-[11px] text-slate-500">{t.invoices.eta.subtitle}</p>
           </div>
 
           {readiness.ready ? (
             <p className="rounded-lg border border-emerald-200 bg-emerald-50 p-2.5 text-xs font-medium text-emerald-700">
-              {ar.invoices.eta.ready}
+              {t.invoices.eta.ready}
             </p>
           ) : (
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-800">
               <p className="font-medium">
-                {fillTemplate(ar.invoices.eta.notReady, { count: readiness.missing.length })}
+                {fillTemplate(t.invoices.eta.notReady, { count: readiness.missing.length })}
               </p>
               <ul className="mt-1.5 list-disc space-y-0.5 ps-4">
                 {readiness.missing.map((field) => (
@@ -507,47 +507,47 @@ export function InvoiceDetailPage() {
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="text-slate-500">{ar.invoices.eta.statusLabel}</span>
+            <span className="text-slate-500">{t.invoices.eta.statusLabel}</span>
             <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 font-medium text-slate-600">
-              {ar.invoices.eta.statuses[
-                invoice.eta_status as keyof typeof ar.invoices.eta.statuses
+              {t.invoices.eta.statuses[
+                invoice.eta_status as keyof typeof t.invoices.eta.statuses
               ] ?? invoice.eta_status}
             </span>
           </div>
 
           <Button variant="secondary" size="sm" onClick={() => void copyEtaDocument()}>
-            {ar.invoices.eta.copyButton}
+            {t.invoices.eta.copyButton}
           </Button>
-          <p className="text-[11px] leading-relaxed text-slate-400">{ar.invoices.eta.manualNote}</p>
+          <p className="text-[11px] leading-relaxed text-slate-400">{t.invoices.eta.manualNote}</p>
         </div>
       </div>
 
       <div className="crm-card animate-card-rise stagger-3 space-y-4 rounded-xl p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-bold text-slate-900">{ar.invoices.balanceTitle}</h3>
+            <h3 className="text-sm font-bold text-slate-900">{t.invoices.balanceTitle}</h3>
             {quotation ? (
               <p className="mt-0.5 text-[11px] text-slate-500">
-                {fillTemplate(ar.invoices.convertedFrom, { number: quotation.number })}
+                {fillTemplate(t.invoices.convertedFrom, { number: quotation.number })}
               </p>
             ) : null}
           </div>
           {isEditable(invoice) ? (
             <p className="max-w-sm text-[11px] leading-relaxed text-slate-500">
-              {ar.invoices.draftPaymentHint}
+              {t.invoices.draftPaymentHint}
             </p>
           ) : null}
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3">
-            <p className="text-[11px] text-slate-500">{ar.invoices.totalLabel}</p>
+            <p className="text-[11px] text-slate-500">{t.invoices.totalLabel}</p>
             <p className="mt-1 text-sm font-bold text-slate-900 tabular-nums">
               {formatMoneyEGP(invoice.total_minor)}
             </p>
           </div>
           <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3">
-            <p className="text-[11px] text-emerald-700">{ar.invoices.paidLabel}</p>
+            <p className="text-[11px] text-emerald-700">{t.invoices.paidLabel}</p>
             <p className="mt-1 text-sm font-bold text-emerald-800 tabular-nums">
               {formatMoneyEGP(balance.paidMinor)}
             </p>
@@ -559,7 +559,7 @@ export function InvoiceDetailPage() {
                 : 'border-amber-200 bg-amber-50/60'
             }`}
           >
-            <p className="text-[11px] text-slate-600">{ar.invoices.remainingLabel}</p>
+            <p className="text-[11px] text-slate-600">{t.invoices.remainingLabel}</p>
             <p
               className={`mt-1 text-sm font-bold tabular-nums ${
                 balance.settled ? 'text-emerald-800' : 'text-amber-800'
@@ -580,30 +580,30 @@ export function InvoiceDetailPage() {
         </div>
 
         <div className="space-y-2">
-          <h4 className="text-xs font-bold text-slate-700">{ar.invoices.paymentsTitle}</h4>
+          <h4 className="text-xs font-bold text-slate-700">{t.invoices.paymentsTitle}</h4>
           {ledger.length === 0 ? (
-            <p className="text-xs text-slate-400">{ar.invoices.paymentsEmpty}</p>
+            <p className="text-xs text-slate-400">{t.invoices.paymentsEmpty}</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead className="border-b border-slate-200 text-[11px] text-slate-500">
                   <tr>
                     <th className="px-2 py-2 font-semibold text-start">
-                      {ar.invoices.paymentsColumns.date}
+                      {t.invoices.paymentsColumns.date}
                     </th>
                     <th className="px-2 py-2 font-semibold text-start">
-                      {ar.invoices.paymentsColumns.amount}
+                      {t.invoices.paymentsColumns.amount}
                     </th>
                     <th className="px-2 py-2 font-semibold text-start">
-                      {ar.invoices.paymentsColumns.method}
+                      {t.invoices.paymentsColumns.method}
                     </th>
                     <th className="hidden px-2 py-2 font-semibold text-start sm:table-cell">
-                      {ar.invoices.paymentsColumns.reference}
+                      {t.invoices.paymentsColumns.reference}
                     </th>
                     <th className="hidden px-2 py-2 font-semibold text-start sm:table-cell">
-                      {ar.invoices.paymentsColumns.recordedBy}
+                      {t.invoices.paymentsColumns.recordedBy}
                     </th>
-                    <th className="px-2 py-2 font-semibold text-end">{ar.common.actions}</th>
+                    <th className="px-2 py-2 font-semibold text-end">{t.common.actions}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -616,8 +616,8 @@ export function InvoiceDetailPage() {
                         {formatMoneyEGP(payment.amount_minor)}
                       </td>
                       <td className="px-2 py-2 text-slate-600">
-                        {ar.invoices.paymentMethods[
-                          payment.method as keyof typeof ar.invoices.paymentMethods
+                        {t.invoices.paymentMethods[
+                          payment.method as keyof typeof t.invoices.paymentMethods
                         ] ?? payment.method}
                       </td>
                       <td className="hidden px-2 py-2 text-slate-500 sm:table-cell">
@@ -630,8 +630,8 @@ export function InvoiceDetailPage() {
                         <button
                           type="button"
                           onClick={() => setDeletePaymentId(payment.id)}
-                          title={ar.invoices.deletePayment.title}
-                          aria-label={ar.invoices.deletePayment.title}
+                          title={t.invoices.deletePayment.title}
+                          aria-label={t.invoices.deletePayment.title}
                           className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-400 hover:border-rose-300 hover:text-rose-600"
                         >
                           <TrashIcon />
@@ -668,9 +668,9 @@ export function InvoiceDetailPage() {
 
       <ConfirmDialog
         open={deletePaymentId !== null}
-        title={ar.invoices.deletePayment.title}
-        message={ar.invoices.deletePayment.message}
-        confirmLabel={ar.invoices.deletePayment.confirm}
+        title={t.invoices.deletePayment.title}
+        message={t.invoices.deletePayment.message}
+        confirmLabel={t.invoices.deletePayment.confirm}
         isPending={deletePayment.isPending}
         onConfirm={() => void removePayment()}
         onCancel={() => setDeletePaymentId(null)}
@@ -684,7 +684,7 @@ function paymentNote(settled: boolean) {
   if (!settled) return null;
   return (
     <p className="rounded-lg border border-emerald-200 bg-emerald-50 p-2.5 text-[11px] font-medium text-emerald-700">
-      {ar.invoices.settledBadge}
+      {t.invoices.settledBadge}
     </p>
   );
 }

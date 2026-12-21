@@ -7,10 +7,21 @@
  */
 const WRITING_ROLES: readonly string[] = ['owner', 'admin', 'sales', 'support'];
 const MANAGING_ROLES: readonly string[] = ['owner', 'admin'];
+/**
+ * A lead is the one record the marketing desk writes: it mirrors `private.can_write_lead()` in
+ * the database, which is the same list plus `marketing`. Kept separate from WRITING_ROLES so a
+ * button on a lead screen cannot leak onto a deal, an invoice or a company.
+ */
+const LEAD_WRITING_ROLES: readonly string[] = ['owner', 'admin', 'sales', 'support', 'marketing'];
 
 /** Adding, editing or deleting a business record: leads, deals, activities, stock, visits. */
 export function canWriteBusiness(role: string | null | undefined): boolean {
   return role != null && WRITING_ROLES.includes(role);
+}
+
+/** Adding, editing or importing a lead, including the marketing desk. */
+export function canWriteLeads(role: string | null | undefined): boolean {
+  return role != null && LEAD_WRITING_ROLES.includes(role);
 }
 
 /** The company's own settings, its team and its modules. */

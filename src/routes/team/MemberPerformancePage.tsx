@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import { countPhrase } from '../../lib/plural';
 import { formatCairoDate, formatCairoDateTime, formatMoneyEGP } from '../../lib/format';
@@ -84,7 +84,7 @@ export function MemberPerformancePage() {
   const stagesQuery = useStagesQuery();
 
   const rows = useMemo(
-    () => toTeamRows(performanceQuery.data, teamQuery.data, now, ar.performance.unnamed),
+    () => toTeamRows(performanceQuery.data, teamQuery.data, now, t.performance.unnamed),
     [performanceQuery.data, teamQuery.data, now]
   );
   const scores = useMemo(() => scoreTeam(rows), [rows]);
@@ -122,9 +122,9 @@ export function MemberPerformancePage() {
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:underline"
         >
           <ArrowBackIcon />
-          {ar.performance.member.back}
+          {t.performance.member.back}
         </Link>
-        <EmptyState message={ar.performance.member.notFound} />
+        <EmptyState message={t.performance.member.notFound} />
       </section>
     );
   }
@@ -132,30 +132,30 @@ export function MemberPerformancePage() {
   const work = workQuery.data;
   const summary =
     member.dealsWon === 0 && member.achievedPct === null
-      ? fillTemplate(ar.performance.member.summaryNoDeals, {
+      ? fillTemplate(t.performance.member.summaryNoDeals, {
           name: member.name,
           month: monthLabel(monthKey),
         })
       : member.achievedPct === null
-        ? fillTemplate(ar.performance.member.summaryNoTarget, {
+        ? fillTemplate(t.performance.member.summaryNoTarget, {
             name: member.name,
             month: monthLabel(monthKey),
-            deals: countPhrase(member.dealsWon, ar.performance.plural.deals),
+            deals: countPhrase(member.dealsWon, t.performance.plural.deals),
             value: formatMoneyEGP(member.wonMinor),
           })
-        : fillTemplate(ar.performance.member.summary, {
+        : fillTemplate(t.performance.member.summary, {
             name: member.name,
             month: monthLabel(monthKey),
             percent: member.achievedPct,
-            deals: countPhrase(member.dealsWon, ar.performance.plural.deals),
+            deals: countPhrase(member.dealsWon, t.performance.plural.deals),
             value: formatMoneyEGP(member.wonMinor),
           });
   const lateLine =
     member.followupsOverdue > 0
-      ? fillTemplate(ar.performance.member.lateLine, {
-          count: countPhrase(member.followupsOverdue, ar.performance.plural.followups),
+      ? fillTemplate(t.performance.member.lateLine, {
+          count: countPhrase(member.followupsOverdue, t.performance.plural.followups),
         })
-      : ar.performance.member.lateLineNone;
+      : t.performance.member.lateLineNone;
 
   function exportMemberReport() {
     if (!member) return;
@@ -163,11 +163,11 @@ export function MemberPerformancePage() {
       const safeName = member.name.replace(/[\\/:*?"<>|]/g, '').trim();
       downloadBlob(
         matrixToCsvBlob(memberHistoryMatrix(history)),
-        `${ar.performance.report.fileBase}-${safeName}-${monthKey}.csv`
+        `${t.performance.report.fileBase}-${safeName}-${monthKey}.csv`
       );
-      notify(ar.performance.report.exported);
+      notify(t.performance.report.exported);
     } catch {
-      notify(ar.performance.report.exportFailed);
+      notify(t.performance.report.exportFailed);
     }
   }
 
@@ -179,13 +179,13 @@ export function MemberPerformancePage() {
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:underline"
         >
           <ArrowBackIcon />
-          {ar.performance.member.back}
+          {t.performance.member.back}
         </Link>
         <div className="flex flex-wrap items-center gap-1.5">
           <Button
             variant="secondary"
             size="sm"
-            aria-label={ar.performance.monthPrev}
+            aria-label={t.performance.monthPrev}
             onClick={() => setMonthKey((key) => shiftMonthKey(key, -1))}
           >
             <span className="rtl:-scale-x-100">›</span>
@@ -196,14 +196,14 @@ export function MemberPerformancePage() {
           <Button
             variant="secondary"
             size="sm"
-            aria-label={ar.performance.monthNext}
+            aria-label={t.performance.monthNext}
             onClick={() => setMonthKey((key) => shiftMonthKey(key, 1))}
           >
             <span className="rtl:-scale-x-100">‹</span>
           </Button>
           {monthKey !== monthKeyOf(now) ? (
             <Button variant="ghost" size="sm" onClick={() => setMonthKey(monthKeyOf(now))}>
-              {ar.performance.monthNow}
+              {t.performance.monthNow}
             </Button>
           ) : null}
         </div>
@@ -219,7 +219,7 @@ export function MemberPerformancePage() {
               <h1 className="truncate text-lg font-bold text-slate-900">{member.name}</h1>
               {member.role ? <RoleBadge role={member.role} /> : null}
               <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-600 tabular-nums">
-                {fillTemplate(ar.performance.member.rankLabel, {
+                {fillTemplate(t.performance.member.rankLabel, {
                   rank: member.rank,
                   count: ranked.length,
                 })}
@@ -229,7 +229,7 @@ export function MemberPerformancePage() {
             <p className="text-xs leading-relaxed text-slate-500">{lateLine}</p>
           </div>
           <Button variant="secondary" size="sm" onClick={exportMemberReport}>
-            {ar.performance.member.exportButton}
+            {t.performance.member.exportButton}
           </Button>
         </div>
       </div>
@@ -238,41 +238,39 @@ export function MemberPerformancePage() {
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Tile
-          label={ar.performance.statLeads}
+          label={t.performance.statLeads}
           value={String(member.leadsOwned)}
-          hint={fillTemplate(ar.performance.statLeadsHint, {
+          hint={fillTemplate(t.performance.statLeadsHint, {
             count: member.leadsTouched,
             month: monthLabel(monthKey),
           })}
         />
         <Tile
-          label={ar.performance.statFollowups}
+          label={t.performance.statFollowups}
           value={String(member.followupsDue)}
           hint={
             member.followupsOverdue > 0
-              ? fillTemplate(ar.performance.statFollowupsHint, { count: member.followupsOverdue })
-              : ar.performance.statFollowupsNone
+              ? fillTemplate(t.performance.statFollowupsHint, { count: member.followupsOverdue })
+              : t.performance.statFollowupsNone
           }
           alert={member.followupsOverdue > 0}
         />
         <Tile
-          label={ar.performance.statDeals}
+          label={t.performance.statDeals}
           value={String(member.dealsOpen)}
-          hint={fillTemplate(ar.performance.statDealsHint, { count: member.dealsWon })}
+          hint={fillTemplate(t.performance.statDealsHint, { count: member.dealsWon })}
         />
         <Tile
-          label={ar.performance.targetLabel}
-          value={member.achievedPct === null ? ar.performance.targetNone : `${member.achievedPct}%`}
+          label={t.performance.targetLabel}
+          value={member.achievedPct === null ? t.performance.targetNone : `${member.achievedPct}%`}
           hint={
-            member.targetMinor > 0
-              ? formatMoneyEGP(member.targetMinor)
-              : ar.performance.achievedNone
+            member.targetMinor > 0 ? formatMoneyEGP(member.targetMinor) : t.performance.achievedNone
           }
         />
       </div>
 
       {work && work.late.length > 0 ? (
-        <Section title={ar.performance.member.lateTitle} hint={ar.performance.member.lateHint}>
+        <Section title={t.performance.member.lateTitle} hint={t.performance.member.lateHint}>
           {work.late.map((activity) => (
             <Row key={activity.id}>
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -283,7 +281,7 @@ export function MemberPerformancePage() {
                   <p className="text-[11px] text-slate-400">{formatActivityKind(activity.kind)}</p>
                 </div>
                 <span className="shrink-0 text-[11px] font-semibold text-rose-600">
-                  {fillTemplate(ar.performance.member.dueLate, {
+                  {fillTemplate(t.performance.member.dueLate, {
                     when: formatCairoDateTime(activity.due_at),
                   })}
                 </span>
@@ -294,9 +292,9 @@ export function MemberPerformancePage() {
       ) : null}
 
       <Section
-        title={ar.performance.member.workTitle}
-        hint={fillTemplate(ar.performance.member.workHint, {
-          actions: countPhrase(work?.work.length ?? 0, ar.performance.plural.actions),
+        title={t.performance.member.workTitle}
+        hint={fillTemplate(t.performance.member.workHint, {
+          actions: countPhrase(work?.work.length ?? 0, t.performance.plural.actions),
           // The same fact the roster prints, from the same field: the member's last movement,
           // whichever of a task, a lead or a deal it was.
           when: lastActivityText(member, now),
@@ -305,7 +303,7 @@ export function MemberPerformancePage() {
         {!work || work.work.length === 0 ? (
           <div className="p-4">
             <EmptyState
-              message={fillTemplate(ar.performance.member.workEmpty, {
+              message={fillTemplate(t.performance.member.workEmpty, {
                 when: lastActivityText(member, now),
               })}
             />
@@ -322,11 +320,11 @@ export function MemberPerformancePage() {
                 </div>
                 <span className="shrink-0 text-[11px] text-slate-500 tabular-nums">
                   {activity.completed_at
-                    ? fillTemplate(ar.performance.member.doneAt, {
+                    ? fillTemplate(t.performance.member.doneAt, {
                         when: formatCairoDateTime(activity.completed_at),
                       })
                     : activity.due_at
-                      ? fillTemplate(ar.performance.member.dueOpen, {
+                      ? fillTemplate(t.performance.member.dueOpen, {
                           when: formatCairoDateTime(activity.due_at),
                         })
                       : formatCairoDateTime(activity.created_at)}
@@ -338,14 +336,14 @@ export function MemberPerformancePage() {
       </Section>
 
       <Section
-        title={ar.performance.member.leadsTitle}
-        hint={fillTemplate(ar.performance.member.leadsHint, {
-          leads: countPhrase(work?.leads.length ?? 0, ar.performance.plural.leads),
+        title={t.performance.member.leadsTitle}
+        hint={fillTemplate(t.performance.member.leadsHint, {
+          leads: countPhrase(work?.leads.length ?? 0, t.performance.plural.leads),
         })}
       >
         {!work || work.leads.length === 0 ? (
           <div className="p-4">
-            <EmptyState message={ar.performance.member.leadsEmpty} />
+            <EmptyState message={t.performance.member.leadsEmpty} />
           </div>
         ) : (
           work.leads.map((lead) => (
@@ -365,14 +363,14 @@ export function MemberPerformancePage() {
       </Section>
 
       <Section
-        title={ar.performance.member.dealsTitle}
-        hint={fillTemplate(ar.performance.member.dealsHint, {
-          deals: countPhrase(work?.deals.length ?? 0, ar.performance.plural.deals),
+        title={t.performance.member.dealsTitle}
+        hint={fillTemplate(t.performance.member.dealsHint, {
+          deals: countPhrase(work?.deals.length ?? 0, t.performance.plural.deals),
         })}
       >
         {!work || work.deals.length === 0 ? (
           <div className="p-4">
-            <EmptyState message={ar.performance.member.dealsEmpty} />
+            <EmptyState message={t.performance.member.dealsEmpty} />
           </div>
         ) : (
           work.deals.map((deal) => {
@@ -383,7 +381,7 @@ export function MemberPerformancePage() {
                   <div className="min-w-0">
                     <p className="truncate text-xs font-semibold text-slate-800">{deal.title}</p>
                     <p className="text-[11px] text-slate-400">
-                      {stage?.name ?? ar.performance.member.noStage}
+                      {stage?.name ?? t.performance.member.noStage}
                     </p>
                   </div>
                   <span className="shrink-0 text-[11px] font-semibold text-slate-600 tabular-nums">
@@ -396,10 +394,10 @@ export function MemberPerformancePage() {
         )}
       </Section>
 
-      <Section title={ar.performance.member.historyTitle} hint={ar.performance.member.historyHint}>
+      <Section title={t.performance.member.historyTitle} hint={t.performance.member.historyHint}>
         {history.length === 0 ? (
           <div className="p-4">
-            <EmptyState message={ar.performance.member.historyEmpty} />
+            <EmptyState message={t.performance.member.historyEmpty} />
           </div>
         ) : (
           history.map((point) => (
@@ -409,12 +407,12 @@ export function MemberPerformancePage() {
                   {monthLabel(point.month)}
                 </span>
                 <span className="text-[11px] text-slate-500 tabular-nums">
-                  {fillTemplate(ar.performance.member.historyLeadsValue, {
+                  {fillTemplate(t.performance.member.historyLeadsValue, {
                     count: point.leadsTouched,
                   })}
                   {' · '}
-                  {fillTemplate(ar.performance.member.historyWonValue, {
-                    deals: countPhrase(point.dealsWon, ar.performance.plural.deals),
+                  {fillTemplate(t.performance.member.historyWonValue, {
+                    deals: countPhrase(point.dealsWon, t.performance.plural.deals),
                     value: formatMoneyEGP(point.wonMinor),
                   })}
                 </span>
@@ -434,7 +432,7 @@ export function MemberPerformancePage() {
                     />
                   </div>
                   <span className="shrink-0 text-[11px] font-semibold text-slate-500 tabular-nums">
-                    {fillTemplate(ar.performance.achievedValue, { percent: point.achievedPct })}
+                    {fillTemplate(t.performance.achievedValue, { percent: point.achievedPct })}
                   </span>
                 </div>
               ) : null}

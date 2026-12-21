@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { mapErrorToArabic } from '../../lib/errors';
 import { BUSINESS_TYPE_OPTIONS } from '../../lib/options';
 import { fillTemplate } from '../../lib/template';
@@ -54,7 +54,7 @@ export function ModulesSection({ tenant, canEdit }: { tenant: Tenant; canEdit: b
         id: tenant.id,
         patch: { business_type: businessType, enabled_modules: modules },
       });
-      notify(ar.modules.savedSuccess);
+      notify(t.modules.savedSuccess);
     } catch (error) {
       setServerError(mapErrorToArabic(error, 'save'));
     }
@@ -73,14 +73,14 @@ export function ModulesSection({ tenant, canEdit }: { tenant: Tenant; canEdit: b
   const groups = [
     {
       key: 'sales' as const,
-      label: ar.modules.groupSales,
+      label: t.modules.groupSales,
       modules: MODULE_KEYS.filter((module) => moduleGroup(module) === 'sales'),
     },
     ...(showsRealEstate
       ? [
           {
             key: 'realEstate' as const,
-            label: ar.modules.groupRealEstate,
+            label: t.modules.groupRealEstate,
             modules: MODULE_KEYS.filter((module) => moduleGroup(module) === 'realEstate'),
           },
         ]
@@ -91,29 +91,29 @@ export function ModulesSection({ tenant, canEdit }: { tenant: Tenant; canEdit: b
     <div className="crm-card animate-card-rise rounded-xl p-6 space-y-6">
       <div className="space-y-1">
         <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-blue-600">
-          {ar.modules.title}
+          {t.modules.title}
         </h3>
-        <p className="text-xs text-slate-500">{ar.modules.subtitle}</p>
+        <p className="text-xs text-slate-500">{t.modules.subtitle}</p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
         <SearchableSelect
-          label={ar.modules.businessTypeLabel}
+          label={t.modules.businessTypeLabel}
           value={businessType}
           disabled={!canEdit}
           onChange={chooseBusinessType}
           options={BUSINESS_TYPE_OPTIONS}
-          placeholder={ar.modules.businessTypePlaceholder}
+          placeholder={t.modules.businessTypePlaceholder}
         />
         <p className="rounded-lg border border-blue-100 bg-blue-50/70 p-3 text-[11px] leading-relaxed text-blue-900 sm:mt-6">
-          {ar.modules.presetNotice}
+          {t.modules.presetNotice}
         </p>
       </div>
 
       {typeChanged ? (
         <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-800">
-          {fillTemplate(ar.modules.presetApplied, {
-            type: ar.businessTypes[businessType as keyof typeof ar.businessTypes] ?? businessType,
+          {fillTemplate(t.modules.presetApplied, {
+            type: t.businessTypes[businessType as keyof typeof t.businessTypes] ?? businessType,
           })}
         </p>
       ) : null}
@@ -125,13 +125,13 @@ export function ModulesSection({ tenant, canEdit }: { tenant: Tenant; canEdit: b
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {group.modules.map((module) => {
                 const on = modules.includes(module);
-                const label = ar.modules.names[module];
+                const label = t.modules.names[module];
                 return (
                   <button
                     key={module}
                     type="button"
                     aria-pressed={on}
-                    aria-label={fillTemplate(ar.modules.toggleAria, { module: label })}
+                    aria-label={fillTemplate(t.modules.toggleAria, { module: label })}
                     disabled={!canEdit}
                     onClick={() => setModules(withModuleToggled(modules, module))}
                     className={`flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-start transition-all duration-200 ${
@@ -150,7 +150,7 @@ export function ModulesSection({ tenant, canEdit }: { tenant: Tenant; canEdit: b
                           : 'border-slate-200 bg-slate-100 text-slate-500'
                       }`}
                     >
-                      {on ? ar.modules.on : ar.modules.off}
+                      {on ? t.modules.on : t.modules.off}
                     </span>
                   </button>
                 );
@@ -161,7 +161,7 @@ export function ModulesSection({ tenant, canEdit }: { tenant: Tenant; canEdit: b
       </div>
 
       <p className="text-[11px] text-slate-400">
-        {fillTemplate(ar.modules.summary, {
+        {fillTemplate(t.modules.summary, {
           count: modules.length,
           total: showsRealEstate ? MODULE_KEYS.length : SALES_MODULES.length,
         })}
@@ -172,7 +172,7 @@ export function ModulesSection({ tenant, canEdit }: { tenant: Tenant; canEdit: b
       {canEdit ? (
         <div className="flex justify-end border-t border-slate-100 pt-4">
           <Button onClick={() => void save()} disabled={!dirty || updateTenant.isPending}>
-            {ar.modules.saveButton}
+            {t.modules.saveButton}
           </Button>
         </div>
       ) : null}

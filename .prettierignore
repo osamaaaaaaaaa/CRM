@@ -8,3 +8,4 @@ supabase/.branches
 docs
 AGENTS.md
 src/types/database.ts
+dist-admin

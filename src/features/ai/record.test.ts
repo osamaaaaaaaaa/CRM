@@ -49,7 +49,7 @@ function activity(overrides: Partial<Activity> = {}): Activity {
     description: null,
     due_at: '2026-12-14T10:00:00+02:00',
     completed_at: null,
-  outcome: null,
+    outcome: null,
     priority: 'medium',
     created_at: '2026-12-13T10:00:00+02:00',
     updated_at: '2026-12-13T10:00:00+02:00',

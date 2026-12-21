@@ -1,12 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDateTime } from '../../lib/format';
-import {
-  useUnitVisitsQuery,
-  useVisitTabCounts,
-} from '../../features/visits/queries';
+import { useUnitVisitsQuery, useVisitTabCounts } from '../../features/visits/queries';
 import type { VisitRow, VisitSort, VisitTab } from '../../features/visits/api';
 import {
   useCreateUnitVisitMutation,
@@ -75,7 +72,13 @@ export function VisitsPage({ tenantRole }: { tenantRole: string | null }) {
 
   const rows = visitsQuery.data?.rows ?? [];
   const total = visitsQuery.data?.total ?? 0;
-  const page = usePageClamp(state.page, total, state.pageSize, state.setPage, visitsQuery.isSuccess);
+  const page = usePageClamp(
+    state.page,
+    total,
+    state.pageSize,
+    state.setPage,
+    visitsQuery.isSuccess
+  );
   const counts = tabCountsQuery.data;
 
   const unitLabel = useMemo(
@@ -100,7 +103,7 @@ export function VisitsPage({ tenantRole }: { tenantRole: string | null }) {
         },
       })
       .then(
-        () => notify(ar.realEstate.visits.updatedToast),
+        () => notify(t.realEstate.visits.updatedToast),
         (error) => notify(mapErrorToArabic(error, 'save'))
       );
   }
@@ -115,7 +118,7 @@ export function VisitsPage({ tenantRole }: { tenantRole: string | null }) {
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm font-semibold text-slate-900">
-              {visit.title ?? ar.realEstate.visits.titleLabel}
+              {visit.title ?? t.realEstate.visits.titleLabel}
             </p>
             <span
               className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
@@ -126,7 +129,7 @@ export function VisitsPage({ tenantRole }: { tenantRole: string | null }) {
                     : 'bg-slate-100 text-slate-500'
               }`}
             >
-              {ar.realEstate.visits[statusKey]}
+              {t.realEstate.visits[statusKey]}
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
@@ -153,13 +156,13 @@ export function VisitsPage({ tenantRole }: { tenantRole: string | null }) {
         {canWrite && isOpen(visit) ? (
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             <Button variant="secondary" onClick={() => setStatus(visit, 'done')}>
-              {ar.realEstate.visits.doneButton}
+              {t.realEstate.visits.doneButton}
             </Button>
             <Button variant="secondary" onClick={() => setStatus(visit, 'no_show')}>
-              {ar.realEstate.visits.noShowButton}
+              {t.realEstate.visits.noShowButton}
             </Button>
             <Button variant="secondary" onClick={() => setStatus(visit, 'canceled')}>
-              {ar.realEstate.visits.canceledButton}
+              {t.realEstate.visits.canceledButton}
             </Button>
           </div>
         ) : null}
@@ -168,15 +171,15 @@ export function VisitsPage({ tenantRole }: { tenantRole: string | null }) {
   }
 
   const tabLabel: Record<VisitTab, string> = {
-    today: ar.realEstate.visits.tabToday,
-    upcoming: ar.realEstate.visits.tabUpcoming,
-    past: ar.realEstate.visits.tabPast,
+    today: t.realEstate.visits.tabToday,
+    upcoming: t.realEstate.visits.tabUpcoming,
+    past: t.realEstate.visits.tabPast,
   };
 
   const emptyForTab: Record<VisitTab, string> = {
-    today: ar.realEstate.visits.emptyToday,
-    upcoming: ar.realEstate.visits.emptyUpcoming,
-    past: ar.realEstate.visits.emptyPast,
+    today: t.realEstate.visits.emptyToday,
+    upcoming: t.realEstate.visits.emptyUpcoming,
+    past: t.realEstate.visits.emptyPast,
   };
 
   if (visitsQuery.isError) {
@@ -193,16 +196,16 @@ export function VisitsPage({ tenantRole }: { tenantRole: string | null }) {
     <section className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-base font-bold text-slate-900">{ar.realEstate.visits.title}</h2>
-          <p className="text-xs text-slate-500">{ar.realEstate.visits.subtitle}</p>
+          <h2 className="text-base font-bold text-slate-900">{t.realEstate.visits.title}</h2>
+          <p className="text-xs text-slate-500">{t.realEstate.visits.subtitle}</p>
         </div>
         {canWrite ? (
-          <Button onClick={() => setDialogOpen(true)}>{ar.realEstate.visits.newButton}</Button>
+          <Button onClick={() => setDialogOpen(true)}>{t.realEstate.visits.newButton}</Button>
         ) : null}
       </div>
 
       <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] leading-5 text-slate-600">
-        {ar.realEstate.visits.timelineNote}
+        {t.realEstate.visits.timelineNote}
       </p>
 
       <div className="crm-card space-y-3 rounded-xl p-3">
@@ -210,7 +213,7 @@ export function VisitsPage({ tenantRole }: { tenantRole: string | null }) {
           <SearchField
             value={state.searchInput}
             onChange={state.setSearchInput}
-            placeholder={ar.realEstate.visits.searchPlaceholder}
+            placeholder={t.realEstate.visits.searchPlaceholder}
           />
           <div className="flex flex-wrap items-center gap-1.5">
             {TABS.map((value) => (
@@ -240,10 +243,12 @@ export function VisitsPage({ tenantRole }: { tenantRole: string | null }) {
         {visitsQuery.isPending ? (
           <LoadingState />
         ) : rows.length === 0 ? (
-          <EmptyState message={state.isFiltered ? ar.common.noResults : emptyForTab[tab]} />
+          <EmptyState message={state.isFiltered ? t.common.noResults : emptyForTab[tab]} />
         ) : (
           <>
-            <ul className={`divide-y divide-slate-100 ${visitsQuery.isFetching ? 'opacity-60' : ''}`}>
+            <ul
+              className={`divide-y divide-slate-100 ${visitsQuery.isFetching ? 'opacity-60' : ''}`}
+            >
               {rows.map((visit) => renderRow(visit))}
             </ul>
             <Pager
@@ -267,7 +272,7 @@ export function VisitsPage({ tenantRole }: { tenantRole: string | null }) {
           onSubmit={(values) =>
             createVisit.mutateAsync(values).then(
               () => {
-                notify(ar.realEstate.visits.createdToast);
+                notify(t.realEstate.visits.createdToast);
                 setDialogOpen(false);
               },
               (error) => notify(mapErrorToArabic(error, 'save'))
@@ -304,11 +309,11 @@ function VisitDialog({ units, leads, busy, onClose, onSubmit }: VisitDialogProps
 
   async function submit() {
     if (!leadId) {
-      setError(ar.realEstate.visits.leadRequired);
+      setError(t.realEstate.visits.leadRequired);
       return;
     }
     if (!when) {
-      setError(ar.realEstate.visits.whenRequired);
+      setError(t.realEstate.visits.whenRequired);
       return;
     }
     setError(null);
@@ -329,27 +334,27 @@ function VisitDialog({ units, leads, busy, onClose, onSubmit }: VisitDialogProps
         aria-modal="true"
         className="w-full max-w-lg space-y-4 rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl"
       >
-        <h3 className="text-sm font-bold text-slate-900">{ar.realEstate.visits.dialogTitle}</h3>
+        <h3 className="text-sm font-bold text-slate-900">{t.realEstate.visits.dialogTitle}</h3>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <SearchableSelect
-            label={ar.realEstate.visits.leadLabel}
+            label={t.realEstate.visits.leadLabel}
             value={leadId}
             onChange={setLeadId}
             options={leads.map((lead) => ({ value: lead.id, label: lead.name }))}
           />
           <SearchableSelect
-            label={ar.realEstate.visits.unitLabel}
+            label={t.realEstate.visits.unitLabel}
             value={unitId}
             onChange={setUnitId}
             options={[
-              { value: '', label: ar.common.none },
+              { value: '', label: t.common.none },
               ...units.map((unit) => ({ value: unit.id, label: unit.label })),
             ]}
           />
-          <MomentField label={ar.realEstate.visits.whenLabel} value={when} onChange={setWhen} />
+          <MomentField label={t.realEstate.visits.whenLabel} value={when} onChange={setWhen} />
           <Input
-            label={ar.realEstate.visits.durationLabel}
+            label={t.realEstate.visits.durationLabel}
             type="number"
             min={15}
             step={15}
@@ -359,7 +364,7 @@ function VisitDialog({ units, leads, busy, onClose, onSubmit }: VisitDialogProps
         </div>
 
         <Textarea
-          label={ar.realEstate.visits.notesLabel}
+          label={t.realEstate.visits.notesLabel}
           rows={2}
           value={notes}
           onChange={(event) => setNotes(event.target.value)}
@@ -369,10 +374,10 @@ function VisitDialog({ units, leads, busy, onClose, onSubmit }: VisitDialogProps
 
         <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
           <Button variant="secondary" onClick={onClose}>
-            {ar.realEstate.visits.cancelButton}
+            {t.realEstate.visits.cancelButton}
           </Button>
           <Button onClick={submit} disabled={busy}>
-            {ar.realEstate.visits.saveButton}
+            {t.realEstate.visits.saveButton}
           </Button>
         </div>
       </div>

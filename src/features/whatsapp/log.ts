@@ -1,4 +1,4 @@
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import type { ActivityInsert } from '../activities/types';
 import type { WhatsAppTarget } from './types';
@@ -20,14 +20,14 @@ export function buildWhatsAppActivity(
   message: string,
   now: Date = new Date()
 ): ActivityInsert {
-  const subject = fillTemplate(ar.whatsapp.activitySubject, { name: target.recordName })
+  const subject = fillTemplate(t.whatsapp.activitySubject, { name: target.recordName })
     .trim()
     .slice(0, MAX_SUBJECT);
   const description = message.trim().slice(0, MAX_DESCRIPTION);
 
   return {
     kind: 'whatsapp',
-    subject: subject === '' ? ar.whatsapp.activityFallbackSubject : subject,
+    subject: subject === '' ? t.whatsapp.activityFallbackSubject : subject,
     description: description === '' ? null : description,
     priority: 'medium',
     due_at: null,

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQueries } from '@tanstack/react-query';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDate, formatMoneyEGP } from '../../lib/format';
@@ -143,13 +143,13 @@ export function DealsPage() {
 
   function moveDeal(deal: Deal, stageId: string) {
     updateDeal.mutate({ id: deal.id, patch: { stage_id: stageId } });
-    notify(ar.common.toastStageMoved);
+    notify(t.common.toastStageMoved);
   }
 
   const columns: Array<Column<Deal>> = [
     {
       key: 'title',
-      header: ar.deals.titleLabel,
+      header: t.deals.titleLabel,
       sortKey: 'title',
       cell: (deal) => (
         <Link to={`/deals/${deal.id}`} className="font-semibold text-slate-900 hover:text-blue-600">
@@ -159,7 +159,7 @@ export function DealsPage() {
     },
     {
       key: 'stage',
-      header: ar.deals.stageLabel,
+      header: t.deals.stageLabel,
       hideBelow: 'sm',
       cell: (deal) => (
         <div className="min-w-[150px]">
@@ -174,7 +174,7 @@ export function DealsPage() {
     },
     {
       key: 'amount',
-      header: ar.deals.amountLabel,
+      header: t.deals.amountLabel,
       sortKey: 'amount_minor',
       cell: (deal) => (
         <span className="whitespace-nowrap text-xs font-bold text-blue-600 tabular-nums">
@@ -184,14 +184,14 @@ export function DealsPage() {
     },
     {
       key: 'priority',
-      header: ar.deals.priorityLabel,
+      header: t.deals.priorityLabel,
       sortKey: 'priority',
       hideBelow: 'md',
       cell: (deal) => <PriorityBadge priority={deal.priority} />,
     },
     {
       key: 'close',
-      header: ar.deals.expectedCloseLabel,
+      header: t.deals.expectedCloseLabel,
       sortKey: 'expected_close_date',
       hideBelow: 'lg',
       cell: (deal) => (
@@ -202,12 +202,12 @@ export function DealsPage() {
     },
     {
       key: 'actions',
-      header: ar.common.actions,
+      header: t.common.actions,
       align: 'end',
       cell: (deal) => (
         <Link
           to={`/deals/${deal.id}/edit`}
-          title={ar.common.edit}
+          title={t.common.edit}
           className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-900"
         >
           <EditIcon />
@@ -222,8 +222,8 @@ export function DealsPage() {
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">{ar.deals.title}</h2>
-          <p className="text-xs text-slate-500">{ar.deals.subtitle}</p>
+          <h2 className="text-lg font-bold text-slate-900">{t.deals.title}</h2>
+          <p className="text-xs text-slate-500">{t.deals.subtitle}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -237,7 +237,7 @@ export function DealsPage() {
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              {ar.deals.viewBoard}
+              {t.deals.viewBoard}
             </button>
             <button
               type="button"
@@ -248,17 +248,17 @@ export function DealsPage() {
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              {ar.deals.viewTable}
+              {t.deals.viewTable}
             </button>
           </div>
 
           <Button variant="secondary" size="sm" onClick={() => navigate('/deals/stages')}>
             <SettingsIcon className="h-3.5 w-3.5" />
-            {ar.deals.manageStagesButton}
+            {t.deals.manageStagesButton}
           </Button>
           <Button size="sm" onClick={() => navigate('/deals/new')}>
             <PlusIcon />
-            {ar.deals.addButton}
+            {t.deals.addButton}
           </Button>
         </div>
       </div>
@@ -268,21 +268,21 @@ export function DealsPage() {
       <StatStrip
         items={[
           {
-            label: ar.deals.kpiOpenTotal,
+            label: t.deals.kpiOpenTotal,
             value: snapshot ? <AnimatedCurrency amountMinor={snapshot.openValueMinor} /> : '—',
           },
           {
-            label: ar.deals.kpiWeightedTotal,
+            label: t.deals.kpiWeightedTotal,
             value: snapshot ? <AnimatedCurrency amountMinor={snapshot.weightedMinor} /> : '—',
             tone: 'slate',
           },
           {
-            label: ar.deals.kpiWonTotal,
+            label: t.deals.kpiWonTotal,
             value: snapshot ? <AnimatedCurrency amountMinor={snapshot.wonValueMinor} /> : '—',
             tone: 'emerald',
           },
           {
-            label: ar.deals.kpiLostTotal,
+            label: t.deals.kpiLostTotal,
             value: snapshot ? <AnimatedCurrency amountMinor={snapshot.lostValueMinor} /> : '—',
             tone: 'rose',
           },
@@ -292,15 +292,15 @@ export function DealsPage() {
       <ListToolbar
         search={state.searchInput}
         onSearch={state.setSearchInput}
-        searchPlaceholder={ar.deals.searchPlaceholder}
+        searchPlaceholder={t.deals.searchPlaceholder}
         activeFilters={[state.filters.stage, state.filters.priority].filter(Boolean).length}
         onOpenFilters={() => setFiltersOpen(true)}
       />
 
       <Sheet
         open={filtersOpen}
-        title={ar.deals.filtersTitle}
-        subtitle={ar.deals.filtersSubtitle}
+        title={t.deals.filtersTitle}
+        subtitle={t.deals.filtersSubtitle}
         onClose={() => setFiltersOpen(false)}
         footer={
           <div className="flex w-full items-center justify-between gap-2">
@@ -310,26 +310,26 @@ export function DealsPage() {
               onClick={() => state.clearFilters()}
               disabled={!state.isFiltered}
             >
-              {ar.list.clearFilters}
+              {t.list.clearFilters}
             </Button>
             <Button size="sm" onClick={() => setFiltersOpen(false)}>
-              {ar.deals.filtersDone}
+              {t.deals.filtersDone}
             </Button>
           </div>
         }
       >
         <div className="space-y-3">
           <SearchableSelect
-            label={ar.deals.filterStagePlaceholder}
+            label={t.deals.filterStagePlaceholder}
             value={state.filters.stage ?? ''}
             onChange={(value) => state.setFilter('stage', value)}
-            options={[{ value: '', label: ar.common.all }, ...stageOptions]}
+            options={[{ value: '', label: t.common.all }, ...stageOptions]}
           />
           <SearchableSelect
-            label={ar.deals.filterPriorityPlaceholder}
+            label={t.deals.filterPriorityPlaceholder}
             value={state.filters.priority ?? ''}
             onChange={(value) => state.setFilter('priority', value)}
-            options={[{ value: '', label: ar.common.all }, ...PRIORITY_OPTIONS]}
+            options={[{ value: '', label: t.common.all }, ...PRIORITY_OPTIONS]}
           />
         </div>
       </Sheet>
@@ -379,9 +379,9 @@ export function DealsPage() {
             </div>
 
             {phoneQuery.isPending ? (
-              <p className="px-1 py-6 text-center text-xs text-slate-400">{ar.app.loading}</p>
+              <p className="px-1 py-6 text-center text-xs text-slate-400">{t.app.loading}</p>
             ) : phoneRows.length === 0 ? (
-              <EmptyState message={ar.deals.empty} />
+              <EmptyState message={t.deals.empty} />
             ) : (
               <div className="space-y-2.5">
                 {phoneRows.map((deal) => (
@@ -406,7 +406,7 @@ export function DealsPage() {
                       ) : null}
                       <Link
                         to={`/deals/${deal.id}/edit`}
-                        aria-label={ar.common.edit}
+                        aria-label={t.common.edit}
                         className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500"
                       >
                         <EditIcon />
@@ -462,14 +462,14 @@ export function DealsPage() {
                           </div>
                           <div className="flex items-center justify-between text-[11px] text-slate-500">
                             <span className="tabular-nums">
-                              {ar.deals.probabilityPrefix}: {stage.probability}%
+                              {t.deals.probabilityPrefix}: {stage.probability}%
                             </span>
                             <Link
                               to={`/deals?stage=${stage.id}`}
                               onClick={() => setViewMode('table')}
                               className="font-semibold text-blue-600 hover:underline"
                             >
-                              {ar.list.showAll}
+                              {t.list.showAll}
                             </Link>
                           </div>
                         </div>
@@ -503,7 +503,7 @@ export function DealsPage() {
                           ))}
                           {board && count > cards.length ? (
                             <p className="px-1 text-[11px] text-slate-500 tabular-nums">
-                              {fillTemplate(ar.list.previewNote, { shown: cards.length, count })}
+                              {fillTemplate(t.list.previewNote, { shown: cards.length, count })}
                             </p>
                           ) : null}
                         </div>
@@ -514,7 +514,7 @@ export function DealsPage() {
                           className="flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-300 bg-white/60 text-xs font-medium text-slate-500 transition-all hover:border-blue-400 hover:bg-white hover:text-blue-600"
                         >
                           <PlusIcon />
-                          <span>{ar.deals.addButton}</span>
+                          <span>{t.deals.addButton}</span>
                         </button>
                       </div>
                     );
@@ -522,8 +522,8 @@ export function DealsPage() {
               </div>
             ) : dealsQuery.isSuccess && total === 0 && !state.isFiltered ? (
               <EmptyState
-                message={ar.deals.empty}
-                actionLabel={ar.deals.addButton}
+                message={t.deals.empty}
+                actionLabel={t.deals.addButton}
                 onAction={() => navigate('/deals/new')}
               />
             ) : (
@@ -534,7 +534,7 @@ export function DealsPage() {
                 isLoading={dealsQuery.isPending}
                 isFetching={dealsQuery.isFetching}
                 isFiltered={state.isFiltered}
-                emptyMessage={ar.deals.empty}
+                emptyMessage={t.deals.empty}
                 rowKey={(deal) => deal.id}
                 sort={state.sort}
                 dir={state.dir}

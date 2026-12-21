@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { INVITE_ROLE_OPTIONS } from '../../lib/options';
 import { zodResolver } from '../../lib/zodResolver';
 import { createInvite, inviteLink, listInvites, revokeInvite } from '../../features/team/invites';
@@ -12,8 +12,8 @@ import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { useToast } from '../../components/ui/useToast';
 
 const schema = z.object({
-  fullName: z.string().trim().min(1, ar.validation.required).max(60),
-  email: z.string().trim().email(ar.validation.invalidEmail),
+  fullName: z.string().trim().min(1, t.validation.required).max(60),
+  email: z.string().trim().email(t.validation.invalidEmail),
   role: z.enum(['admin', 'sales', 'support', 'viewer']),
 });
 
@@ -77,23 +77,23 @@ export function InviteMemberSheet({ onDone }: { onDone: () => void }) {
         role: values.role,
       });
       setCreated({ name: values.fullName.trim(), link: inviteLink(invite.token) });
-      notify(ar.team.invite.created);
+      notify(t.team.invite.created);
       reset({ fullName: '', email: '', role: 'sales' });
       await loadPending();
     } catch (error) {
       // The database message here is never something an owner can act on, so the sheet says
       // the one thing he can do instead of repeating it.
       void error;
-      setServerError(ar.team.invite.failed);
+      setServerError(t.team.invite.failed);
     }
   }
 
   async function copy(link: string) {
     try {
       await navigator.clipboard.writeText(link);
-      notify(ar.team.invite.copied);
+      notify(t.team.invite.copied);
     } catch {
-      notify(ar.team.invite.copyFailed);
+      notify(t.team.invite.copyFailed);
     }
   }
 
@@ -101,10 +101,10 @@ export function InviteMemberSheet({ onDone }: { onDone: () => void }) {
     setBusy(true);
     try {
       await revokeInvite(id);
-      notify(ar.team.invite.revoked);
+      notify(t.team.invite.revoked);
       await loadPending();
     } catch {
-      setServerError(ar.team.invite.failed);
+      setServerError(t.team.invite.failed);
     } finally {
       setBusy(false);
     }
@@ -116,12 +116,12 @@ export function InviteMemberSheet({ onDone }: { onDone: () => void }) {
     <div className="space-y-5">
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
         <Input
-          label={ar.team.nameLabel}
+          label={t.team.nameLabel}
           error={errors.fullName?.message}
           {...register('fullName')}
         />
         <Input
-          label={ar.team.emailLabel}
+          label={t.team.emailLabel}
           type="email"
           dir="ltr"
           error={errors.email?.message}
@@ -129,7 +129,7 @@ export function InviteMemberSheet({ onDone }: { onDone: () => void }) {
         />
         <div className="space-y-1.5">
           <SearchableSelect
-            label={ar.team.roleLabel}
+            label={t.team.roleLabel}
             value={selectedRole}
             onChange={(next) => {
               if (next === 'admin' || next === 'sales' || next === 'support' || next === 'viewer') {
@@ -139,7 +139,7 @@ export function InviteMemberSheet({ onDone }: { onDone: () => void }) {
             options={INVITE_ROLE_OPTIONS}
           />
           <p className="text-[11px] leading-relaxed text-slate-500">
-            {ar.team.roleDescriptions[selectedRole]}
+            {t.team.roleDescriptions[selectedRole]}
           </p>
         </div>
 
@@ -147,10 +147,10 @@ export function InviteMemberSheet({ onDone }: { onDone: () => void }) {
 
         <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
           <Button variant="secondary" size="sm" type="button" onClick={onDone}>
-            {ar.team.cancelButton}
+            {t.team.cancelButton}
           </Button>
           <Button size="sm" type="submit" disabled={isSubmitting}>
-            {isSubmitting ? ar.team.invite.creating : ar.team.invite.createButton}
+            {isSubmitting ? t.team.invite.creating : t.team.invite.createButton}
           </Button>
         </div>
       </form>
@@ -158,9 +158,9 @@ export function InviteMemberSheet({ onDone }: { onDone: () => void }) {
       {created ? (
         <div className="space-y-2 rounded-lg border border-emerald-200 bg-emerald-50/70 p-3">
           <p className="text-xs font-semibold text-emerald-800">
-            {ar.team.invite.readyTitle.replace('{name}', created.name)}
+            {t.team.invite.readyTitle.replace('{name}', created.name)}
           </p>
-          <p className="text-[11px] leading-relaxed text-emerald-700">{ar.team.invite.readyBody}</p>
+          <p className="text-[11px] leading-relaxed text-emerald-700">{t.team.invite.readyBody}</p>
           <div className="flex flex-wrap items-center gap-2">
             <code
               dir="ltr"
@@ -169,16 +169,16 @@ export function InviteMemberSheet({ onDone }: { onDone: () => void }) {
               {created.link}
             </code>
             <Button size="sm" onClick={() => void copy(created.link)}>
-              {ar.team.invite.copy}
+              {t.team.invite.copy}
             </Button>
           </div>
         </div>
       ) : null}
 
       <div className="space-y-2">
-        <p className="text-xs font-semibold text-slate-700">{ar.team.invite.pendingTitle}</p>
+        <p className="text-xs font-semibold text-slate-700">{t.team.invite.pendingTitle}</p>
         {pending.length === 0 ? (
-          <p className="text-[11px] text-slate-400">{ar.team.invite.pendingEmpty}</p>
+          <p className="text-[11px] text-slate-400">{t.team.invite.pendingEmpty}</p>
         ) : (
           <ul className="divide-y divide-slate-100">
             {pending.map((invite) => (
@@ -200,7 +200,7 @@ export function InviteMemberSheet({ onDone }: { onDone: () => void }) {
                     size="sm"
                     onClick={() => void copy(inviteLink(invite.token))}
                   >
-                    {ar.team.invite.copy}
+                    {t.team.invite.copy}
                   </Button>
                   <Button
                     variant="secondary"
@@ -208,7 +208,7 @@ export function InviteMemberSheet({ onDone }: { onDone: () => void }) {
                     disabled={busy}
                     onClick={() => void revoke(invite.id)}
                   >
-                    {ar.team.invite.revoke}
+                    {t.team.invite.revoke}
                   </Button>
                 </div>
               </li>

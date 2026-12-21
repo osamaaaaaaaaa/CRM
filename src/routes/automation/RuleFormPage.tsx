@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import type { Json } from '../../types/database';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { parseEgpToMinor } from '../../lib/format';
@@ -27,7 +27,7 @@ import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui
 
 /**
  * One rule, written the way he would say it: when this happens, if this is true, do that.
- * Every choice is a whole Arabic sentence from `ar.ts`, and the preview under the fields is
+ * Every choice is a whole Arabic sentence from `t.ts`, and the preview under the fields is
  * the same sentence the list shows, so what he reads is exactly what will run.
  */
 
@@ -46,12 +46,12 @@ interface ActionDraft {
 const EMPTY_ACTION: ActionDraft = { kind: 'none', dueInDays: 3, userId: '', stageId: '' };
 
 function reminderDayLabel(days: number): string {
-  const table = ar.automation.reminderDue as Record<string, string>;
+  const table = t.automation.reminderDue as Record<string, string>;
   return table[String(days)] ?? String(days);
 }
 
 function lateDayLabel(days: number): string {
-  const table = ar.automation.daysLatePhrases as Record<string, string>;
+  const table = t.automation.daysLatePhrases as Record<string, string>;
   return table[String(days)] ?? String(days);
 }
 
@@ -138,16 +138,16 @@ function FormHeader({ isEdit }: { isEdit: boolean }) {
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h2 className="text-lg font-bold text-slate-900">
-          {isEdit ? ar.automation.editTitle : ar.automation.newTitle}
+          {isEdit ? t.automation.editTitle : t.automation.newTitle}
         </h2>
-        <p className="text-xs text-slate-500">{ar.automation.subtitle}</p>
+        <p className="text-xs text-slate-500">{t.automation.subtitle}</p>
       </div>
       <Link
         to="/automation"
         className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
       >
         <ArrowBackIcon className="h-3.5 w-3.5" />
-        {ar.automation.backToRules}
+        {t.automation.backToRules}
       </Link>
     </div>
   );
@@ -203,45 +203,45 @@ function RuleFormBody({ existing, stages, members }: RuleFormBodyProps) {
     value: member.user_id,
     label: personName(member),
   }));
-  const sourceOptions: SelectOption[] = Object.entries(ar.common.sources).map(([key, label]) => ({
+  const sourceOptions: SelectOption[] = Object.entries(t.common.sources).map(([key, label]) => ({
     value: key,
     label,
   }));
 
   const triggerOptions: SelectOption[] = [
-    { value: 'deal_stage', label: ar.automation.triggers.deal_stage },
-    { value: 'lead_created', label: ar.automation.triggers.lead_created },
-    { value: 'invoice_overdue', label: ar.automation.triggers.invoice_overdue },
+    { value: 'deal_stage', label: t.automation.triggers.deal_stage },
+    { value: 'lead_created', label: t.automation.triggers.lead_created },
+    { value: 'invoice_overdue', label: t.automation.triggers.invoice_overdue },
   ];
 
   const conditionOptions: SelectOption[] = [
-    { value: 'none', label: ar.automation.conditions.none },
+    { value: 'none', label: t.automation.conditions.none },
     ...(triggerType === 'deal_stage'
-      ? [{ value: 'deal_amount_at_least', label: ar.automation.conditions.deal_amount_at_least }]
+      ? [{ value: 'deal_amount_at_least', label: t.automation.conditions.deal_amount_at_least }]
       : []),
     ...(triggerType === 'lead_created'
-      ? [{ value: 'lead_source_is', label: ar.automation.conditions.lead_source_is }]
+      ? [{ value: 'lead_source_is', label: t.automation.conditions.lead_source_is }]
       : []),
     ...(triggerType === 'invoice_overdue'
       ? [
           {
             value: 'invoice_days_late_at_least',
-            label: ar.automation.conditions.invoice_days_late_at_least,
+            label: t.automation.conditions.invoice_days_late_at_least,
           },
         ]
       : []),
   ];
 
   const actionOptions: SelectOption[] = [
-    { value: 'create_reminder', label: ar.automation.actions.create_reminder },
-    { value: 'assign_owner', label: ar.automation.actions.assign_owner },
+    { value: 'create_reminder', label: t.automation.actions.create_reminder },
+    { value: 'assign_owner', label: t.automation.actions.assign_owner },
     ...(triggerType === 'deal_stage'
-      ? [{ value: 'move_stage', label: ar.automation.actions.move_stage }]
+      ? [{ value: 'move_stage', label: t.automation.actions.move_stage }]
       : []),
   ];
 
   const secondActionOptions: SelectOption[] = [
-    { value: 'none', label: ar.automation.form.actionNone },
+    { value: 'none', label: t.automation.form.actionNone },
     ...actionOptions,
   ];
 
@@ -296,25 +296,25 @@ function RuleFormBody({ existing, stages, members }: RuleFormBodyProps) {
 
   function validate(): boolean {
     const next: Record<string, string> = {};
-    if (name.trim().length === 0) next.name = ar.automation.form.needName;
-    if (triggerType === 'deal_stage' && !stageId) next.stage = ar.automation.form.needStage;
+    if (name.trim().length === 0) next.name = t.automation.form.needName;
+    if (triggerType === 'deal_stage' && !stageId) next.stage = t.automation.form.needStage;
     if (conditionKind === 'deal_amount_at_least' && parseEgpToMinor(amount) === null) {
-      next.condition = ar.automation.form.needAmount;
+      next.condition = t.automation.form.needAmount;
     }
     if (conditionKind === 'lead_source_is' && !source) {
-      next.condition = ar.automation.form.needSource;
+      next.condition = t.automation.form.needSource;
     }
     if (action1.kind === 'assign_owner' && !action1.userId) {
-      next.action1 = ar.automation.form.needMember;
+      next.action1 = t.automation.form.needMember;
     }
     if (action1.kind === 'move_stage' && !action1.stageId) {
-      next.action1 = ar.automation.form.needTargetStage;
+      next.action1 = t.automation.form.needTargetStage;
     }
     if (action2.kind === 'assign_owner' && !action2.userId) {
-      next.action2 = ar.automation.form.needMember;
+      next.action2 = t.automation.form.needMember;
     }
     if (action2.kind === 'move_stage' && !action2.stageId) {
-      next.action2 = ar.automation.form.needTargetStage;
+      next.action2 = t.automation.form.needTargetStage;
     }
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -339,10 +339,10 @@ function RuleFormBody({ existing, stages, members }: RuleFormBodyProps) {
     try {
       if (existing) {
         await updateRule.mutateAsync({ id: existing.id, patch: payload });
-        notify(ar.automation.saved);
+        notify(t.automation.saved);
       } else {
         await createRule.mutateAsync(payload);
-        notify(ar.automation.created);
+        notify(t.automation.created);
       }
       navigate('/automation');
     } catch (error) {
@@ -365,18 +365,18 @@ function RuleFormBody({ existing, stages, members }: RuleFormBodyProps) {
 
       <div className="crm-card space-y-4 rounded-xl p-5">
         <Input
-          label={ar.automation.form.nameLabel}
+          label={t.automation.form.nameLabel}
           name="name"
           value={name}
           onChange={(event) => setName(event.target.value)}
-          placeholder={ar.automation.form.namePlaceholder}
+          placeholder={t.automation.form.namePlaceholder}
           error={errors.name}
           maxLength={120}
         />
 
         <div className="grid gap-4 sm:grid-cols-2">
           <SearchableSelect
-            label={ar.automation.form.triggerLabel}
+            label={t.automation.form.triggerLabel}
             value={triggerType}
             onChange={(value) => {
               setTriggerType(value as RuleTriggerType);
@@ -390,7 +390,7 @@ function RuleFormBody({ existing, stages, members }: RuleFormBodyProps) {
           {triggerType === 'deal_stage' ? (
             <div className="space-y-1">
               <SearchableSelect
-                label={ar.automation.form.stageLabel}
+                label={t.automation.form.stageLabel}
                 value={stageId}
                 onChange={setStageId}
                 options={stageOptions}
@@ -404,7 +404,7 @@ function RuleFormBody({ existing, stages, members }: RuleFormBodyProps) {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <SearchableSelect
-            label={ar.automation.form.conditionLabel}
+            label={t.automation.form.conditionLabel}
             value={conditionKind}
             onChange={(value) => setConditionKind(value as 'none' | RuleCondition['kind'])}
             options={conditionOptions}
@@ -412,7 +412,7 @@ function RuleFormBody({ existing, stages, members }: RuleFormBodyProps) {
 
           {conditionKind === 'deal_amount_at_least' ? (
             <Input
-              label={ar.automation.form.amountLabel}
+              label={t.automation.form.amountLabel}
               name="amount"
               inputMode="decimal"
               value={amount}
@@ -424,7 +424,7 @@ function RuleFormBody({ existing, stages, members }: RuleFormBodyProps) {
           {conditionKind === 'lead_source_is' ? (
             <div className="space-y-1">
               <SearchableSelect
-                label={ar.automation.form.sourceLabel}
+                label={t.automation.form.sourceLabel}
                 value={source}
                 onChange={setSource}
                 options={sourceOptions}
@@ -437,7 +437,7 @@ function RuleFormBody({ existing, stages, members }: RuleFormBodyProps) {
 
           {conditionKind === 'invoice_days_late_at_least' ? (
             <SearchableSelect
-              label={ar.automation.form.daysLabel}
+              label={t.automation.form.daysLabel}
               value={lateDays}
               onChange={setLateDays}
               options={LATE_DAY_OPTIONS.map((days) => ({
@@ -451,7 +451,7 @@ function RuleFormBody({ existing, stages, members }: RuleFormBodyProps) {
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-3 rounded-lg border border-slate-100 bg-slate-50/50 p-3">
             <SearchableSelect
-              label={ar.automation.form.action1Label}
+              label={t.automation.form.action1Label}
               value={action1.kind}
               onChange={(value) =>
                 setAction1((current) => ({ ...current, kind: value as ActionKind }))
@@ -460,7 +460,7 @@ function RuleFormBody({ existing, stages, members }: RuleFormBodyProps) {
             />
             {action1.kind === 'create_reminder' ? (
               <SearchableSelect
-                label={ar.automation.form.reminderDaysLabel}
+                label={t.automation.form.reminderDaysLabel}
                 value={String(action1.dueInDays)}
                 onChange={(value) =>
                   setAction1((current) => ({ ...current, dueInDays: Number(value) }))
@@ -473,7 +473,7 @@ function RuleFormBody({ existing, stages, members }: RuleFormBodyProps) {
             ) : null}
             {action1.kind === 'assign_owner' ? (
               <SearchableSelect
-                label={ar.automation.form.memberLabel}
+                label={t.automation.form.memberLabel}
                 value={action1.userId}
                 onChange={(value) => setAction1((current) => ({ ...current, userId: value }))}
                 options={memberOptions}
@@ -481,7 +481,7 @@ function RuleFormBody({ existing, stages, members }: RuleFormBodyProps) {
             ) : null}
             {action1.kind === 'move_stage' ? (
               <SearchableSelect
-                label={ar.automation.form.targetStageLabel}
+                label={t.automation.form.targetStageLabel}
                 value={action1.stageId}
                 onChange={(value) => setAction1((current) => ({ ...current, stageId: value }))}
                 options={stageOptions}
@@ -494,7 +494,7 @@ function RuleFormBody({ existing, stages, members }: RuleFormBodyProps) {
 
           <div className="space-y-3 rounded-lg border border-slate-100 bg-slate-50/50 p-3">
             <SearchableSelect
-              label={ar.automation.form.action2Label}
+              label={t.automation.form.action2Label}
               value={action2.kind}
               onChange={(value) =>
                 setAction2((current) => ({ ...current, kind: value as ActionKind }))
@@ -503,7 +503,7 @@ function RuleFormBody({ existing, stages, members }: RuleFormBodyProps) {
             />
             {action2.kind === 'create_reminder' ? (
               <SearchableSelect
-                label={ar.automation.form.reminderDaysLabel}
+                label={t.automation.form.reminderDaysLabel}
                 value={String(action2.dueInDays)}
                 onChange={(value) =>
                   setAction2((current) => ({ ...current, dueInDays: Number(value) }))
@@ -516,7 +516,7 @@ function RuleFormBody({ existing, stages, members }: RuleFormBodyProps) {
             ) : null}
             {action2.kind === 'assign_owner' ? (
               <SearchableSelect
-                label={ar.automation.form.memberLabel}
+                label={t.automation.form.memberLabel}
                 value={action2.userId}
                 onChange={(value) => setAction2((current) => ({ ...current, userId: value }))}
                 options={memberOptions}
@@ -524,7 +524,7 @@ function RuleFormBody({ existing, stages, members }: RuleFormBodyProps) {
             ) : null}
             {action2.kind === 'move_stage' ? (
               <SearchableSelect
-                label={ar.automation.form.targetStageLabel}
+                label={t.automation.form.targetStageLabel}
                 value={action2.stageId}
                 onChange={(value) => setAction2((current) => ({ ...current, stageId: value }))}
                 options={stageOptions}
@@ -538,18 +538,18 @@ function RuleFormBody({ existing, stages, members }: RuleFormBodyProps) {
       </div>
 
       <div className="crm-card rounded-xl border-blue-100 bg-blue-50/40 p-4">
-        <p className="text-[11px] font-medium text-slate-500">{ar.automation.form.previewLabel}</p>
+        <p className="text-[11px] font-medium text-slate-500">{t.automation.form.previewLabel}</p>
         <p className="mt-1 text-sm font-semibold leading-relaxed text-slate-800">
-          {previewReady ? describeRule(previewRule, context) : ar.automation.form.previewIncomplete}
+          {previewReady ? describeRule(previewRule, context) : t.automation.form.previewIncomplete}
         </p>
       </div>
 
       <div className="flex items-center justify-end gap-2">
         <Button variant="secondary" size="sm" onClick={() => navigate('/automation')}>
-          {ar.automation.form.cancel}
+          {t.automation.form.cancel}
         </Button>
         <Button size="sm" onClick={() => void save()} disabled={isSaving}>
-          {ar.automation.form.save}
+          {t.automation.form.save}
         </Button>
       </div>
     </section>

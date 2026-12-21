@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { mapErrorToArabic } from '../../lib/errors';
 import { fillTemplate } from '../../lib/template';
 import { useRemindersQuery } from '../../features/reminders/queries';
@@ -60,7 +60,7 @@ export function NotificationBell({ userId }: NotificationBellProps) {
       const key = reminderKey(item);
       if (toastedKeys.current.has(key)) continue;
       toastedKeys.current.add(key);
-      notify(fillTemplate(ar.reminders.toastDueNow, { subject: item.subject }));
+      notify(fillTemplate(t.reminders.toastDueNow, { subject: item.subject }));
     }
   }, [due, remindersQuery.data, notify]);
 
@@ -78,9 +78,9 @@ export function NotificationBell({ userId }: NotificationBellProps) {
     <div className="relative">
       <button
         type="button"
-        aria-label={ar.reminders.bellAria}
+        aria-label={t.reminders.bellAria}
         aria-expanded={open}
-        title={ar.reminders.bellAria}
+        title={t.reminders.bellAria}
         onClick={toggle}
         className="relative inline-flex h-10 w-10 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 shadow-2xs transition-all hover:bg-slate-50 hover:text-slate-900 active:scale-95 cursor-pointer md:h-8 md:w-8"
       >
@@ -95,22 +95,22 @@ export function NotificationBell({ userId }: NotificationBellProps) {
       {open ? (
         <div className="animate-popover-in fixed inset-x-3 top-16 z-40 rounded-xl border border-slate-200 bg-white p-3 shadow-xl shadow-slate-900/10 sm:absolute sm:inset-x-auto sm:end-0 sm:top-10 sm:w-[min(22rem,calc(100vw-2rem))]">
           <div className="flex items-center justify-between gap-2 pb-2">
-            <p className="text-xs font-bold text-slate-900">{ar.reminders.bellTitle}</p>
+            <p className="text-xs font-bold text-slate-900">{t.reminders.bellTitle}</p>
             {unseen.length > 0 ? (
               <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700">
-                {fillTemplate(ar.reminders.bellUnseen, { count: unseen.length })}
+                {fillTemplate(t.reminders.bellUnseen, { count: unseen.length })}
               </span>
             ) : null}
           </div>
 
           {remindersQuery.isLoading ? (
-            <p className="py-4 text-center text-xs text-slate-400">{ar.app.loading}</p>
+            <p className="py-4 text-center text-xs text-slate-400">{t.app.loading}</p>
           ) : remindersQuery.isError ? (
             <p className="py-4 text-center text-xs font-medium text-rose-600">
               {mapErrorToArabic(remindersQuery.error)}
             </p>
           ) : due.length === 0 ? (
-            <p className="py-4 text-center text-xs text-slate-400">{ar.reminders.bellEmpty}</p>
+            <p className="py-4 text-center text-xs text-slate-400">{t.reminders.bellEmpty}</p>
           ) : (
             <ul className="max-h-72 space-y-2 overflow-y-auto">
               {due.slice(0, 6).map((item) => (
@@ -135,7 +135,7 @@ export function NotificationBell({ userId }: NotificationBellProps) {
             onClick={() => setOpen(false)}
             className="mt-2 block border-t border-slate-100 pt-2 text-center text-[11px] font-semibold text-blue-600 hover:underline"
           >
-            {ar.reminders.bellViewAll}
+            {t.reminders.bellViewAll}
           </Link>
         </div>
       ) : null}

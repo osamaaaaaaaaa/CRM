@@ -1,4 +1,4 @@
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import type { AiExtraction } from './types';
 
 /**
@@ -33,7 +33,7 @@ const MAX_BUDGET_EGP = 1_000_000_000;
 /**
  * Arabic-Indic digits (U+0660 to U+0669) are built from their code points so
  * this file carries no Arabic literal: the repo keeps every Arabic string in
- * `ar.ts`, and the review grep over `src/` treats those characters as copy.
+ * `t.ts`, and the review grep over `src/` treats those characters as copy.
  */
 const ARABIC_INDIC_DIGITS = Array.from({ length: 10 }, (_, index) =>
   String.fromCharCode(0x0660 + index)
@@ -80,11 +80,11 @@ export function parseBudgetEgp(value: string | null): string | null {
 
 /** A model may answer with the key or with the Arabic label; both are accepted. */
 export function resolveSourceKey(value: string | null): string | null {
-  return resolveFromLabels(value, ar.common.sources);
+  return resolveFromLabels(value, t.common.sources);
 }
 
 export function resolveCityKey(value: string | null): string | null {
-  return resolveFromLabels(value, ar.common.cities);
+  return resolveFromLabels(value, t.common.cities);
 }
 
 function resolveFromLabels(value: string | null, labels: Record<string, string>): string | null {

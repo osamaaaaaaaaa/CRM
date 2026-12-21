@@ -1,5 +1,6 @@
 import { personName } from '../team/names';
 import type { TeamMember } from '../team/types';
+import { t } from '../../i18n';
 
 /** Who a timeline entry is signed by: the name, and the letter in the small avatar. */
 export interface Author {
@@ -9,8 +10,8 @@ export interface Author {
 
 export function initialOf(label: string): string {
   const trimmed = label.trim();
-  if (!trimmed) return '؟';
-  const first = Array.from(trimmed)[0] ?? '؟';
+  if (!trimmed) return t.common.unknownInitial;
+  const first = Array.from(trimmed)[0] ?? t.common.unknownInitial;
   return first.toUpperCase();
 }
 
@@ -43,5 +44,5 @@ export function resolveAuthor(
     const known = index.get(userId);
     if (known) return known;
   }
-  return { name: unknownLabel, initial: '؟' };
+  return { name: unknownLabel, initial: t.common.unknownInitial };
 }

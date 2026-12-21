@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDate, formatCairoDateTime, formatMoneyEGP } from '../../lib/format';
 import { formatUnitTypeLabel, UNIT_STATUS_OPTIONS } from '../../lib/options';
@@ -74,7 +74,7 @@ export function UnitDetailPage() {
     if (!unit || nextStatus === unit.status) return;
     try {
       await updateUnit.mutateAsync({ id: unit.id, patch: { status: nextStatus } });
-      notify(ar.common.toastStatusUpdated);
+      notify(t.common.toastStatusUpdated);
     } catch (error) {
       notify(mapErrorToArabic(error, 'save'));
     }
@@ -84,7 +84,7 @@ export function UnitDetailPage() {
     if (!unit) return;
     try {
       await deleteUnit.mutateAsync(unit.id);
-      notify(ar.common.toastDeleted);
+      notify(t.common.toastDeleted);
       navigate('/units', { replace: true });
     } catch (error) {
       // A unit a deal or a hold points at is refused by the database; say why instead of
@@ -102,20 +102,20 @@ export function UnitDetailPage() {
           className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
         >
           <ArrowBackIcon />
-          <span>{ar.units.backToUnits}</span>
+          <span>{t.units.backToUnits}</span>
         </Link>
         <div className="flex items-center gap-2">
           <Button variant="secondary" onClick={() => navigate(`/units/${unit.id}/listing`)}>
             <SendIcon />
-            {ar.portals.listing.openButton}
+            {t.portals.listing.openButton}
           </Button>
           <Button variant="secondary" onClick={() => navigate(`/units/${unit.id}/edit`)}>
             <EditIcon />
-            {ar.common.edit}
+            {t.common.edit}
           </Button>
           <Button variant="danger" onClick={() => setDeleteOpen(true)}>
             <TrashIcon />
-            {ar.common.delete}
+            {t.common.delete}
           </Button>
         </div>
       </div>
@@ -125,7 +125,7 @@ export function UnitDetailPage() {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-lg font-bold text-slate-900">
-                {ar.units.codeLabel}: {unit.code}
+                {t.units.codeLabel}: {unit.code}
               </h2>
               <UnitStatusBadge status={unit.status} />
             </div>
@@ -171,62 +171,62 @@ export function UnitDetailPage() {
           </div>
         ) : (
           <p className="rounded-lg border border-dashed border-slate-200 bg-slate-50/60 p-4 text-xs text-slate-500">
-            {ar.units.photosEmpty}
+            {t.units.photosEmpty}
           </p>
         )}
 
         <dl className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
           <div>
-            <dt className="text-slate-500">{ar.units.areaLabel}</dt>
+            <dt className="text-slate-500">{t.units.areaLabel}</dt>
             <dd className="font-semibold text-slate-900">
-              {unit.area_sqm === null ? '—' : `${unit.area_sqm} ${ar.units.areaSuffix}`}
+              {unit.area_sqm === null ? '—' : `${unit.area_sqm} ${t.units.areaSuffix}`}
             </dd>
           </div>
           <div>
-            <dt className="text-slate-500">{ar.units.bedroomsLabel}</dt>
+            <dt className="text-slate-500">{t.units.bedroomsLabel}</dt>
             <dd className="font-semibold text-slate-900">
-              {unit.bedrooms === null ? '—' : `${unit.bedrooms} ${ar.units.roomsSuffix}`}
+              {unit.bedrooms === null ? '—' : `${unit.bedrooms} ${t.units.roomsSuffix}`}
             </dd>
           </div>
           <div>
-            <dt className="text-slate-500">{ar.units.bathroomsLabel}</dt>
+            <dt className="text-slate-500">{t.units.bathroomsLabel}</dt>
             <dd className="font-semibold text-slate-900">
-              {unit.bathrooms === null ? '—' : `${unit.bathrooms} ${ar.units.bathsSuffix}`}
+              {unit.bathrooms === null ? '—' : `${unit.bathrooms} ${t.units.bathsSuffix}`}
             </dd>
           </div>
           <div>
-            <dt className="text-slate-500">{ar.units.floorLabel}</dt>
+            <dt className="text-slate-500">{t.units.floorLabel}</dt>
             <dd className="font-semibold text-slate-900">{unit.floor ?? '—'}</dd>
           </div>
           <div>
-            <dt className="text-slate-500">{ar.units.buildingLabel}</dt>
+            <dt className="text-slate-500">{t.units.buildingLabel}</dt>
             <dd className="font-semibold text-slate-900">{unit.building ?? '—'}</dd>
           </div>
           <div>
-            <dt className="text-slate-500">{ar.units.lastStatusChange}</dt>
+            <dt className="text-slate-500">{t.units.lastStatusChange}</dt>
             <dd className="font-semibold text-slate-900">
               {formatCairoDateTime(unit.status_changed_at)}
             </dd>
           </div>
           <div>
-            <dt className="text-slate-500">{ar.common.createdAt}</dt>
+            <dt className="text-slate-500">{t.common.createdAt}</dt>
             <dd className="font-semibold text-slate-900">{formatCairoDate(unit.created_at)}</dd>
           </div>
         </dl>
 
         <div className="grid grid-cols-1 gap-3 border-t border-slate-100 pt-4 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <p className="text-xs font-medium text-slate-700">{ar.units.statusLabel}</p>
+            <p className="text-xs font-medium text-slate-700">{t.units.statusLabel}</p>
             <SearchableSelect
               size="sm"
               value={unit.status}
               onChange={(value) => void handleStatusChange(value)}
               options={UNIT_STATUS_OPTIONS}
             />
-            <p className="text-[11px] text-slate-500">{ar.units.statusChangeHint}</p>
+            <p className="text-[11px] text-slate-500">{t.units.statusChangeHint}</p>
           </div>
           <div className="space-y-1.5">
-            <p className="text-xs font-medium text-slate-700">{ar.units.linkedDealTitle}</p>
+            <p className="text-xs font-medium text-slate-700">{t.units.linkedDealTitle}</p>
             {linkedDeal ? (
               <Link
                 to={`/deals/${linkedDeal.id}`}
@@ -238,7 +238,7 @@ export function UnitDetailPage() {
               </Link>
             ) : (
               <p className="rounded-lg border border-dashed border-slate-200 bg-slate-50/60 p-2.5 text-[11px] text-slate-500">
-                {ar.units.noLinkedDeal}
+                {t.units.noLinkedDeal}
               </p>
             )}
           </div>
@@ -253,8 +253,8 @@ export function UnitDetailPage() {
 
       <ConfirmDialog
         open={deleteOpen}
-        title={ar.units.deleteConfirmTitle}
-        message={ar.units.deleteConfirmMessage}
+        title={t.units.deleteConfirmTitle}
+        message={t.units.deleteConfirmMessage}
         isPending={deleteUnit.isPending}
         onConfirm={() => {
           setDeleteOpen(false);

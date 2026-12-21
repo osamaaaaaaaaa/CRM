@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDateTime, formatCairoTime } from '../../lib/format';
 import { fillTemplate } from '../../lib/template';
@@ -101,7 +101,7 @@ export function FollowUpLog({
         <div className="flex flex-wrap items-center gap-2">
           {entries.length > 0 ? (
             <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-semibold text-slate-600 tabular-nums">
-              {fillTemplate(ar.followUp.entryCount, { count: entries.length })}
+              {fillTemplate(t.followUp.entryCount, { count: entries.length })}
             </span>
           ) : null}
           {fullLogHref ? (
@@ -109,7 +109,7 @@ export function FollowUpLog({
               to={fullLogHref}
               className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-600 shadow-2xs transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
             >
-              {ar.followUp.fullLog}
+              {t.followUp.fullLog}
             </Link>
           ) : null}
         </div>
@@ -124,14 +124,14 @@ export function FollowUpLog({
           }}
         >
           <label htmlFor={textareaId} className="block text-xs font-semibold text-slate-700">
-            {ar.followUp.composerLabel}
+            {t.followUp.composerLabel}
           </label>
           <textarea
             id={textareaId}
             value={text}
             rows={2}
             maxLength={2000}
-            placeholder={ar.followUp.composerPlaceholder}
+            placeholder={t.followUp.composerPlaceholder}
             onChange={(event) => setText(event.target.value)}
             onKeyDown={(event) => {
               if (event.key !== 'Enter' || event.shiftKey) return;
@@ -142,10 +142,10 @@ export function FollowUpLog({
             className="w-full resize-y rounded-md border border-slate-200 bg-white p-2.5 text-xs leading-relaxed text-slate-900 shadow-2xs transition-colors placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:ring-3 focus:ring-blue-500/12 focus:outline-none"
           />
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-slate-400">{ar.followUp.composerHint}</p>
+            <p className="text-xs text-slate-400">{t.followUp.composerHint}</p>
             <Button type="submit" size="sm" disabled={!text.trim() || addNote.isPending}>
               <SendIcon />
-              {addNote.isPending ? ar.followUp.composerSending : ar.followUp.composerSend}
+              {addNote.isPending ? t.followUp.composerSending : t.followUp.composerSend}
             </Button>
           </div>
           {error ? <p className="text-xs font-medium text-rose-600">{error}</p> : null}
@@ -153,16 +153,16 @@ export function FollowUpLog({
       ) : null}
 
       {activitiesQuery.isLoading ? (
-        <p className="px-4 py-8 text-center text-xs text-slate-400">{ar.followUp.loading}</p>
+        <p className="px-4 py-8 text-center text-xs text-slate-400">{t.followUp.loading}</p>
       ) : activitiesQuery.isError ? (
         <div className="space-y-2 px-4 py-6 text-center">
           <p className="text-xs text-rose-600">{mapErrorToArabic(activitiesQuery.error)}</p>
           <Button variant="secondary" size="sm" onClick={() => void activitiesQuery.refetch()}>
-            {ar.errors.retry}
+            {t.errors.retry}
           </Button>
         </div>
       ) : entries.length === 0 ? (
-        <p className="px-4 py-8 text-center text-xs text-slate-400">{ar.followUp.empty}</p>
+        <p className="px-4 py-8 text-center text-xs text-slate-400">{t.followUp.empty}</p>
       ) : (
         <div>
           {days.map((day) => (
@@ -172,11 +172,7 @@ export function FollowUpLog({
               </h4>
               <ol>
                 {day.rows.map((entry) => {
-                  const author = resolveAuthor(
-                    authors,
-                    entry.created_by,
-                    ar.followUp.unknownAuthor
-                  );
+                  const author = resolveAuthor(authors, entry.created_by, t.followUp.unknownAuthor);
                   const written = activityText(entry.subject, entry.description);
                   return (
                     <li

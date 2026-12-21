@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDate, formatCairoDateTime, formatMoneyEGP } from '../../lib/format';
 import { formatUnitTypeLabel } from '../../lib/options';
@@ -86,7 +86,7 @@ export function ProjectDetailPage({ tenantRole }: { tenantRole: string | null })
   async function handleDelete() {
     if (!project) return;
     await deleteProject.mutateAsync(project.id);
-    notify(ar.common.toastDeleted);
+    notify(t.common.toastDeleted);
     navigate('/projects', { replace: true });
   }
 
@@ -98,21 +98,21 @@ export function ProjectDetailPage({ tenantRole }: { tenantRole: string | null })
           className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
         >
           <ArrowBackIcon />
-          <span>{ar.projects.backToProjects}</span>
+          <span>{t.projects.backToProjects}</span>
         </Link>
         <div className="flex flex-wrap items-center gap-2">
           {canManage ? (
             <Button variant="secondary" onClick={() => setReportLinkOpen(true)}>
-              {ar.reportLink.button}
+              {t.reportLink.button}
             </Button>
           ) : null}
           <Button variant="secondary" onClick={() => navigate(`/projects/${project.id}/edit`)}>
             <EditIcon />
-            {ar.common.edit}
+            {t.common.edit}
           </Button>
           <Button variant="danger" onClick={() => setDeleteOpen(true)}>
             <TrashIcon />
-            {ar.common.delete}
+            {t.common.delete}
           </Button>
         </div>
       </div>
@@ -135,25 +135,25 @@ export function ProjectDetailPage({ tenantRole }: { tenantRole: string | null })
 
           <dl className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
             <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3">
-              <dt className="text-slate-500">{ar.projects.unitsCountLabel}</dt>
+              <dt className="text-slate-500">{t.projects.unitsCountLabel}</dt>
               <dd className="mt-1 text-lg font-bold text-slate-900 tabular-nums">
                 {stats ? stats.total_count : '—'}
               </dd>
             </div>
             <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3">
-              <dt className="text-emerald-700">{ar.units.kpiAvailable}</dt>
+              <dt className="text-emerald-700">{t.units.kpiAvailable}</dt>
               <dd className="mt-1 text-lg font-bold text-emerald-800 tabular-nums">
                 {stats ? stats.available_count : '—'}
               </dd>
             </div>
             <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-3">
-              <dt className="text-amber-700">{ar.units.kpiReserved}</dt>
+              <dt className="text-amber-700">{t.units.kpiReserved}</dt>
               <dd className="mt-1 text-lg font-bold text-amber-800 tabular-nums">
                 {stats ? stats.reserved_count : '—'}
               </dd>
             </div>
             <div className="rounded-lg border border-sky-200 bg-sky-50/60 p-3">
-              <dt className="text-sky-700">{ar.units.kpiContracted}</dt>
+              <dt className="text-sky-700">{t.units.kpiContracted}</dt>
               <dd className="mt-1 text-lg font-bold text-sky-800 tabular-nums">
                 {stats ? stats.contracted_count : '—'}
               </dd>
@@ -162,22 +162,22 @@ export function ProjectDetailPage({ tenantRole }: { tenantRole: string | null })
 
           <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
             <div>
-              <p className="text-slate-500">{ar.projects.priceRangeLabel}</p>
+              <p className="text-slate-500">{t.projects.priceRangeLabel}</p>
               <p className="font-semibold text-slate-900">
                 {stats && stats.min_price_minor !== null && stats.max_price_minor !== null
                   ? `${formatMoneyEGP(stats.min_price_minor)} - ${formatMoneyEGP(stats.max_price_minor)}`
-                  : ar.projects.noPriceRange}
+                  : t.projects.noPriceRange}
               </p>
             </div>
             <div>
-              <p className="text-slate-500">{ar.projects.startDateLabel}</p>
+              <p className="text-slate-500">{t.projects.startDateLabel}</p>
               <p className="font-semibold text-slate-900">{formatCairoDate(project.start_date)}</p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-3 border-t border-slate-100 pt-3 text-xs sm:grid-cols-2">
             <div>
-              <p className="text-slate-500">{ar.projects.developerCompanyLabel}</p>
+              <p className="text-slate-500">{t.projects.developerCompanyLabel}</p>
               <p className="font-semibold text-slate-900">
                 {(companiesQuery.data ?? []).find(
                   (company) => company.id === project.developer_company_id
@@ -187,11 +187,12 @@ export function ProjectDetailPage({ tenantRole }: { tenantRole: string | null })
               </p>
             </div>
             <div>
-              <p className="text-slate-500">{ar.projects.commissionRateLabel}</p>
+              <p className="text-slate-500">{t.projects.commissionRateLabel}</p>
               <p className="font-semibold text-blue-700 tabular-nums">
-                {project.commission_rate_bp / 100}٪
+                {project.commission_rate_bp / 100}
+                {t.common.percentSuffix}
               </p>
-              <p className="text-[11px] text-slate-400">{ar.projects.libraryRateHint}</p>
+              <p className="text-[11px] text-slate-400">{t.projects.libraryRateHint}</p>
             </div>
           </div>
 
@@ -204,7 +205,7 @@ export function ProjectDetailPage({ tenantRole }: { tenantRole: string | null })
           {project.broker_notes ? (
             <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-3">
               <p className="text-[11px] font-semibold text-amber-800">
-                {ar.projects.brokerNotesLabel}
+                {t.projects.brokerNotesLabel}
               </p>
               <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-amber-900">
                 {project.broker_notes}
@@ -221,21 +222,21 @@ export function ProjectDetailPage({ tenantRole }: { tenantRole: string | null })
           onClick={() => navigate(`/units/new?project=${project.id}`)}
         >
           <PlusIcon />
-          {ar.projects.addUnitButton}
+          {t.projects.addUnitButton}
         </Button>
       </div>
 
       <ProjectLibrary project={project} canManage={canManage} />
 
       <PreviewCard
-        title={ar.projects.unitsTabTitle}
+        title={t.projects.unitsTabTitle}
         total={unitsPreview.data?.total ?? null}
         shown={unitRows.length}
         isLoading={unitsPreview.isPending}
         isError={unitsPreview.isError}
         onRetry={() => void unitsPreview.refetch()}
         seeAllHref={`/units?project=${project.id}`}
-        emptyMessage={ar.projects.noUnitsInProject}
+        emptyMessage={t.projects.noUnitsInProject}
       >
         <ul className="divide-y divide-slate-100">
           {unitRows.map((unit) => (
@@ -253,7 +254,7 @@ export function ProjectDetailPage({ tenantRole }: { tenantRole: string | null })
                 <p className="text-[11px] text-slate-500">
                   {[
                     formatUnitTypeLabel(unit.unit_type),
-                    unit.area_sqm === null ? null : `${unit.area_sqm} ${ar.units.areaSuffix}`,
+                    unit.area_sqm === null ? null : `${unit.area_sqm} ${t.units.areaSuffix}`,
                   ]
                     .filter(Boolean)
                     .join(' · ')}
@@ -271,14 +272,14 @@ export function ProjectDetailPage({ tenantRole }: { tenantRole: string | null })
       </PreviewCard>
 
       <PreviewCard
-        title={ar.realEstate.visits.tabUpcoming}
+        title={t.realEstate.visits.tabUpcoming}
         total={visitsPreview.data?.total ?? null}
         shown={visitRows.length}
         isLoading={visitsPreview.isPending}
         isError={visitsPreview.isError}
         onRetry={() => void visitsPreview.refetch()}
         seeAllHref={`/visits?project=${project.id}`}
-        emptyMessage={ar.realEstate.visits.emptyUpcoming}
+        emptyMessage={t.realEstate.visits.emptyUpcoming}
       >
         <ul className="divide-y divide-slate-100">
           {visitRows.map((visit) => (
@@ -288,7 +289,7 @@ export function ProjectDetailPage({ tenantRole }: { tenantRole: string | null })
             >
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-slate-900">
-                  {visit.title ?? ar.realEstate.visits.titleLabel}
+                  {visit.title ?? t.realEstate.visits.titleLabel}
                 </p>
                 <p className="text-[11px] text-slate-500 tabular-nums">
                   {formatCairoDateTime(visit.scheduled_at)}
@@ -311,9 +312,9 @@ export function ProjectDetailPage({ tenantRole }: { tenantRole: string | null })
 
       <ConfirmDialog
         open={deleteOpen}
-        title={ar.projects.deleteConfirmTitle}
-        message={ar.projects.deleteConfirmMessage}
-        confirmLabel={ar.common.delete}
+        title={t.projects.deleteConfirmTitle}
+        message={t.projects.deleteConfirmMessage}
+        confirmLabel={t.common.delete}
         onCancel={() => setDeleteOpen(false)}
         onConfirm={() => {
           setDeleteOpen(false);

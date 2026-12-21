@@ -1,4 +1,4 @@
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import type { RankedMember, TeamMemberPerformance } from './types';
 
 /**
@@ -14,12 +14,7 @@ import type { RankedMember, TeamMemberPerformance } from './types';
  * one with. Weights are shown on the screen and repeated in the member's own breakdown.
  */
 
-export type ScoreKey =
-  | 'dealsWon'
-  | 'conversion'
-  | 'discipline'
-  | 'response'
-  | 'dealValue';
+export type ScoreKey = 'dealsWon' | 'conversion' | 'discipline' | 'response' | 'dealValue';
 
 export interface WeightRow {
   key: ScoreKey;
@@ -61,32 +56,32 @@ export const SCORE_WEIGHTS: ReadonlyArray<{
   {
     key: 'dealsWon',
     weight: 25,
-    label: ar.performance.weights.dealsWon,
-    hint: ar.performance.weights.dealsWonHint,
+    label: t.performance.weights.dealsWon,
+    hint: t.performance.weights.dealsWonHint,
   },
   {
     key: 'conversion',
     weight: 25,
-    label: ar.performance.weights.conversion,
-    hint: ar.performance.weights.conversionHint,
+    label: t.performance.weights.conversion,
+    hint: t.performance.weights.conversionHint,
   },
   {
     key: 'discipline',
     weight: 25,
-    label: ar.performance.weights.discipline,
-    hint: ar.performance.weights.disciplineHint,
+    label: t.performance.weights.discipline,
+    hint: t.performance.weights.disciplineHint,
   },
   {
     key: 'response',
     weight: 15,
-    label: ar.performance.weights.response,
-    hint: ar.performance.weights.responseHint,
+    label: t.performance.weights.response,
+    hint: t.performance.weights.responseHint,
   },
   {
     key: 'dealValue',
     weight: 10,
-    label: ar.performance.weights.dealValue,
-    hint: ar.performance.weights.dealValueHint,
+    label: t.performance.weights.dealValue,
+    hint: t.performance.weights.dealValueHint,
   },
 ];
 

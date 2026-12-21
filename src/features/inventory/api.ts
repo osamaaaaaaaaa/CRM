@@ -15,7 +15,13 @@ import type {
 
 const LIST_LIMIT = 500;
 
-export const STOCK_SORTS = ['name', 'code', 'on_hand_milli', 'cost_price_minor', 'sale_price_minor'] as const;
+export const STOCK_SORTS = [
+  'name',
+  'code',
+  'on_hand_milli',
+  'cost_price_minor',
+  'sale_price_minor',
+] as const;
 export type StockSort = (typeof STOCK_SORTS)[number];
 
 export type StockTab = 'all' | 'low' | 'out';
@@ -30,7 +36,9 @@ export interface StockListParams {
 }
 
 /** One page of stock items, with the ledger sum the view computes, ordered by the database. */
-export async function listStockItemsPage(params: StockListParams): Promise<Page<StockItemWithStock>> {
+export async function listStockItemsPage(
+  params: StockListParams
+): Promise<Page<StockItemWithStock>> {
   let query = supabase.from('stock_items_with_stock').select('*', { count: 'exact' });
   if (params.tab === 'out') query = query.lte('on_hand_milli', 0);
   // The chain's rule: "low" is the reorder list — everything at or under its minimum, the
@@ -62,7 +70,8 @@ export async function inventoryTotals(): Promise<InventoryTotals> {
 
 /** Tab counters from the server's own count, so the tabs do not depend on the totals function. */
 export async function countStockByTab(): Promise<Record<StockTab, number>> {
-  const head = () => supabase.from('stock_items_with_stock').select('id', { count: 'exact', head: true });
+  const head = () =>
+    supabase.from('stock_items_with_stock').select('id', { count: 'exact', head: true });
   const [all, out] = await Promise.all([head(), head().lte('on_hand_milli', 0)]);
   if (all.error) throw all.error;
   if (out.error) throw out.error;
@@ -211,7 +220,10 @@ export async function purchaseOrderTotals(): Promise<PurchaseOrderTotals> {
 export async function countPurchaseOrdersByTab(): Promise<Record<PurchaseOrderTab, number>> {
   const statuses: PurchaseOrderStatus[] = ['draft', 'approved', 'received', 'cancelled'];
   const head = () => supabase.from('purchase_orders').select('id', { count: 'exact', head: true });
-  const results = await Promise.all([head(), ...statuses.map((status) => head().eq('status', status))]);
+  const results = await Promise.all([
+    head(),
+    ...statuses.map((status) => head().eq('status', status)),
+  ]);
   for (const result of results) if (result.error) throw result.error;
   const counts: Record<string, number> = { all: results[0]?.count ?? 0 };
   statuses.forEach((status, index) => {

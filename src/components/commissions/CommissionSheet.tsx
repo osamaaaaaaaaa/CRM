@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { cairoDayKey, formatMoneyEGP } from '../../lib/format';
 import { mapErrorToArabic } from '../../lib/errors';
 import { useTeamQuery } from '../../features/team/queries';
@@ -78,13 +78,13 @@ function CommissionForm({
         .filter((member) => member.status === 'active')
         .map((member) => ({
           value: member.user_id,
-          label: personName(member) || ar.commissions.agentLabel,
+          label: personName(member) || t.commissions.agentLabel,
         })),
     [teamQuery.data]
   );
   const projectOptions: SelectOption[] = useMemo(
     () => [
-      { value: '', label: ar.commissions.noProject },
+      { value: '', label: t.commissions.noProject },
       ...(projectsQuery.data ?? []).map((project) => ({
         value: project.id,
         label: project.name,
@@ -138,19 +138,19 @@ function CommissionForm({
     setError(null);
 
     if (!commission && !dealId) {
-      setError(ar.commissions.missingDeal);
+      setError(t.commissions.missingDeal);
       return;
     }
     if (rateBp === null) {
-      setError(ar.commissions.rateRange);
+      setError(t.commissions.rateRange);
       return;
     }
     if (sharesForSave.length === 0) {
-      setError(ar.commissions.missingAgent);
+      setError(t.commissions.missingAgent);
       return;
     }
     if (totalShareBp > 10000) {
-      setError(ar.commissions.sharesOver);
+      setError(t.commissions.sharesOver);
       return;
     }
 
@@ -179,7 +179,7 @@ function CommissionForm({
         id = created.id;
       }
       await saveShares.mutateAsync({ commissionId: id, shares: sharesForSave });
-      notify(ar.commissions.saved);
+      notify(t.commissions.saved);
       onClose();
     } catch (caught) {
       setError(mapErrorToArabic(caught, 'save'));
@@ -198,24 +198,24 @@ function CommissionForm({
         </div>
       ) : (
         <SearchableSelect
-          label={ar.commissions.dealLabel}
+          label={t.commissions.dealLabel}
           value={dealId}
           onChange={setDealId}
           options={dealOptions}
-          placeholder={ar.commissions.dealPlaceholder}
+          placeholder={t.commissions.dealPlaceholder}
         />
       )}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <SearchableSelect
-          label={ar.commissions.projectLabel}
+          label={t.commissions.projectLabel}
           value={projectId}
           onChange={chooseProject}
           options={projectOptions}
-          placeholder={ar.commissions.projectPlaceholder}
+          placeholder={t.commissions.projectPlaceholder}
         />
         <Input
-          label={ar.commissions.rateLabel}
+          label={t.commissions.rateLabel}
           value={rateText}
           inputMode="decimal"
           suffix="%"
@@ -228,13 +228,13 @@ function CommissionForm({
 
       <div className="grid grid-cols-2 gap-3 rounded-lg border border-blue-100 bg-blue-50/50 p-3">
         <div>
-          <p className="text-[11px] text-slate-500">{ar.commissions.baseLabel}</p>
+          <p className="text-[11px] text-slate-500">{t.commissions.baseLabel}</p>
           <p className="text-sm font-bold text-slate-900 tabular-nums">
             {formatMoneyEGP(baseMinor)}
           </p>
         </div>
         <div>
-          <p className="text-[11px] text-slate-500">{ar.commissions.expectedLabel}</p>
+          <p className="text-[11px] text-slate-500">{t.commissions.expectedLabel}</p>
           <p className="text-sm font-bold text-blue-700 tabular-nums">
             {formatMoneyEGP(expectedMinor)}
           </p>
@@ -244,8 +244,8 @@ function CommissionForm({
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <p className="text-xs font-semibold text-slate-800">{ar.commissions.agentsTitle}</p>
-            <p className="text-[11px] text-slate-500">{ar.commissions.agentsHint}</p>
+            <p className="text-xs font-semibold text-slate-800">{t.commissions.agentsTitle}</p>
+            <p className="text-[11px] text-slate-500">{t.commissions.agentsHint}</p>
           </div>
           {agents.length < 2 ? (
             <Button
@@ -253,7 +253,7 @@ function CommissionForm({
               size="sm"
               onClick={() => setAgents((rows) => [...rows, { agentId: '', percent: '0' }])}
             >
-              {ar.commissions.addAgent}
+              {t.commissions.addAgent}
             </Button>
           ) : null}
         </div>
@@ -272,11 +272,11 @@ function CommissionForm({
                   )
                 }
                 options={memberOptions}
-                placeholder={ar.commissions.agentLabel}
+                placeholder={t.commissions.agentLabel}
                 size="sm"
               />
               <Input
-                label={ar.commissions.shareLabel}
+                label={t.commissions.shareLabel}
                 value={agent.percent}
                 inputMode="decimal"
                 suffix="%"
@@ -300,7 +300,7 @@ function CommissionForm({
                       setAgents((rows) => rows.filter((_, rowIndex) => rowIndex !== index))
                     }
                   >
-                    {ar.commissions.removeAgent}
+                    {t.commissions.removeAgent}
                   </Button>
                 ) : null}
               </div>
@@ -310,28 +310,28 @@ function CommissionForm({
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2 text-[11px]">
           <span className={totalShareBp > 10000 ? 'font-semibold text-rose-600' : 'text-slate-500'}>
-            {ar.commissions.totalShare}: {bpToPercent(totalShareBp) || '0'}%
+            {t.commissions.totalShare}: {bpToPercent(totalShareBp) || '0'}%
           </span>
           {unallocated > 0 ? (
             <span className="text-slate-500">
-              {ar.commissions.unassigned}: {formatMoneyEGP(unallocated)}
+              {t.commissions.unassigned}: {formatMoneyEGP(unallocated)}
             </span>
           ) : null}
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <DateField label={ar.commissions.dueDateLabel} value={dueDate} onChange={setDueDate} />
+        <DateField label={t.commissions.dueDateLabel} value={dueDate} onChange={setDueDate} />
         <Input
-          label={ar.commissions.referenceLabel}
+          label={t.commissions.referenceLabel}
           value={reference}
-          placeholder={ar.commissions.referencePlaceholder}
+          placeholder={t.commissions.referencePlaceholder}
           onChange={(event) => setReference(event.target.value)}
         />
       </div>
 
       <Textarea
-        label={ar.commissions.notesLabel}
+        label={t.commissions.notesLabel}
         rows={2}
         value={notes}
         onChange={(event) => {
@@ -340,12 +340,12 @@ function CommissionForm({
         }}
       />
 
-      <p className="text-[11px] text-slate-400">{ar.commissions.hint}</p>
+      <p className="text-[11px] text-slate-400">{t.commissions.hint}</p>
       {error ? <p className="text-xs font-medium text-rose-600">{error}</p> : null}
 
       <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-3">
         <Button variant="secondary" onClick={onClose}>
-          {ar.common.cancel}
+          {t.common.cancel}
         </Button>
         <Button
           onClick={() => void submit()}
@@ -353,7 +353,7 @@ function CommissionForm({
             createCommission.isPending || updateCommission.isPending || saveShares.isPending
           }
         >
-          {ar.common.save}
+          {t.common.save}
         </Button>
       </div>
     </div>
@@ -379,8 +379,8 @@ export function CommissionSheet({
     <Sheet
       open={open}
       onClose={onClose}
-      title={commission ? ar.commissions.sheetEditTitle : ar.commissions.sheetNewTitle}
-      subtitle={ar.commissions.sheetSubtitle}
+      title={commission ? t.commissions.sheetEditTitle : t.commissions.sheetNewTitle}
+      subtitle={t.commissions.sheetSubtitle}
       size="lg"
     >
       <CommissionForm
@@ -430,7 +430,7 @@ function StatusForm({
             ? { status: 'due', due_date: day || null }
             : { status: 'paid', paid_date: day || null, reference: reference.trim() || null },
       });
-      notify(ar.commissions.statusSaved);
+      notify(t.commissions.statusSaved);
       onClose();
     } catch (caught) {
       setError(mapErrorToArabic(caught, 'save'));
@@ -444,25 +444,25 @@ function StatusForm({
         <p className="text-slate-500 tabular-nums">{formatMoneyEGP(commission.expected_minor)}</p>
       </div>
       <DateField
-        label={next === 'due' ? ar.commissions.dueDateLabel : ar.commissions.paidDateLabel}
+        label={next === 'due' ? t.commissions.dueDateLabel : t.commissions.paidDateLabel}
         value={day}
         onChange={setDay}
       />
       {next === 'paid' ? (
         <Input
-          label={ar.commissions.referenceLabel}
+          label={t.commissions.referenceLabel}
           value={reference}
-          placeholder={ar.commissions.referencePlaceholder}
+          placeholder={t.commissions.referencePlaceholder}
           onChange={(event) => setReference(event.target.value)}
         />
       ) : null}
       {error ? <p className="text-xs font-medium text-rose-600">{error}</p> : null}
       <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-3">
         <Button variant="secondary" onClick={onClose}>
-          {ar.common.cancel}
+          {t.common.cancel}
         </Button>
         <Button onClick={() => void submit()} disabled={updateCommission.isPending}>
-          {next === 'due' ? ar.commissions.confirmDue : ar.commissions.confirmPaid}
+          {next === 'due' ? t.commissions.confirmDue : t.commissions.confirmPaid}
         </Button>
       </div>
     </div>
@@ -480,8 +480,8 @@ export function CommissionStatusSheet({
     <Sheet
       open={open && Boolean(commission) && Boolean(next)}
       onClose={onClose}
-      title={next === 'due' ? ar.commissions.dueSheetTitle : ar.commissions.paidSheetTitle}
-      subtitle={next === 'due' ? ar.commissions.dueSheetBody : ar.commissions.paidSheetBody}
+      title={next === 'due' ? t.commissions.dueSheetTitle : t.commissions.paidSheetTitle}
+      subtitle={next === 'due' ? t.commissions.dueSheetBody : t.commissions.paidSheetBody}
     >
       {commission && next ? (
         <StatusForm

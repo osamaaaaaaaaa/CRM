@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { formatCairoDate } from '../../lib/format';
 import { usePushNextStepTaskMutation } from '../../features/calls/mutations';
 import type { CallRecording } from '../../features/calls/types';
@@ -59,9 +59,9 @@ export function CallAnalysisCard({ call }: { call: CallRecording }) {
     pushTask.mutate(call, {
       onSuccess: () => {
         setPushed(true);
-        notify(ar.calls.analysis.taskPushed);
+        notify(t.calls.analysis.taskPushed);
       },
-      onError: () => notify(ar.calls.analysis.taskFailed),
+      onError: () => notify(t.calls.analysis.taskFailed),
     });
   };
 
@@ -69,28 +69,28 @@ export function CallAnalysisCard({ call }: { call: CallRecording }) {
     <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-4 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex items-center gap-2">
-          <h4 className="text-xs font-bold text-slate-800">{ar.calls.analysis.title}</h4>
+          <h4 className="text-xs font-bold text-slate-800">{t.calls.analysis.title}</h4>
           <CallToneBadge tone={call.tone} />
         </div>
         <p className="max-w-sm text-[11px] leading-relaxed text-slate-400">
-          {ar.calls.analysis.disclaimer}
+          {t.calls.analysis.disclaimer}
         </p>
       </div>
 
       <div className="space-y-1">
-        <p className="text-[11px] font-semibold text-slate-500">{ar.calls.analysis.summary}</p>
+        <p className="text-[11px] font-semibold text-slate-500">{t.calls.analysis.summary}</p>
         <p className="text-xs leading-relaxed text-slate-700">
-          {call.summary ?? ar.calls.analysis.noSummary}
+          {call.summary ?? t.calls.analysis.noSummary}
         </p>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-md border border-slate-200 bg-white p-3 space-y-2">
-          <p className="text-[11px] font-semibold text-slate-500">{ar.calls.analysis.intent}</p>
+          <p className="text-[11px] font-semibold text-slate-500">{t.calls.analysis.intent}</p>
           <p className="text-lg font-bold text-slate-900">
             {call.intent_score ?? '—'}
             <span className="ms-1 text-[11px] font-medium text-slate-400">
-              {ar.calls.analysis.intentOutOf}
+              {t.calls.analysis.intentOutOf}
             </span>
           </p>
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
@@ -104,10 +104,10 @@ export function CallAnalysisCard({ call }: { call: CallRecording }) {
 
         <div className="rounded-md border border-slate-200 bg-white p-3 space-y-2">
           <p className="text-[11px] font-semibold text-slate-500">
-            {ar.calls.analysis.objections} ({answered}/{objections.length})
+            {t.calls.analysis.objections} ({answered}/{objections.length})
           </p>
           {objections.length === 0 ? (
-            <p className="text-xs text-slate-400">{ar.calls.analysis.noObjections}</p>
+            <p className="text-xs text-slate-400">{t.calls.analysis.noObjections}</p>
           ) : (
             <ul className="space-y-1.5">
               {objections.map((item, index) => (
@@ -127,8 +127,8 @@ export function CallAnalysisCard({ call }: { call: CallRecording }) {
                     }`}
                   >
                     {item.status === 'answered'
-                      ? ar.calls.analysis.objectionAnswered
-                      : ar.calls.analysis.objectionOpen}
+                      ? t.calls.analysis.objectionAnswered
+                      : t.calls.analysis.objectionOpen}
                   </span>
                 </li>
               ))}
@@ -138,14 +138,14 @@ export function CallAnalysisCard({ call }: { call: CallRecording }) {
       </div>
 
       <div className="rounded-md border border-blue-200 bg-blue-50/40 p-3 space-y-2">
-        <p className="text-[11px] font-semibold text-blue-700">{ar.calls.analysis.nextStep}</p>
+        <p className="text-[11px] font-semibold text-blue-700">{t.calls.analysis.nextStep}</p>
         <p className="text-xs leading-relaxed text-slate-700">
-          {call.next_step ?? ar.calls.analysis.noNextStep}
+          {call.next_step ?? t.calls.analysis.noNextStep}
         </p>
         {call.next_step_due ? (
           <p className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600">
             <ClockIcon className="h-3 w-3" />
-            {ar.calls.analysis.nextStepDue}: {formatCairoDate(call.next_step_due)}
+            {t.calls.analysis.nextStepDue}: {formatCairoDate(call.next_step_due)}
           </p>
         ) : null}
         {call.next_step ? (
@@ -157,7 +157,7 @@ export function CallAnalysisCard({ call }: { call: CallRecording }) {
               disabled={pushed || pushTask.isPending}
             >
               {pushed ? <CheckIcon /> : <PlusIcon />}
-              {pushed ? ar.calls.analysis.taskPushed : ar.calls.analysis.pushTask}
+              {pushed ? t.calls.analysis.taskPushed : t.calls.analysis.pushTask}
             </Button>
           </div>
         ) : null}

@@ -9,6 +9,7 @@ import { useEtaDocumentsQuery } from '../queries';
 import { arIntegrations } from '../strings';
 import type { EtaDocument } from '../types';
 import { NotConnectedNotice } from './NotConnectedNotice';
+import { t } from '../../../i18n';
 
 const STATUS_TONE: Record<string, string> = {
   submitted: 'border-sky-200 bg-sky-50 text-sky-700',
@@ -106,7 +107,7 @@ export function EtaTab({
 
         {missing.length > 0 ? (
           <p className="mt-2 text-xs text-rose-600">
-            {arIntegrations.eta.missing}: {missing.map(missingLabel).join('، ')}
+            {arIntegrations.eta.missing}: {missing.map(missingLabel).join(t.common.listSeparator)}
           </p>
         ) : null}
 

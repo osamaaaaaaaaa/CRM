@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatMoneyEGP, parseEgpToMinor } from '../../lib/format';
 import { formatUnitTypeLabel, UNIT_STATUS_OPTIONS, UNIT_TYPE_OPTIONS } from '../../lib/options';
@@ -81,7 +81,7 @@ export function UnitsPage() {
   const columns: Array<Column<Unit>> = [
     {
       key: 'code',
-      header: ar.units.tableCode,
+      header: t.units.tableCode,
       sortKey: 'code',
       cell: (unit) => (
         <Link
@@ -94,7 +94,7 @@ export function UnitsPage() {
     },
     {
       key: 'project',
-      header: ar.units.tableProject,
+      header: t.units.tableProject,
       hideBelow: 'md',
       cell: (unit) => (
         <span className="text-xs text-slate-600">{projectNames.get(unit.project_id) ?? '—'}</span>
@@ -102,7 +102,7 @@ export function UnitsPage() {
     },
     {
       key: 'type',
-      header: ar.units.tableType,
+      header: t.units.tableType,
       hideBelow: 'lg',
       cell: (unit) => (
         <span className="text-xs text-slate-600">{formatUnitTypeLabel(unit.unit_type)}</span>
@@ -110,32 +110,31 @@ export function UnitsPage() {
     },
     {
       key: 'area',
-      header: ar.units.tableArea,
+      header: t.units.tableArea,
       sortKey: 'area_sqm',
       hideBelow: 'sm',
       cell: (unit) => (
         <span className="whitespace-nowrap text-xs text-slate-600 tabular-nums">
-          {unit.area_sqm === null ? '—' : `${unit.area_sqm} ${ar.units.areaSuffix}`}
+          {unit.area_sqm === null ? '—' : `${unit.area_sqm} ${t.units.areaSuffix}`}
         </span>
       ),
     },
     {
       key: 'specs',
-      header: ar.units.tableSpecs,
+      header: t.units.tableSpecs,
       hideBelow: 'lg',
       cell: (unit) =>
         unit.bedrooms === null && unit.bathrooms === null ? (
           <span className="text-xs text-slate-400">—</span>
         ) : (
           <span className="whitespace-nowrap text-xs text-slate-600 tabular-nums">
-            {unit.bedrooms ?? 0} {ar.units.roomsSuffix} / {unit.bathrooms ?? 0}{' '}
-            {ar.units.bathsSuffix}
+            {unit.bedrooms ?? 0} {t.units.roomsSuffix} / {unit.bathrooms ?? 0} {t.units.bathsSuffix}
           </span>
         ),
     },
     {
       key: 'price',
-      header: ar.units.tablePrice,
+      header: t.units.tablePrice,
       sortKey: 'price_minor',
       cell: (unit) => (
         <span className="whitespace-nowrap text-xs font-semibold text-slate-900 tabular-nums">
@@ -145,7 +144,7 @@ export function UnitsPage() {
     },
     {
       key: 'status',
-      header: ar.units.tableStatus,
+      header: t.units.tableStatus,
       sortKey: 'status',
       cell: (unit) => <UnitStatusBadge status={unit.status} />,
     },
@@ -157,37 +156,37 @@ export function UnitsPage() {
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">{ar.units.title}</h2>
-          <p className="text-xs text-slate-500">{ar.units.subtitle}</p>
+          <h2 className="text-lg font-bold text-slate-900">{t.units.title}</h2>
+          <p className="text-xs text-slate-500">{t.units.subtitle}</p>
         </div>
         <Button onClick={() => navigate(projects.length === 0 ? '/projects/new' : '/units/new')}>
           <PlusIcon />
-          {projects.length === 0 ? ar.projects.addButton : ar.units.addButton}
+          {projects.length === 0 ? t.projects.addButton : t.units.addButton}
         </Button>
       </div>
 
       {/* The tiles count the whole filtered result in the database, not the loaded page. */}
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
         <div className="crm-card rounded-xl p-3">
-          <p className="text-[11px] text-slate-500">{ar.units.kpiTotal}</p>
+          <p className="text-[11px] text-slate-500">{t.units.kpiTotal}</p>
           <p className="text-xl font-bold text-slate-900 tabular-nums">{counts?.total ?? '—'}</p>
         </div>
         <div className="crm-card rounded-xl border-emerald-200/70 p-3">
-          <p className="text-[11px] text-emerald-700">{ar.units.kpiAvailable}</p>
+          <p className="text-[11px] text-emerald-700">{t.units.kpiAvailable}</p>
           <p className="text-xl font-bold text-emerald-800 tabular-nums">
             {counts?.available ?? '—'}
           </p>
         </div>
         <div className="crm-card rounded-xl border-amber-200/70 p-3">
-          <p className="text-[11px] text-amber-700">{ar.units.kpiReserved}</p>
+          <p className="text-[11px] text-amber-700">{t.units.kpiReserved}</p>
           <p className="text-xl font-bold text-amber-800 tabular-nums">{counts?.reserved ?? '—'}</p>
         </div>
         <div className="crm-card rounded-xl border-sky-200/70 p-3">
-          <p className="text-[11px] text-sky-700">{ar.units.kpiContracted}</p>
+          <p className="text-[11px] text-sky-700">{t.units.kpiContracted}</p>
           <p className="text-xl font-bold text-sky-800 tabular-nums">{counts?.contracted ?? '—'}</p>
         </div>
         <div className="crm-card rounded-xl p-3">
-          <p className="text-[11px] text-slate-500">{ar.units.kpiSold}</p>
+          <p className="text-[11px] text-slate-500">{t.units.kpiSold}</p>
           <p className="text-xl font-bold text-slate-900 tabular-nums">{counts?.sold ?? '—'}</p>
         </div>
       </div>
@@ -197,31 +196,31 @@ export function UnitsPage() {
           <SearchField
             value={state.searchInput}
             onChange={state.setSearchInput}
-            placeholder={ar.units.searchPlaceholder}
+            placeholder={t.units.searchPlaceholder}
           />
           <SearchableSelect
             size="sm"
             value={filters.projectId}
             onChange={(value) => state.setFilter('project', value)}
             options={[
-              { value: '', label: ar.common.all },
+              { value: '', label: t.common.all },
               ...projects.map((project) => ({ value: project.id, label: project.name })),
             ]}
-            placeholder={ar.units.filterProject}
+            placeholder={t.units.filterProject}
           />
           <SearchableSelect
             size="sm"
             value={filters.unitType}
             onChange={(value) => state.setFilter('type', value)}
-            options={[{ value: '', label: ar.common.all }, ...UNIT_TYPE_OPTIONS]}
-            placeholder={ar.units.filterType}
+            options={[{ value: '', label: t.common.all }, ...UNIT_TYPE_OPTIONS]}
+            placeholder={t.units.filterType}
           />
           <SearchableSelect
             size="sm"
             value={filters.status}
             onChange={(value) => state.setFilter('status', value)}
-            options={[{ value: '', label: ar.common.all }, ...UNIT_STATUS_OPTIONS]}
-            placeholder={ar.units.filterStatus}
+            options={[{ value: '', label: t.common.all }, ...UNIT_STATUS_OPTIONS]}
+            placeholder={t.units.filterStatus}
           />
         </div>
 
@@ -231,8 +230,8 @@ export function UnitsPage() {
             min="0"
             value={state.filters.minArea ?? ''}
             onChange={(e) => state.setFilter('minArea', e.target.value)}
-            placeholder={ar.units.filterAreaMin}
-            aria-label={ar.units.filterAreaMin}
+            placeholder={t.units.filterAreaMin}
+            aria-label={t.units.filterAreaMin}
             className={numberInputClass}
             dir="ltr"
           />
@@ -241,8 +240,8 @@ export function UnitsPage() {
             min="0"
             value={state.filters.maxArea ?? ''}
             onChange={(e) => state.setFilter('maxArea', e.target.value)}
-            placeholder={ar.units.filterAreaMax}
-            aria-label={ar.units.filterAreaMax}
+            placeholder={t.units.filterAreaMax}
+            aria-label={t.units.filterAreaMax}
             className={numberInputClass}
             dir="ltr"
           />
@@ -251,8 +250,8 @@ export function UnitsPage() {
             min="0"
             value={state.filters.minPrice ?? ''}
             onChange={(e) => state.setFilter('minPrice', e.target.value)}
-            placeholder={ar.units.filterPriceMin}
-            aria-label={ar.units.filterPriceMin}
+            placeholder={t.units.filterPriceMin}
+            aria-label={t.units.filterPriceMin}
             className={numberInputClass}
             dir="ltr"
           />
@@ -261,8 +260,8 @@ export function UnitsPage() {
             min="0"
             value={state.filters.maxPrice ?? ''}
             onChange={(e) => state.setFilter('maxPrice', e.target.value)}
-            placeholder={ar.units.filterPriceMax}
-            aria-label={ar.units.filterPriceMax}
+            placeholder={t.units.filterPriceMax}
+            aria-label={t.units.filterPriceMax}
             className={numberInputClass}
             dir="ltr"
           />
@@ -271,7 +270,7 @@ export function UnitsPage() {
         {state.isFiltered ? (
           <div className="flex justify-end">
             <Button variant="secondary" size="sm" onClick={state.clearFilters}>
-              {ar.units.clearFilters}
+              {t.units.clearFilters}
             </Button>
           </div>
         ) : null}
@@ -284,8 +283,8 @@ export function UnitsPage() {
         />
       ) : projectsQuery.isSuccess && projects.length === 0 ? (
         <EmptyState
-          message={ar.units.noProjectsYet}
-          actionLabel={ar.projects.addButton}
+          message={t.units.noProjectsYet}
+          actionLabel={t.projects.addButton}
           onAction={() => navigate('/projects/new')}
         />
       ) : (
@@ -296,7 +295,7 @@ export function UnitsPage() {
           isLoading={unitsQuery.isPending}
           isFetching={unitsQuery.isFetching}
           isFiltered={state.isFiltered}
-          emptyMessage={ar.units.empty}
+          emptyMessage={t.units.empty}
           rowKey={(unit) => unit.id}
           sort={state.sort}
           dir={state.dir}

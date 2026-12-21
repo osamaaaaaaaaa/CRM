@@ -79,8 +79,20 @@ describe('the published weights', () => {
 
   it('normalise each metric against the team best, so a big team is not a different scale', () => {
     const rows = [
-      member({ userId: 'a', dealsWon: 4, wonMinor: 400_000_00, leadsCreated: 10, leadsConverted: 4 }),
-      member({ userId: 'b', dealsWon: 2, wonMinor: 200_000_00, leadsCreated: 10, leadsConverted: 2 }),
+      member({
+        userId: 'a',
+        dealsWon: 4,
+        wonMinor: 400_000_00,
+        leadsCreated: 10,
+        leadsConverted: 4,
+      }),
+      member({
+        userId: 'b',
+        dealsWon: 2,
+        wonMinor: 200_000_00,
+        leadsCreated: 10,
+        leadsConverted: 2,
+      }),
     ];
     const scores = scoreTeam(rows);
     const a = scores.get('a');

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 
-const demo = ar.landing.hero.demo;
+const demo = t.landing.hero.demo;
 
 type TabId = 'call' | 'leads' | 'reps';
 

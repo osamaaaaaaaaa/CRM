@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatMoneyEGP, minorToEgpInput, parseEgpToMinor } from '../../lib/format';
 import { PRIORITY_OPTIONS } from '../../lib/options';
@@ -48,14 +48,14 @@ import { ArrowBackIcon } from '../../components/ui/Icons';
 import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui/StateView';
 
 const dealFormSchema = z.object({
-  title: z.string().trim().min(1, ar.validation.required).max(180),
+  title: z.string().trim().min(1, t.validation.required).max(180),
   amount_egp: z
     .string()
     .trim()
     .refine((v) => v === '' || (Number.isFinite(Number(v)) && Number(v) >= 0), {
-      message: ar.validation.invalidAmount,
+      message: t.validation.invalidAmount,
     }),
-  stage_id: z.string().min(1, ar.validation.required),
+  stage_id: z.string().min(1, t.validation.required),
   priority: z.string(),
   company_id: z.string(),
   contact_id: z.string(),
@@ -195,15 +195,15 @@ export function DealFormPage({ currentUserId }: { currentUserId: string | null }
   }));
 
   const companyOptions = [
-    { value: '', label: ar.common.none },
+    { value: '', label: t.common.none },
     ...(companiesQuery.data ?? []).map((c) => ({ value: c.id, label: c.name })),
   ];
   const contactOptions = [
-    { value: '', label: ar.common.none },
+    { value: '', label: t.common.none },
     ...(contactsQuery.data ?? []).map((c) => ({ value: c.id, label: c.name })),
   ];
   const leadOptions = [
-    { value: '', label: ar.common.none },
+    { value: '', label: t.common.none },
     ...(leadsQuery.data ?? []).map((l) => ({ value: l.id, label: l.name })),
   ];
 
@@ -269,7 +269,7 @@ export function DealFormPage({ currentUserId }: { currentUserId: string | null }
         });
       }
 
-      notify(isEdit ? ar.common.toastSaved : ar.common.toastCreated);
+      notify(isEdit ? t.common.toastSaved : t.common.toastCreated);
       navigate(`/deals/${targetDealId}`);
     } catch (error) {
       setServerError(mapErrorToArabic(error, 'save'));
@@ -284,10 +284,10 @@ export function DealFormPage({ currentUserId }: { currentUserId: string | null }
           className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
         >
           <ArrowBackIcon />
-          <span>{ar.deals.backToDeals}</span>
+          <span>{t.deals.backToDeals}</span>
         </Link>
         <h2 className="text-base font-bold text-slate-900">
-          {isEdit ? ar.deals.editPageTitle : ar.deals.newPageTitle}
+          {isEdit ? t.deals.editPageTitle : t.deals.newPageTitle}
         </h2>
       </div>
 
@@ -298,23 +298,23 @@ export function DealFormPage({ currentUserId }: { currentUserId: string | null }
       >
         <div className="space-y-4">
           <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-blue-600">
-            {ar.deals.sectionCore}
+            {t.deals.sectionCore}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="sm:col-span-2">
               <Input
-                label={ar.deals.titleLabel}
+                label={t.deals.titleLabel}
                 error={errors.title?.message}
                 {...register('title')}
               />
             </div>
             <Input
-              label={ar.deals.amountLabel}
+              label={t.deals.amountLabel}
               type="number"
               dir="ltr"
               min="0"
               step="0.01"
-              suffix={ar.common.egpUnit}
+              suffix={t.common.egpUnit}
               error={errors.amount_egp?.message}
               {...register('amount_egp')}
             />
@@ -323,36 +323,36 @@ export function DealFormPage({ currentUserId }: { currentUserId: string | null }
 
         <div className="space-y-4">
           <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-blue-600">
-            {ar.deals.sectionLinks}
+            {t.deals.sectionLinks}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <SearchableSelect
-              label={ar.deals.stageLabel}
+              label={t.deals.stageLabel}
               value={stageVal}
               onChange={(v) => setValue('stage_id', v)}
               options={stageOptions}
               error={errors.stage_id?.message}
             />
             <SearchableSelect
-              label={ar.deals.priorityLabel}
+              label={t.deals.priorityLabel}
               value={priorityVal}
               onChange={(v) => setValue('priority', v)}
               options={PRIORITY_OPTIONS}
             />
             <SearchableSelect
-              label={ar.deals.companyLabel}
+              label={t.deals.companyLabel}
               value={companyVal}
               onChange={(v) => setValue('company_id', v)}
               options={companyOptions}
             />
             <SearchableSelect
-              label={ar.deals.contactLabel}
+              label={t.deals.contactLabel}
               value={contactVal}
               onChange={(v) => setValue('contact_id', v)}
               options={contactOptions}
             />
             <SearchableSelect
-              label={ar.deals.leadLabel}
+              label={t.deals.leadLabel}
               value={leadVal}
               onChange={(v) => setValue('lead_id', v)}
               options={leadOptions}
@@ -362,43 +362,43 @@ export function DealFormPage({ currentUserId }: { currentUserId: string | null }
 
         <div className="space-y-4">
           <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-blue-600">
-            {ar.deals.sectionSchedule}
+            {t.deals.sectionSchedule}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <DateField
-              label={ar.deals.expectedCloseLabel}
+              label={t.deals.expectedCloseLabel}
               value={watch('expected_close_date') ?? ''}
               onChange={(day) => setValue('expected_close_date', day, { shouldDirty: true })}
             />
             {selectedStage?.is_lost ? (
-              <Input label={ar.deals.lostReasonLabel} {...register('lost_reason')} />
+              <Input label={t.deals.lostReasonLabel} {...register('lost_reason')} />
             ) : null}
           </div>
-          <Textarea label={ar.deals.notesLabel} rows={3} {...register('notes')} />
+          <Textarea label={t.deals.notesLabel} rows={3} {...register('notes')} />
         </div>
 
         <div className="space-y-4">
           <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-blue-600">
-            {ar.deals.commissionSection}
+            {t.deals.commissionSection}
           </h3>
           {commissionQuery.data ? (
             <div className="rounded-lg border border-blue-100 bg-blue-50/50 p-3">
               <p className="text-xs font-semibold text-slate-900">
                 {formatMoneyEGP(commissionQuery.data.expected_minor)}
               </p>
-              <p className="text-[11px] text-slate-500">{ar.deals.commissionHint}</p>
+              <p className="text-[11px] text-slate-500">{t.deals.commissionHint}</p>
               <Link
                 to="/commissions"
                 className="mt-1 inline-block text-[11px] font-medium text-blue-700 hover:underline"
               >
-                {ar.commissions.sheetEditTitle}
+                {t.commissions.sheetEditTitle}
               </Link>
             </div>
           ) : (
             <>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <SearchableSelect
-                  label={ar.deals.commissionProject}
+                  label={t.deals.commissionProject}
                   value={commissionProject}
                   onChange={(value) => {
                     setCommissionProject(value);
@@ -408,7 +408,7 @@ export function DealFormPage({ currentUserId }: { currentUserId: string | null }
                     }
                   }}
                   options={[
-                    { value: '', label: ar.deals.commissionNoProject },
+                    { value: '', label: t.deals.commissionNoProject },
                     ...(projectsQuery.data ?? []).map((project) => ({
                       value: project.id,
                       label: project.name,
@@ -416,7 +416,7 @@ export function DealFormPage({ currentUserId }: { currentUserId: string | null }
                   ]}
                 />
                 <Input
-                  label={ar.deals.commissionRate}
+                  label={t.deals.commissionRate}
                   value={commissionRate}
                   inputMode="decimal"
                   suffix="%"
@@ -426,7 +426,7 @@ export function DealFormPage({ currentUserId }: { currentUserId: string | null }
                   }}
                 />
                 <SearchableSelect
-                  label={ar.deals.commissionAgent}
+                  label={t.deals.commissionAgent}
                   value={commissionAgent}
                   onChange={(value) => {
                     setCommissionAgent(value);
@@ -435,12 +435,12 @@ export function DealFormPage({ currentUserId }: { currentUserId: string | null }
                     .filter((member) => member.status === 'active')
                     .map((member) => ({
                       value: member.user_id,
-                      label: personName(member) || ar.commissions.agentLabel,
+                      label: personName(member) || t.commissions.agentLabel,
                     }))}
                 />
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-100 bg-blue-50/40 px-3 py-2 text-xs">
-                <span className="text-slate-500">{ar.commissions.expectedLabel}</span>
+                <span className="text-slate-500">{t.commissions.expectedLabel}</span>
                 <span className="font-bold text-blue-700 tabular-nums">
                   {formatMoneyEGP(
                     expectedCommissionMinor(
@@ -450,7 +450,7 @@ export function DealFormPage({ currentUserId }: { currentUserId: string | null }
                   )}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400">{ar.deals.commissionAgentHint}</p>
+              <p className="text-[11px] text-slate-400">{t.deals.commissionAgentHint}</p>
             </>
           )}
         </div>
@@ -476,10 +476,10 @@ export function DealFormPage({ currentUserId }: { currentUserId: string | null }
             variant="secondary"
             onClick={() => navigate(isEdit && id ? `/deals/${id}` : '/deals')}
           >
-            {ar.common.cancel}
+            {t.common.cancel}
           </Button>
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? ar.common.saving : ar.common.save}
+            {isSubmitting ? t.common.saving : t.common.save}
           </Button>
         </div>
       </form>

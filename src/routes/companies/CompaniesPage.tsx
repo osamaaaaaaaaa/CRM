@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatMoneyEGP } from '../../lib/format';
 import { formatCityLabel, formatIndustryLabel, INDUSTRY_OPTIONS } from '../../lib/options';
@@ -54,7 +54,7 @@ export function CompaniesPage() {
   const columns: Array<Column<Company>> = [
     {
       key: 'name',
-      header: ar.companies.nameLabel,
+      header: t.companies.nameLabel,
       sortKey: 'name',
       cell: (company) => (
         <Link to={`/companies/${company.id}`} className="group flex items-center gap-2.5">
@@ -76,7 +76,7 @@ export function CompaniesPage() {
     },
     {
       key: 'industry',
-      header: ar.companies.industryLabel,
+      header: t.companies.industryLabel,
       sortKey: 'industry',
       hideBelow: 'sm',
       cell: (company) => (
@@ -85,7 +85,7 @@ export function CompaniesPage() {
     },
     {
       key: 'city',
-      header: ar.companies.cityLabel,
+      header: t.companies.cityLabel,
       sortKey: 'city',
       hideBelow: 'md',
       cell: (company) => (
@@ -94,7 +94,7 @@ export function CompaniesPage() {
     },
     {
       key: 'tax',
-      header: ar.companies.taxNumberLabel,
+      header: t.companies.taxNumberLabel,
       hideBelow: 'lg',
       cell: (company) => (
         <span className="text-xs text-slate-500 tabular-nums" dir="ltr">
@@ -104,7 +104,7 @@ export function CompaniesPage() {
     },
     {
       key: 'deals',
-      header: ar.companies.totalDealsValueLabel,
+      header: t.companies.totalDealsValueLabel,
       align: 'end',
       cell: (company) => {
         const totals = totalsById.get(company.id);
@@ -123,12 +123,12 @@ export function CompaniesPage() {
     },
     {
       key: 'actions',
-      header: ar.common.actions,
+      header: t.common.actions,
       align: 'end',
       cell: (company) => (
         <Link
           to={`/companies/${company.id}/edit`}
-          title={ar.common.edit}
+          title={t.common.edit}
           className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-900"
         >
           <EditIcon />
@@ -144,12 +144,12 @@ export function CompaniesPage() {
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">{ar.companies.title}</h2>
-          <p className="text-xs text-slate-500">{ar.companies.subtitle}</p>
+          <h2 className="text-lg font-bold text-slate-900">{t.companies.title}</h2>
+          <p className="text-xs text-slate-500">{t.companies.subtitle}</p>
         </div>
         <Button onClick={() => navigate('/companies/new')}>
           <PlusIcon />
-          {ar.companies.addButton}
+          {t.companies.addButton}
         </Button>
       </div>
 
@@ -157,14 +157,14 @@ export function CompaniesPage() {
         <SearchField
           value={state.searchInput}
           onChange={state.setSearchInput}
-          placeholder={ar.companies.searchPlaceholder}
+          placeholder={t.companies.searchPlaceholder}
         />
         <SearchableSelect
           size="sm"
           value={state.filters.industry ?? ''}
           onChange={(value) => state.setFilter('industry', value)}
-          options={[{ value: '', label: ar.common.all }, ...INDUSTRY_OPTIONS]}
-          placeholder={ar.companies.filterIndustryPlaceholder}
+          options={[{ value: '', label: t.common.all }, ...INDUSTRY_OPTIONS]}
+          placeholder={t.companies.filterIndustryPlaceholder}
         />
       </div>
 
@@ -175,8 +175,8 @@ export function CompaniesPage() {
         />
       ) : companiesQuery.isSuccess && total === 0 && !state.isFiltered ? (
         <EmptyState
-          message={ar.companies.empty}
-          actionLabel={ar.companies.addButton}
+          message={t.companies.empty}
+          actionLabel={t.companies.addButton}
           onAction={() => navigate('/companies/new')}
         />
       ) : (
@@ -187,7 +187,7 @@ export function CompaniesPage() {
           isLoading={companiesQuery.isPending}
           isFetching={companiesQuery.isFetching}
           isFiltered={state.isFiltered}
-          emptyMessage={ar.companies.empty}
+          emptyMessage={t.companies.empty}
           rowKey={(company) => company.id}
           sort={state.sort}
           dir={state.dir}

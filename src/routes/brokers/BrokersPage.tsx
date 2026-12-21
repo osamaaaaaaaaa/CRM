@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatMoneyEGP, formatPercent, parseEgpToMinor } from '../../lib/format';
 import { useBrokersPageQuery } from '../../features/brokers/queries';
@@ -17,8 +17,8 @@ import { usePageClamp, useTableState } from '../../components/ui/table/useTableS
 import { EmptyState, ErrorState, NoPermissionState } from '../../components/ui/StateView';
 
 const COMMISSION_OPTIONS = [
-  { value: 'percent', label: ar.realEstate.brokers.commissionPercentLabel },
-  { value: 'amount', label: ar.realEstate.brokers.commissionAmountLabel },
+  { value: 'percent', label: t.realEstate.brokers.commissionPercentLabel },
+  { value: 'amount', label: t.realEstate.brokers.commissionAmountLabel },
 ];
 
 export function BrokersPage() {
@@ -59,7 +59,7 @@ export function BrokersPage() {
   const columns: Array<Column<Broker>> = [
     {
       key: 'name',
-      header: ar.realEstate.brokers.colName,
+      header: t.realEstate.brokers.colName,
       sortKey: 'name',
       cell: (broker) => (
         <div className="min-w-0">
@@ -72,7 +72,7 @@ export function BrokersPage() {
     },
     {
       key: 'phone',
-      header: ar.realEstate.brokers.colPhone,
+      header: t.realEstate.brokers.colPhone,
       cell: (broker) => (
         <span className="text-xs text-slate-600 tabular-nums" dir="ltr">
           {broker.phone ?? '—'}
@@ -81,26 +81,26 @@ export function BrokersPage() {
     },
     {
       key: 'commission',
-      header: ar.realEstate.brokers.colCommission,
+      header: t.realEstate.brokers.colCommission,
       hideBelow: 'sm',
       cell: (broker) => <span className="text-xs text-slate-600">{commissionLine(broker)}</span>,
     },
     {
       key: 'active',
-      header: ar.realEstate.brokers.colActive,
+      header: t.realEstate.brokers.colActive,
       cell: (broker) => (
         <span
           className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
             broker.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'
           }`}
         >
-          {broker.is_active ? ar.realEstate.brokers.activeYes : ar.realEstate.brokers.activeNo}
+          {broker.is_active ? t.realEstate.brokers.activeYes : t.realEstate.brokers.activeNo}
         </span>
       ),
     },
     {
       key: 'actions',
-      header: ar.common.actions,
+      header: t.common.actions,
       align: 'end',
       cell: (broker) => (
         <Button
@@ -111,7 +111,7 @@ export function BrokersPage() {
             setDialogOpen(true);
           }}
         >
-          {ar.realEstate.brokers.editButton}
+          {t.realEstate.brokers.editButton}
         </Button>
       ),
     },
@@ -123,8 +123,8 @@ export function BrokersPage() {
     <section className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-base font-bold text-slate-900">{ar.realEstate.brokers.title}</h2>
-          <p className="text-xs text-slate-500">{ar.realEstate.brokers.subtitle}</p>
+          <h2 className="text-base font-bold text-slate-900">{t.realEstate.brokers.title}</h2>
+          <p className="text-xs text-slate-500">{t.realEstate.brokers.subtitle}</p>
         </div>
         <Button
           onClick={() => {
@@ -132,7 +132,7 @@ export function BrokersPage() {
             setDialogOpen(true);
           }}
         >
-          {ar.realEstate.brokers.newButton}
+          {t.realEstate.brokers.newButton}
         </Button>
       </div>
 
@@ -140,15 +140,15 @@ export function BrokersPage() {
         <SearchField
           value={state.searchInput}
           onChange={state.setSearchInput}
-          placeholder={ar.realEstate.brokers.searchPlaceholder}
+          placeholder={t.realEstate.brokers.searchPlaceholder}
         />
         <SearchableSelect
           size="sm"
           value={state.filters.active === '1' ? '1' : ''}
           onChange={(value) => state.setFilter('active', value)}
           options={[
-            { value: '', label: ar.common.all },
-            { value: '1', label: ar.realEstate.brokers.activeYes },
+            { value: '', label: t.common.all },
+            { value: '1', label: t.realEstate.brokers.activeYes },
           ]}
         />
       </div>
@@ -160,7 +160,7 @@ export function BrokersPage() {
         />
       ) : brokersQuery.isSuccess && total === 0 && !state.isFiltered ? (
         <div className="crm-card rounded-xl">
-          <EmptyState message={ar.realEstate.brokers.empty} />
+          <EmptyState message={t.realEstate.brokers.empty} />
         </div>
       ) : (
         <DataTable
@@ -170,7 +170,7 @@ export function BrokersPage() {
           isLoading={brokersQuery.isPending}
           isFetching={brokersQuery.isFetching}
           isFiltered={state.isFiltered}
-          emptyMessage={ar.realEstate.brokers.empty}
+          emptyMessage={t.realEstate.brokers.empty}
           rowKey={(broker) => broker.id}
           sort={state.sort}
           dir={state.dir}
@@ -210,10 +210,10 @@ export function BrokersPage() {
             const action = editing
               ? updateBroker
                   .mutateAsync({ id: editing.id, patch: payload })
-                  .then(() => notify(ar.realEstate.brokers.savedToast))
+                  .then(() => notify(t.realEstate.brokers.savedToast))
               : createBroker
                   .mutateAsync(payload)
-                  .then(() => notify(ar.realEstate.brokers.createdToast));
+                  .then(() => notify(t.realEstate.brokers.createdToast));
             return action.then(
               () => setDialogOpen(false),
               (error) => notify(mapErrorToArabic(error, 'save'))
@@ -263,41 +263,41 @@ function BrokerDialog({ broker, busy, onClose, onSubmit }: BrokerDialogProps) {
         className="w-full max-w-lg space-y-4 rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl"
       >
         <h3 className="text-sm font-bold text-slate-900">
-          {broker ? ar.realEstate.brokers.editTitle : ar.realEstate.brokers.dialogTitle}
+          {broker ? t.realEstate.brokers.editTitle : t.realEstate.brokers.dialogTitle}
         </h3>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Input
-            label={ar.realEstate.brokers.nameLabel}
+            label={t.realEstate.brokers.nameLabel}
             value={name}
             onChange={(event) => setName(event.target.value)}
           />
           <Input
-            label={ar.realEstate.brokers.phoneLabel}
+            label={t.realEstate.brokers.phoneLabel}
             dir="ltr"
             value={phone}
             onChange={(event) => setPhone(event.target.value)}
           />
           <Input
-            label={ar.realEstate.brokers.emailLabel}
+            label={t.realEstate.brokers.emailLabel}
             dir="ltr"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
           />
           <Input
-            label={ar.realEstate.brokers.companyLabel}
+            label={t.realEstate.brokers.companyLabel}
             value={company}
             onChange={(event) => setCompany(event.target.value)}
           />
           <SearchableSelect
-            label={ar.realEstate.brokers.commissionTypeLabel}
+            label={t.realEstate.brokers.commissionTypeLabel}
             value={commissionType}
             onChange={setCommissionType}
             options={COMMISSION_OPTIONS}
           />
           {commissionType === 'percent' ? (
             <Input
-              label={ar.realEstate.brokers.commissionPercentLabel}
+              label={t.realEstate.brokers.commissionPercentLabel}
               type="number"
               min={0}
               max={100}
@@ -306,7 +306,7 @@ function BrokerDialog({ broker, busy, onClose, onSubmit }: BrokerDialogProps) {
             />
           ) : (
             <Input
-              label={ar.realEstate.brokers.commissionAmountLabel}
+              label={t.realEstate.brokers.commissionAmountLabel}
               type="number"
               min={0}
               value={amount}
@@ -316,7 +316,7 @@ function BrokerDialog({ broker, busy, onClose, onSubmit }: BrokerDialogProps) {
         </div>
 
         <Textarea
-          label={ar.realEstate.brokers.notesLabel}
+          label={t.realEstate.brokers.notesLabel}
           rows={2}
           value={notes}
           onChange={(event) => setNotes(event.target.value)}
@@ -329,12 +329,12 @@ function BrokerDialog({ broker, busy, onClose, onSubmit }: BrokerDialogProps) {
             onChange={(event) => setIsActive(event.target.checked)}
             className="h-4 w-4 appearance-none rounded border border-slate-300 bg-white checked:border-emerald-600 checked:bg-emerald-600"
           />
-          <span>{ar.realEstate.brokers.activeLabel}</span>
+          <span>{t.realEstate.brokers.activeLabel}</span>
         </label>
 
         <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
           <Button variant="secondary" onClick={onClose}>
-            {ar.realEstate.brokers.cancelButton}
+            {t.realEstate.brokers.cancelButton}
           </Button>
           <Button
             disabled={busy || !name.trim()}
@@ -352,7 +352,7 @@ function BrokerDialog({ broker, busy, onClose, onSubmit }: BrokerDialogProps) {
               })
             }
           >
-            {ar.realEstate.brokers.saveButton}
+            {t.realEstate.brokers.saveButton}
           </Button>
         </div>
       </div>

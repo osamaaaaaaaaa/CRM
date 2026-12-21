@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { useCustomFieldsQuery } from '../../features/customFields/queries';
@@ -32,14 +32,14 @@ import {
 const MAX_OPTIONS = 20;
 
 function entityLabel(entity: string): string {
-  if (entity === 'deal') return ar.customFields.entityDeal;
-  if (entity === 'company') return ar.customFields.entityCompany;
-  return ar.customFields.entityLead;
+  if (entity === 'deal') return t.customFields.entityDeal;
+  if (entity === 'company') return t.customFields.entityCompany;
+  return t.customFields.entityLead;
 }
 
 function typeLabel(type: string): string {
   const key = type as CustomFieldType;
-  return ar.customFields.types[key] ?? type;
+  return t.customFields.types[key] ?? type;
 }
 
 interface Draft {
@@ -115,7 +115,7 @@ export function CustomFieldsPage({ tenantRole }: { tenantRole: string | null }) 
 
     const label = draft.label.trim();
     if (label.length === 0 || label.length > 80) {
-      setFormError(ar.customFields.errorLabel);
+      setFormError(t.customFields.errorLabel);
       return;
     }
 
@@ -125,13 +125,13 @@ export function CustomFieldsPage({ tenantRole }: { tenantRole: string | null }) 
       .filter((option) => option !== '');
 
     if (draft.fieldType === 'select' && (options.length === 0 || options.length > MAX_OPTIONS)) {
-      setFormError(ar.customFields.errorOptions);
+      setFormError(t.customFields.errorOptions);
       return;
     }
 
     const duplicated = entityFields.some((field) => field.label === label && field.id !== draft.id);
     if (duplicated) {
-      setFormError(ar.customFields.errorDuplicate);
+      setFormError(t.customFields.errorDuplicate);
       return;
     }
 
@@ -146,14 +146,14 @@ export function CustomFieldsPage({ tenantRole }: { tenantRole: string | null }) 
     try {
       if (draft.id) {
         await updateField.mutateAsync({ id: draft.id, patch: payload });
-        notify(ar.customFields.toastSaved);
+        notify(t.customFields.toastSaved);
       } else {
         await createField.mutateAsync({
           ...payload,
           entity,
           position: nextFieldPosition(allFields, entity),
         });
-        notify(ar.customFields.toastCreated);
+        notify(t.customFields.toastCreated);
       }
       setDraft(null);
     } catch (error) {
@@ -175,7 +175,7 @@ export function CustomFieldsPage({ tenantRole }: { tenantRole: string | null }) 
 
     try {
       await reorderFields.mutateAsync(next);
-      notify(ar.customFields.toastReordered);
+      notify(t.customFields.toastReordered);
     } catch (error) {
       notify(mapErrorToArabic(error, 'save'));
     }
@@ -186,7 +186,7 @@ export function CustomFieldsPage({ tenantRole }: { tenantRole: string | null }) 
 
     try {
       await deleteField.mutateAsync(pendingDelete.id);
-      notify(ar.customFields.toastDeleted);
+      notify(t.customFields.toastDeleted);
       setPendingDelete(null);
     } catch (error) {
       setPendingDelete(null);
@@ -198,20 +198,20 @@ export function CustomFieldsPage({ tenantRole }: { tenantRole: string | null }) 
     <section className="mx-auto max-w-4xl space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">{ar.customFields.title}</h2>
-          <p className="text-xs text-slate-500">{ar.customFields.subtitle}</p>
+          <h2 className="text-lg font-bold text-slate-900">{t.customFields.title}</h2>
+          <p className="text-xs text-slate-500">{t.customFields.subtitle}</p>
         </div>
         {canEdit ? (
           <Button onClick={startCreate}>
             <PlusIcon />
-            {ar.customFields.addButton}
+            {t.customFields.addButton}
           </Button>
         ) : null}
       </div>
 
       {!canEdit ? (
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-800">
-          {ar.customFields.readOnlyNotice}
+          {t.customFields.readOnlyNotice}
         </div>
       ) : null}
 
@@ -239,17 +239,17 @@ export function CustomFieldsPage({ tenantRole }: { tenantRole: string | null }) 
       {draft ? (
         <div className="crm-card animate-card-rise space-y-4 rounded-xl p-5">
           <p className="text-sm font-bold text-slate-900">
-            {draft.id ? ar.customFields.editTitle : ar.customFields.newTitle}
+            {draft.id ? t.customFields.editTitle : t.customFields.newTitle}
           </p>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Input
-              label={ar.customFields.labelLabel}
+              label={t.customFields.labelLabel}
               value={draft.label}
               onChange={(event) => setDraft({ ...draft, label: event.target.value })}
             />
             <SearchableSelect
-              label={ar.customFields.typeLabel}
+              label={t.customFields.typeLabel}
               value={draft.fieldType}
               onChange={(next) =>
                 setDraft({
@@ -266,12 +266,12 @@ export function CustomFieldsPage({ tenantRole }: { tenantRole: string | null }) 
           {draft.fieldType === 'select' ? (
             <div className="space-y-1.5">
               <Textarea
-                label={ar.customFields.optionsLabel}
+                label={t.customFields.optionsLabel}
                 rows={4}
                 value={draft.optionsText}
                 onChange={(event) => setDraft({ ...draft, optionsText: event.target.value })}
               />
-              <p className="text-xs text-slate-500">{ar.customFields.optionsHint}</p>
+              <p className="text-xs text-slate-500">{t.customFields.optionsHint}</p>
             </div>
           ) : null}
 
@@ -283,7 +283,7 @@ export function CustomFieldsPage({ tenantRole }: { tenantRole: string | null }) 
                 checked={draft.isRequired}
                 onChange={(event) => setDraft({ ...draft, isRequired: event.target.checked })}
               />
-              {ar.customFields.requiredLabel}
+              {t.customFields.requiredLabel}
             </label>
             <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
               <input
@@ -292,7 +292,7 @@ export function CustomFieldsPage({ tenantRole }: { tenantRole: string | null }) 
                 checked={draft.showInList}
                 onChange={(event) => setDraft({ ...draft, showInList: event.target.checked })}
               />
-              {ar.customFields.showInListLabel}
+              {t.customFields.showInListLabel}
             </label>
           </div>
 
@@ -300,17 +300,17 @@ export function CustomFieldsPage({ tenantRole }: { tenantRole: string | null }) 
 
           <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
             <Button variant="secondary" onClick={() => setDraft(null)}>
-              {ar.common.cancel}
+              {t.common.cancel}
             </Button>
-            <Button onClick={() => void saveDraft()}>{ar.customFields.saveButton}</Button>
+            <Button onClick={() => void saveDraft()}>{t.customFields.saveButton}</Button>
           </div>
         </div>
       ) : null}
 
       {entityFields.length === 0 ? (
         <EmptyState
-          message={fillTemplate(ar.customFields.emptyMessage, { entity: entityLabel(entity) })}
-          actionLabel={canEdit ? ar.customFields.addButton : undefined}
+          message={fillTemplate(t.customFields.emptyMessage, { entity: entityLabel(entity) })}
+          actionLabel={canEdit ? t.customFields.addButton : undefined}
           onAction={canEdit ? startCreate : undefined}
         />
       ) : (
@@ -318,16 +318,16 @@ export function CustomFieldsPage({ tenantRole }: { tenantRole: string | null }) 
           <table className="w-full min-w-[620px] text-sm">
             <thead className="border-b border-slate-200 bg-slate-50/70 text-xs text-slate-500">
               <tr>
-                <th className="px-4 py-3 font-semibold text-start">{ar.customFields.tableField}</th>
-                <th className="px-4 py-3 font-semibold text-start">{ar.customFields.tableType}</th>
+                <th className="px-4 py-3 font-semibold text-start">{t.customFields.tableField}</th>
+                <th className="px-4 py-3 font-semibold text-start">{t.customFields.tableType}</th>
                 <th className="px-4 py-3 font-semibold text-start">
-                  {ar.customFields.tableRequired}
+                  {t.customFields.tableRequired}
                 </th>
-                <th className="px-4 py-3 font-semibold text-start">{ar.customFields.tableList}</th>
-                <th className="px-4 py-3 font-semibold text-start">{ar.customFields.tableOrder}</th>
+                <th className="px-4 py-3 font-semibold text-start">{t.customFields.tableList}</th>
+                <th className="px-4 py-3 font-semibold text-start">{t.customFields.tableOrder}</th>
                 {canEdit ? (
                   <th className="px-4 py-3 font-semibold text-end">
-                    {ar.customFields.tableActions}
+                    {t.customFields.tableActions}
                   </th>
                 ) : null}
               </tr>
@@ -339,7 +339,7 @@ export function CustomFieldsPage({ tenantRole }: { tenantRole: string | null }) 
                     {field.label}
                     {field.field_type === 'select' ? (
                       <span className="mt-0.5 block text-[11px] font-normal text-slate-400">
-                        {field.options.join(ar.common.listSeparator)}
+                        {field.options.join(t.common.listSeparator)}
                       </span>
                     ) : null}
                   </td>
@@ -347,18 +347,18 @@ export function CustomFieldsPage({ tenantRole }: { tenantRole: string | null }) 
                     {typeLabel(field.field_type)}
                   </td>
                   <td className="px-4 py-3 text-xs text-slate-600">
-                    {field.is_required ? ar.customFields.yes : ar.customFields.no}
+                    {field.is_required ? t.customFields.yes : t.customFields.no}
                   </td>
                   <td className="px-4 py-3 text-xs text-slate-600">
-                    {field.show_in_list ? ar.customFields.yes : ar.customFields.no}
+                    {field.show_in_list ? t.customFields.yes : t.customFields.no}
                   </td>
                   <td className="px-4 py-3">
                     {canEdit ? (
                       <div className="inline-flex items-center gap-1">
                         <button
                           type="button"
-                          title={ar.customFields.moveUp}
-                          aria-label={ar.customFields.moveUp}
+                          title={t.customFields.moveUp}
+                          aria-label={t.customFields.moveUp}
                           disabled={index === 0}
                           onClick={() => void move(field, -1)}
                           className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition-colors hover:text-slate-900 disabled:opacity-40"
@@ -367,8 +367,8 @@ export function CustomFieldsPage({ tenantRole }: { tenantRole: string | null }) 
                         </button>
                         <button
                           type="button"
-                          title={ar.customFields.moveDown}
-                          aria-label={ar.customFields.moveDown}
+                          title={t.customFields.moveDown}
+                          aria-label={t.customFields.moveDown}
                           disabled={index === entityFields.length - 1}
                           onClick={() => void move(field, 1)}
                           className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition-colors hover:text-slate-900 disabled:opacity-40"
@@ -385,8 +385,8 @@ export function CustomFieldsPage({ tenantRole }: { tenantRole: string | null }) 
                       <div className="inline-flex items-center gap-1">
                         <button
                           type="button"
-                          title={ar.common.edit}
-                          aria-label={ar.common.edit}
+                          title={t.common.edit}
+                          aria-label={t.common.edit}
                           onClick={() => startEdit(field)}
                           className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition-colors hover:text-slate-900"
                         >
@@ -394,8 +394,8 @@ export function CustomFieldsPage({ tenantRole }: { tenantRole: string | null }) 
                         </button>
                         <button
                           type="button"
-                          title={ar.common.delete}
-                          aria-label={ar.common.delete}
+                          title={t.common.delete}
+                          aria-label={t.common.delete}
                           onClick={() => setPendingDelete(field)}
                           className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-rose-200 bg-rose-50 text-rose-600 transition-colors hover:bg-rose-100"
                         >
@@ -413,8 +413,8 @@ export function CustomFieldsPage({ tenantRole }: { tenantRole: string | null }) 
 
       <ConfirmDialog
         open={pendingDelete !== null}
-        title={ar.customFields.deleteTitle}
-        message={fillTemplate(ar.customFields.deleteMessage, {
+        title={t.customFields.deleteTitle}
+        message={fillTemplate(t.customFields.deleteMessage, {
           field: pendingDelete?.label ?? '',
         })}
         isPending={deleteField.isPending}

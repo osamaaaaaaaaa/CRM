@@ -3,7 +3,13 @@ import { callRpc } from '../../lib/rpc';
 import { orSearch, rangeFor, type Page, type SortDir } from '../../lib/paging';
 import type { Quotation, QuotationInput, QuotationLine, QuotationStatus } from './types';
 
-export const QUOTATION_SORTS = ['issue_date', 'valid_until', 'total_minor', 'number', 'buyer_name'] as const;
+export const QUOTATION_SORTS = [
+  'issue_date',
+  'valid_until',
+  'total_minor',
+  'number',
+  'buyer_name',
+] as const;
 export type QuotationSort = (typeof QUOTATION_SORTS)[number];
 
 export type QuotationTab = 'all' | 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired';

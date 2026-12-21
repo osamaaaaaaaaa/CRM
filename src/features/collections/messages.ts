@@ -1,10 +1,10 @@
 /**
  * The Arabic payment-reminder messages a chase is sent with.
  *
- * The sentences live whole in `src/i18n/ar.ts`; this module only fills their placeholders, so a
+ * The sentences live whole in `src/i18n/t.ts`; this module only fills their placeholders, so a
  * translator can reorder a sentence and the money and dates keep the app's one format.
  */
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { formatCairoDate, formatMoneyEGP } from '../../lib/format';
 import { fillTemplate } from '../../lib/template';
 
@@ -26,11 +26,11 @@ export function buildPaymentMessage(
   templateId: PaymentTemplateId,
   context: PaymentMessageContext
 ): string {
-  return fillTemplate(ar.collections.templates[templateId], {
+  return fillTemplate(t.collections.templates[templateId], {
     name: context.customerName,
     number: context.invoiceNumber,
     amount: formatMoneyEGP(context.amountMinor),
-    due: context.dueDate ? formatCairoDate(context.dueDate) : ar.collections.noDueDate,
+    due: context.dueDate ? formatCairoDate(context.dueDate) : t.collections.noDueDate,
     days: context.daysLate,
     seller: context.sellerName,
   });
@@ -38,5 +38,5 @@ export function buildPaymentMessage(
 
 /** The subject the chase is logged under in the customer's activity history. */
 export function paymentReminderSubject(invoiceNumber: string): string {
-  return fillTemplate(ar.collections.logSubject, { number: invoiceNumber });
+  return fillTemplate(t.collections.logSubject, { number: invoiceNumber });
 }

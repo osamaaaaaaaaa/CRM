@@ -16,6 +16,21 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="رَوافد" />
+    <script>
+      // The chosen language, applied before the first paint so the page never flashes the other
+      // direction. The app reads the same key; this only sets <html lang dir> early.
+      try {
+        var stored = window.localStorage.getItem('rawafed.lang');
+        var preferred = (navigator.languages || [navigator.language]).some(function (entry) {
+          return String(entry).toLowerCase().indexOf('en') === 0;
+        });
+        var lang = stored === 'ar' || stored === 'en' ? stored : preferred ? 'en' : 'ar';
+        document.documentElement.lang = lang;
+        document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+      } catch (error) {
+        // A browser that refuses storage keeps the Arabic defaults in the markup.
+      }
+    </script>
     <title>رَوافد — إدارة المبيعات وعلاقات العملاء</title>
   </head>
   <body

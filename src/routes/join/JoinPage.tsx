@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { useAuth } from '../../features/auth/useAuth';
 import { acceptInvite, previewInvite, type InvitePreview } from '../../features/team/invites';
 import { buttonClass } from '../../components/ui/Button';
@@ -9,13 +9,13 @@ import { LoadingState } from '../../components/ui/StateView';
 /** What a failed token means, in the words of the person holding it. */
 function reasonFor(error: unknown): string {
   const text = String((error as { message?: string } | null)?.message ?? '');
-  if (text === 'account_in_another_tenant') return ar.join.accountInAnotherCompany;
-  if (text.includes('invite_email_mismatch')) return ar.join.emailMismatch;
-  if (text.includes('invite_expired')) return ar.join.expired;
-  if (text.includes('invite_used')) return ar.join.used;
-  if (text.includes('invite_revoked')) return ar.join.revoked;
-  if (text.includes('invite_not_found')) return ar.join.notFound;
-  return ar.join.failed;
+  if (text === 'account_in_another_tenant') return t.join.accountInAnotherCompany;
+  if (text.includes('invite_email_mismatch')) return t.join.emailMismatch;
+  if (text.includes('invite_expired')) return t.join.expired;
+  if (text.includes('invite_used')) return t.join.used;
+  if (text.includes('invite_revoked')) return t.join.revoked;
+  if (text.includes('invite_not_found')) return t.join.notFound;
+  return t.join.failed;
 }
 
 /**
@@ -80,7 +80,7 @@ export function JoinPage() {
     acceptInvite(token)
       .then(() => {
         // A fresh load is the only way to be sure the shell reads the new company and role.
-        window.location.assign('/overview');
+        window.location.assign('/today');
       })
       .catch((error) => {
         setState('failed');
@@ -97,25 +97,25 @@ export function JoinPage() {
     <main className="flex min-h-dvh items-center justify-center bg-[#F6F8FB] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
       <div className="crm-card w-full max-w-md space-y-4 rounded-xl p-6 text-center">
         <img src="/logo.png" alt="" className="mx-auto h-10 w-10 rounded-xl" />
-        <h1 className="text-base font-bold text-slate-900">{ar.join.title}</h1>
+        <h1 className="text-base font-bold text-slate-900">{t.join.title}</h1>
 
         {link === 'invalid' ? (
           <p className="rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs font-medium text-rose-700">
-            {ar.join.notFound}
+            {t.join.notFound}
           </p>
         ) : link === 'unreachable' ? (
           <p className="rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs font-medium text-rose-700">
-            {ar.join.failed}
+            {t.join.failed}
           </p>
         ) : preview ? (
           <p className="text-xs leading-relaxed text-slate-600">
-            {ar.join.invitedTo
+            {t.join.invitedTo
               .replace('{company}', preview.tenant_name)
-              .replace('{role}', ar.team.roles[preview.role])
+              .replace('{role}', t.team.roles[preview.role])
               .replace('{email}', preview.email_hint)}
           </p>
         ) : (
-          <p className="text-xs text-slate-500">{ar.join.loadingInvite}</p>
+          <p className="text-xs text-slate-500">{t.join.loadingInvite}</p>
         )}
 
         {message && !settled ? (
@@ -130,33 +130,33 @@ export function JoinPage() {
               to="/overview"
               className={buttonClass({ variant: 'secondary', className: 'w-full' })}
             >
-              {ar.join.goToApp}
+              {t.join.goToApp}
             </Link>
           ) : null
         ) : !session ? (
           <div className="space-y-2">
-            <p className="text-[11px] leading-relaxed text-slate-500">{ar.join.signInFirst}</p>
+            <p className="text-[11px] leading-relaxed text-slate-500">{t.join.signInFirst}</p>
             <Link
               to={`/login?next=${encodeURIComponent(next)}`}
               className={buttonClass({ className: 'w-full' })}
             >
-              {ar.join.signInButton}
+              {t.join.signInButton}
             </Link>
             <Link
               to={`/login?mode=signup&next=${encodeURIComponent(next)}`}
               className={buttonClass({ variant: 'secondary', className: 'w-full' })}
             >
-              {ar.join.signUpButton}
+              {t.join.signUpButton}
             </Link>
           </div>
         ) : state === 'idle' ? (
-          <p className="text-xs text-slate-500">{ar.join.joining}</p>
+          <p className="text-xs text-slate-500">{t.join.joining}</p>
         ) : state === 'failed' ? (
           <Link
             to="/overview"
             className={buttonClass({ variant: 'secondary', className: 'w-full' })}
           >
-            {ar.join.goToApp}
+            {t.join.goToApp}
           </Link>
         ) : null}
       </div>

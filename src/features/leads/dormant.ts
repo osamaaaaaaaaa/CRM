@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../../lib/supabase';
 import { callRpc } from '../../lib/rpc';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 
-export type DormantOutcome = keyof typeof ar.dormant.outcomes;
-export type DormantKind = keyof typeof ar.dormant.kinds;
+export type DormantOutcome = keyof typeof t.dormant.outcomes;
+export type DormantKind = keyof typeof t.dormant.kinds;
 
 export interface DormantLead {
   lead_id: string;
@@ -89,7 +89,7 @@ export function useLogLeadContactMutation() {
       await callRpc<string>('log_lead_contact', {
         p_lead_id: input.leadId,
         p_outcome: input.outcome,
-        p_subject: ar.dormant.subject,
+        p_subject: t.dormant.subject,
         p_kind: input.kind,
         p_note: input.note.trim() || null,
       });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { cleanAddress, isUsableEmail } from './address';
 import { buildEmailActivity, buildMailClientActivity, buildMailtoUrl } from './log';
 import type { MailTarget } from './types';
@@ -54,7 +54,7 @@ describe('buildEmailActivity', () => {
       NOW
     );
     expect(activity.subject).toBe(
-      ar.mail.clientActivitySubject.replace('{name}', 'شركة النور').replace('{subject}', 'عرض')
+      t.mail.clientActivitySubject.replace('{name}', 'شركة النور').replace('{subject}', 'عرض')
     );
   });
 });

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { STAGE_COLOR_OPTIONS } from '../../lib/options';
 import { useStagesQuery } from '../../features/deals/queries';
@@ -19,9 +19,9 @@ import { ArrowBackIcon, PlusIcon, TrashIcon } from '../../components/ui/Icons';
 import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui/StateView';
 
 const STAGE_TYPE_OPTIONS: SelectOption[] = [
-  { value: 'open', label: ar.deals.stageTypeOpen },
-  { value: 'won', label: ar.deals.stageTypeWon },
-  { value: 'lost', label: ar.deals.stageTypeLost },
+  { value: 'open', label: t.deals.stageTypeOpen },
+  { value: 'won', label: t.deals.stageTypeWon },
+  { value: 'lost', label: t.deals.stageTypeLost },
 ];
 
 export function StagesPage() {
@@ -69,7 +69,7 @@ export function StagesPage() {
         is_lost: newType === 'lost',
       });
       setNewName('');
-      notify(ar.common.toastCreated);
+      notify(t.common.toastCreated);
     } catch (error) {
       setServerError(mapErrorToArabic(error, 'save'));
     }
@@ -81,7 +81,7 @@ export function StagesPage() {
     try {
       await deleteStage.mutateAsync(deleteTargetId);
       setDeleteTargetId(null);
-      notify(ar.common.toastDeleted);
+      notify(t.common.toastDeleted);
     } catch (error) {
       setServerError(mapErrorToArabic(error, 'save'));
       setDeleteTargetId(null);
@@ -96,9 +96,9 @@ export function StagesPage() {
           className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
         >
           <ArrowBackIcon />
-          <span>{ar.deals.backToDeals}</span>
+          <span>{t.deals.backToDeals}</span>
         </Link>
-        <h2 className="text-base font-bold text-slate-900">{ar.deals.stagesPageTitle}</h2>
+        <h2 className="text-base font-bold text-slate-900">{t.deals.stagesPageTitle}</h2>
       </div>
 
       {serverError ? (
@@ -128,7 +128,7 @@ export function StagesPage() {
                   options={STAGE_COLOR_OPTIONS}
                   onChange={(nextColor) => {
                     updateStage.mutate({ id: st.id, patch: { color: nextColor } });
-                    notify(ar.common.toastSaved);
+                    notify(t.common.toastSaved);
                   }}
                 />
               </div>
@@ -147,7 +147,7 @@ export function StagesPage() {
                           nextType === 'won' ? 100 : nextType === 'lost' ? 0 : st.probability,
                       },
                     });
-                    notify(ar.common.toastSaved);
+                    notify(t.common.toastSaved);
                   }}
                 />
               </div>
@@ -157,7 +157,7 @@ export function StagesPage() {
                 </span>
                 <button
                   type="button"
-                  title={ar.common.delete}
+                  title={t.common.delete}
                   onClick={() => setDeleteTargetId(st.id)}
                   className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-400 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
                 >
@@ -174,39 +174,39 @@ export function StagesPage() {
         className="crm-card animate-card-rise stagger-2 rounded-xl p-6 space-y-4"
       >
         <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-blue-600">
-          {ar.deals.addStageTitle}
+          {t.deals.addStageTitle}
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           <Input
-            label={ar.deals.stageNameLabel}
+            label={t.deals.stageNameLabel}
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
           />
           <Input
-            label={ar.deals.stageProbabilityLabel}
+            label={t.deals.stageProbabilityLabel}
             type="number"
             dir="ltr"
             min="0"
             max="100"
-            suffix={ar.common.percentUnit}
+            suffix={t.common.percentUnit}
             value={newProb}
             onChange={(e) => setNewProb(e.target.value)}
           />
           <Input
-            label={ar.deals.stagePositionLabel}
+            label={t.deals.stagePositionLabel}
             type="number"
             dir="ltr"
             value={newPos}
             onChange={(e) => setNewPos(e.target.value)}
           />
           <SearchableSelect
-            label={ar.deals.stageColorLabel}
+            label={t.deals.stageColorLabel}
             value={newColor}
             onChange={setNewColor}
             options={STAGE_COLOR_OPTIONS}
           />
           <SearchableSelect
-            label={ar.deals.stageTypeLabel}
+            label={t.deals.stageTypeLabel}
             value={newType}
             onChange={setNewType}
             options={STAGE_TYPE_OPTIONS}
@@ -215,15 +215,15 @@ export function StagesPage() {
         <div className="flex justify-end">
           <Button type="submit" size="sm" disabled={createStage.isPending}>
             <PlusIcon />
-            {ar.deals.addStageButton}
+            {t.deals.addStageButton}
           </Button>
         </div>
       </form>
 
       <ConfirmDialog
         open={Boolean(deleteTargetId)}
-        title={ar.deals.deleteStageConfirmTitle}
-        message={ar.deals.deleteStageConfirmMessage}
+        title={t.deals.deleteStageConfirmTitle}
+        message={t.deals.deleteStageConfirmMessage}
         isPending={deleteStage.isPending}
         onConfirm={() => void handleConfirmDelete()}
         onCancel={() => setDeleteTargetId(null)}

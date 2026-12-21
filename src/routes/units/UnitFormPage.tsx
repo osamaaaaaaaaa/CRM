@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { minorToEgpInput, parseEgpToMinor } from '../../lib/format';
 import { UNIT_STATUS_OPTIONS, UNIT_TYPE_OPTIONS } from '../../lib/options';
@@ -25,8 +25,8 @@ import { ArrowBackIcon } from '../../components/ui/Icons';
 import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui/StateView';
 
 const unitSchema = z.object({
-  project_id: z.string().min(1, ar.validation.required),
-  code: z.string().trim().min(1, ar.validation.required).max(40),
+  project_id: z.string().min(1, t.validation.required),
+  code: z.string().trim().min(1, t.validation.required).max(40),
   unit_type: z.string(),
   area_sqm: z.string().trim(),
   bedrooms: z.string().trim(),
@@ -148,11 +148,11 @@ export function UnitFormPage({ tenantId }: { tenantId: string }) {
   if (projects.length === 0) {
     return (
       <section className="mx-auto max-w-2xl space-y-4">
-        <h2 className="text-base font-bold text-slate-900">{ar.units.newPageTitle}</h2>
+        <h2 className="text-base font-bold text-slate-900">{t.units.newPageTitle}</h2>
         <div className="crm-card rounded-xl p-6 text-sm text-slate-600">
-          {ar.units.noProjectsYet}
+          {t.units.noProjectsYet}
         </div>
-        <Button onClick={() => navigate('/projects/new')}>{ar.projects.addButton}</Button>
+        <Button onClick={() => navigate('/projects/new')}>{t.projects.addButton}</Button>
       </section>
     );
   }
@@ -199,12 +199,12 @@ export function UnitFormPage({ tenantId }: { tenantId: string }) {
       if (isEdit && id) {
         await updateUnit.mutateAsync({ id, patch: payload });
         await syncPhotos(id);
-        notify(ar.common.toastSaved);
+        notify(t.common.toastSaved);
         navigate(`/units/${id}`);
       } else {
         const created = await createUnit.mutateAsync(payload);
         await syncPhotos(created.id);
-        notify(ar.common.toastCreated);
+        notify(t.common.toastCreated);
         navigate(`/units/${created.id}`);
       }
     } catch (error) {
@@ -220,10 +220,10 @@ export function UnitFormPage({ tenantId }: { tenantId: string }) {
           className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
         >
           <ArrowBackIcon />
-          <span>{ar.units.backToUnits}</span>
+          <span>{t.units.backToUnits}</span>
         </Link>
         <h2 className="text-base font-bold text-slate-900">
-          {isEdit ? ar.units.editPageTitle : ar.units.newPageTitle}
+          {isEdit ? t.units.editPageTitle : t.units.newPageTitle}
         </h2>
       </div>
 
@@ -234,18 +234,18 @@ export function UnitFormPage({ tenantId }: { tenantId: string }) {
       >
         <div className="space-y-4">
           <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-blue-600">
-            {ar.units.sectionIdentity}
+            {t.units.sectionIdentity}
           </h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <SearchableSelect
-              label={ar.units.projectLabel}
+              label={t.units.projectLabel}
               value={watch('project_id')}
               onChange={(value) => setValue('project_id', value)}
               options={projects.map((project) => ({ value: project.id, label: project.name }))}
               error={errors.project_id?.message}
             />
             <Input
-              label={ar.units.codeLabel}
+              label={t.units.codeLabel}
               dir="ltr"
               error={errors.code?.message}
               {...register('code')}
@@ -255,45 +255,45 @@ export function UnitFormPage({ tenantId }: { tenantId: string }) {
 
         <div className="space-y-4">
           <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-blue-600">
-            {ar.units.sectionSpecs}
+            {t.units.sectionSpecs}
           </h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <SearchableSelect
-              label={ar.units.typeLabel}
+              label={t.units.typeLabel}
               value={watch('unit_type')}
               onChange={(value) => setValue('unit_type', value)}
               options={UNIT_TYPE_OPTIONS}
             />
             <Input
-              label={ar.units.areaLabel}
+              label={t.units.areaLabel}
               type="number"
               dir="ltr"
               min="0"
-              suffix={ar.units.areaSuffix}
+              suffix={t.units.areaSuffix}
               {...register('area_sqm')}
             />
             <Input
-              label={ar.units.bedroomsLabel}
+              label={t.units.bedroomsLabel}
               type="number"
               dir="ltr"
               min="0"
               {...register('bedrooms')}
             />
             <Input
-              label={ar.units.bathroomsLabel}
+              label={t.units.bathroomsLabel}
               type="number"
               dir="ltr"
               min="0"
               {...register('bathrooms')}
             />
             <Input
-              label={ar.units.floorLabel}
-              placeholder={ar.units.floorPlaceholder}
+              label={t.units.floorLabel}
+              placeholder={t.units.floorPlaceholder}
               {...register('floor')}
             />
             <Input
-              label={ar.units.buildingLabel}
-              placeholder={ar.units.buildingPlaceholder}
+              label={t.units.buildingLabel}
+              placeholder={t.units.buildingPlaceholder}
               {...register('building')}
             />
           </div>
@@ -301,31 +301,31 @@ export function UnitFormPage({ tenantId }: { tenantId: string }) {
 
         <div className="space-y-4">
           <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-blue-600">
-            {ar.units.sectionPrice}
+            {t.units.sectionPrice}
           </h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Input
-              label={ar.units.priceLabel}
+              label={t.units.priceLabel}
               type="number"
               dir="ltr"
               min="0"
-              suffix={ar.common.egpUnit}
+              suffix={t.common.egpUnit}
               {...register('price_egp')}
             />
             <SearchableSelect
-              label={ar.units.statusLabel}
+              label={t.units.statusLabel}
               value={watch('status')}
               onChange={(value) => setValue('status', value)}
               options={UNIT_STATUS_OPTIONS}
             />
           </div>
-          <p className="text-[11px] text-slate-500">{ar.units.statusChangeHint}</p>
-          <Textarea label={ar.units.notesLabel} rows={3} {...register('notes')} />
+          <p className="text-[11px] text-slate-500">{t.units.statusChangeHint}</p>
+          <Textarea label={t.units.notesLabel} rows={3} {...register('notes')} />
         </div>
 
         <div className="space-y-4">
           <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-blue-600">
-            {ar.units.sectionPhotos}
+            {t.units.sectionPhotos}
           </h3>
           <UnitPhotosField
             tenantId={tenantId}
@@ -342,10 +342,10 @@ export function UnitFormPage({ tenantId }: { tenantId: string }) {
             variant="secondary"
             onClick={() => navigate(isEdit && id ? `/units/${id}` : '/units')}
           >
-            {ar.common.cancel}
+            {t.common.cancel}
           </Button>
           <Button type="submit" disabled={isSubmitting}>
-            {ar.common.save}
+            {t.common.save}
           </Button>
         </div>
       </form>

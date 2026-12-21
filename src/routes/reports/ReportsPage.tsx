@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import { formatCairoDate, formatMoneyEGP } from '../../lib/format';
 import { formatSourceLabel } from '../../lib/options';
@@ -145,22 +145,22 @@ export function ReportsPage() {
     <section className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">{ar.reports.title}</h2>
-          <p className="text-xs text-slate-500">{ar.reports.subtitle}</p>
+          <h2 className="text-lg font-bold text-slate-900">{t.reports.title}</h2>
+          <p className="text-xs text-slate-500">{t.reports.subtitle}</p>
         </div>
         {isEnabled('projects') ? (
           <Link
             to="/reports/developer"
             className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
           >
-            <span>{ar.reports.developer.title}</span>
+            <span>{t.reports.developer.title}</span>
           </Link>
         ) : null}
       </div>
 
       <div className="crm-card rounded-xl p-3.5 sm:p-4">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold text-slate-500">{ar.reports.rangeLabel}</span>
+          <span className="text-xs font-semibold text-slate-500">{t.reports.rangeLabel}</span>
           <div className="flex flex-wrap gap-1.5">
             {RANGE_PRESETS.map((key) => {
               const active = key === preset;
@@ -176,7 +176,7 @@ export function ReportsPage() {
                       : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                   }`}
                 >
-                  {ar.reports.presets[key]}
+                  {t.reports.presets[key]}
                 </button>
               );
             })}
@@ -185,13 +185,13 @@ export function ReportsPage() {
 
         {preset === 'custom' ? (
           <div className="mt-3 grid max-w-sm grid-cols-2 gap-2">
-            <DateField label={ar.reports.customFrom} value={customFrom} onChange={setCustomFrom} />
-            <DateField label={ar.reports.customTo} value={customTo} onChange={setCustomTo} />
+            <DateField label={t.reports.customFrom} value={customFrom} onChange={setCustomFrom} />
+            <DateField label={t.reports.customTo} value={customTo} onChange={setCustomTo} />
           </div>
         ) : null}
 
         <p className="mt-2 text-[11px] text-slate-400">
-          {fillTemplate(ar.reports.rangeSummary, {
+          {fillTemplate(t.reports.rangeSummary, {
             from: formatCairoDate(bounds.fromIso),
             to: formatCairoDate(cairoDayStartIso(bounds.toKey)),
             days: bounds.days,
@@ -200,44 +200,44 @@ export function ReportsPage() {
       </div>
 
       {totalRows === 0 ? (
-        <EmptyState message={ar.reports.emptyTenant} />
+        <EmptyState message={t.reports.emptyTenant} />
       ) : !report.hasData ? (
-        <EmptyState message={ar.reports.emptyRange} />
+        <EmptyState message={t.reports.emptyRange} />
       ) : (
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <KpiCard
-              label={ar.reports.kpiLeads}
+              label={t.reports.kpiLeads}
               accent="border-t-sky-500"
               value={<AnimatedNumber value={report.summary.leads} />}
-              hint={fillTemplate(ar.reports.kpiLeadsHint, { deals: report.summary.deals })}
+              hint={fillTemplate(t.reports.kpiLeadsHint, { deals: report.summary.deals })}
             />
             <KpiCard
-              label={ar.reports.kpiOpenValue}
+              label={t.reports.kpiOpenValue}
               accent="border-t-blue-600"
               value={<AnimatedCurrency amountMinor={report.summary.openValueMinor} />}
-              hint={fillTemplate(ar.reports.kpiOpenValueHint, {
+              hint={fillTemplate(t.reports.kpiOpenValueHint, {
                 value: formatMoneyEGP(report.summary.weightedMinor),
               })}
             />
             <KpiCard
-              label={ar.reports.kpiWonValue}
+              label={t.reports.kpiWonValue}
               accent="border-t-emerald-500"
               value={<AnimatedCurrency amountMinor={report.summary.wonValueMinor} />}
-              hint={fillTemplate(ar.reports.kpiWonValueHint, { count: report.summary.wonCount })}
+              hint={fillTemplate(t.reports.kpiWonValueHint, { count: report.summary.wonCount })}
             />
             <KpiCard
-              label={ar.reports.kpiConversion}
+              label={t.reports.kpiConversion}
               accent="border-t-blue-500"
               value={
                 report.summary.conversionPct === null
                   ? '—'
-                  : `${report.summary.conversionPct}${ar.common.percentUnit}`
+                  : `${report.summary.conversionPct}${t.common.percentUnit}`
               }
               hint={
                 report.summary.conversionPct === null
-                  ? ar.reports.kpiConversionNone
-                  : fillTemplate(ar.reports.kpiConversionHint, {
+                  ? t.reports.kpiConversionNone
+                  : fillTemplate(t.reports.kpiConversionHint, {
                       won: report.funnel[3]?.count ?? 0,
                       leads: report.summary.leads,
                     })
@@ -248,15 +248,13 @@ export function ReportsPage() {
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <div className="crm-card rounded-xl p-5 space-y-4">
               <SectionHeader
-                title={ar.reports.pipelineTitle}
-                subtitle={ar.reports.pipelineSubtitle}
+                title={t.reports.pipelineTitle}
+                subtitle={t.reports.pipelineSubtitle}
                 linkTo="/deals"
-                linkLabel={ar.reports.pipelineViewAll}
+                linkLabel={t.reports.pipelineViewAll}
               />
               {report.summary.deals === 0 ? (
-                <p className="py-8 text-center text-xs text-slate-400">
-                  {ar.reports.pipelineEmpty}
-                </p>
+                <p className="py-8 text-center text-xs text-slate-400">{t.reports.pipelineEmpty}</p>
               ) : (
                 <div className="space-y-3.5">
                   {report.pipeline.map((row) => {
@@ -279,12 +277,12 @@ export function ReportsPage() {
                             </span>
                             {row.isWon ? (
                               <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] text-emerald-700">
-                                {ar.reports.stageWonTag}
+                                {t.reports.stageWonTag}
                               </span>
                             ) : null}
                             {row.isLost ? (
                               <span className="shrink-0 rounded-full border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[10px] text-rose-700">
-                                {ar.reports.stageLostTag}
+                                {t.reports.stageLostTag}
                               </span>
                             ) : null}
                           </span>
@@ -294,7 +292,7 @@ export function ReportsPage() {
                             </span>
                             {!row.isWon && !row.isLost ? (
                               <span className="text-[11px] tabular-nums text-slate-400">
-                                {fillTemplate(ar.reports.weightedShort, {
+                                {fillTemplate(t.reports.weightedShort, {
                                   value: formatMoneyEGP(row.weightedMinor),
                                 })}
                               </span>
@@ -316,23 +314,23 @@ export function ReportsPage() {
 
             <div className="crm-card rounded-xl p-5 space-y-4">
               <SectionHeader
-                title={ar.reports.sourceTitle}
-                subtitle={ar.reports.sourceSubtitle}
+                title={t.reports.sourceTitle}
+                subtitle={t.reports.sourceSubtitle}
                 linkTo="/leads"
-                linkLabel={ar.reports.sourcesViewAll}
+                linkLabel={t.reports.sourcesViewAll}
               />
               {report.sources.length === 0 ? (
-                <p className="py-8 text-center text-xs text-slate-400">{ar.reports.sourcesEmpty}</p>
+                <p className="py-8 text-center text-xs text-slate-400">{t.reports.sourcesEmpty}</p>
               ) : (
                 <div className="space-y-3.5">
                   {report.sources.map((row) => (
                     <div key={row.key} className="space-y-1.5">
                       <div className="flex items-center justify-between gap-3 text-xs">
                         <span className="min-w-0 truncate font-semibold text-slate-700">
-                          {row.key === 'none' ? ar.reports.noSource : formatSourceLabel(row.key)}
+                          {row.key === 'none' ? t.reports.noSource : formatSourceLabel(row.key)}
                         </span>
                         <span className="shrink-0 font-semibold tabular-nums text-slate-900">
-                          {fillTemplate(ar.reports.leadsCount, { count: row.leads })}
+                          {fillTemplate(t.reports.leadsCount, { count: row.leads })}
                         </span>
                       </div>
                       <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
@@ -342,7 +340,7 @@ export function ReportsPage() {
                         />
                       </div>
                       <p className="text-[11px] text-slate-500">
-                        {fillTemplate(ar.reports.sourceDetail, {
+                        {fillTemplate(t.reports.sourceDetail, {
                           share: row.sharePct,
                           converted: row.converted,
                           won: row.won,
@@ -357,11 +355,11 @@ export function ReportsPage() {
 
           <div className="crm-card rounded-xl p-5 space-y-4">
             <div>
-              <h3 className="text-sm font-bold text-slate-900">{ar.reports.funnelTitle}</h3>
-              <p className="text-xs text-slate-500">{ar.reports.funnelSubtitle}</p>
+              <h3 className="text-sm font-bold text-slate-900">{t.reports.funnelTitle}</h3>
+              <p className="text-xs text-slate-500">{t.reports.funnelSubtitle}</p>
             </div>
             {funnelStart === 0 ? (
-              <p className="py-6 text-center text-xs text-slate-400">{ar.reports.funnelEmpty}</p>
+              <p className="py-6 text-center text-xs text-slate-400">{t.reports.funnelEmpty}</p>
             ) : (
               <div className="space-y-3">
                 {report.funnel.map((step) => {
@@ -371,13 +369,13 @@ export function ReportsPage() {
                     <div key={step.key} className="space-y-1.5">
                       <div className="flex items-center justify-between gap-3 text-xs">
                         <span className="font-semibold text-slate-700">
-                          {ar.reports.funnelSteps[step.key]}
+                          {t.reports.funnelSteps[step.key]}
                         </span>
                         <span className="flex items-center gap-2 whitespace-nowrap tabular-nums">
                           <span className="font-semibold text-slate-900">{step.count}</span>
                           {step.rateFromPrevPct !== null ? (
                             <span className="text-[11px] text-slate-400">
-                              {fillTemplate(ar.reports.funnelRate, {
+                              {fillTemplate(t.reports.funnelRate, {
                                 percent: step.rateFromPrevPct,
                               })}
                             </span>
@@ -399,16 +397,16 @@ export function ReportsPage() {
 
           <div className="crm-card rounded-xl p-5 space-y-4">
             <div>
-              <h3 className="text-sm font-bold text-slate-900">{ar.reports.trendTitle}</h3>
+              <h3 className="text-sm font-bold text-slate-900">{t.reports.trendTitle}</h3>
               <p className="text-xs text-slate-500">
-                {fillTemplate(ar.reports.trendSubtitle, {
-                  bucket: ar.reports.trendBuckets[report.trend.bucket],
+                {fillTemplate(t.reports.trendSubtitle, {
+                  bucket: t.reports.trendBuckets[report.trend.bucket],
                 })}
               </p>
             </div>
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
               <div className="space-y-2">
-                <p className="text-xs font-semibold text-slate-700">{ar.reports.trendLeads}</p>
+                <p className="text-xs font-semibold text-slate-700">{t.reports.trendLeads}</p>
                 <BarChart
                   points={report.trend.points.map((point) => ({
                     key: point.key,
@@ -416,13 +414,13 @@ export function ReportsPage() {
                     value: point.leads,
                   }))}
                   barClass="bg-sky-500"
-                  ariaLabel={ar.reports.trendLeads}
-                  emptyLabel={ar.reports.trendEmpty}
-                  formatValue={(value) => `${value} ${ar.reports.leadUnit}`}
+                  ariaLabel={t.reports.trendLeads}
+                  emptyLabel={t.reports.trendEmpty}
+                  formatValue={(value) => `${value} ${t.reports.leadUnit}`}
                 />
               </div>
               <div className="space-y-2">
-                <p className="text-xs font-semibold text-slate-700">{ar.reports.trendDeals}</p>
+                <p className="text-xs font-semibold text-slate-700">{t.reports.trendDeals}</p>
                 <BarChart
                   points={report.trend.points.map((point) => ({
                     key: point.key,
@@ -430,13 +428,13 @@ export function ReportsPage() {
                     value: point.deals,
                   }))}
                   barClass="bg-blue-500"
-                  ariaLabel={ar.reports.trendDeals}
-                  emptyLabel={ar.reports.trendEmpty}
-                  formatValue={(value) => `${value} ${ar.reports.dealUnit}`}
+                  ariaLabel={t.reports.trendDeals}
+                  emptyLabel={t.reports.trendEmpty}
+                  formatValue={(value) => `${value} ${t.reports.dealUnit}`}
                 />
               </div>
               <div className="space-y-2">
-                <p className="text-xs font-semibold text-slate-700">{ar.reports.trendWonValue}</p>
+                <p className="text-xs font-semibold text-slate-700">{t.reports.trendWonValue}</p>
                 <BarChart
                   points={report.trend.points.map((point) => ({
                     key: point.key,
@@ -444,15 +442,15 @@ export function ReportsPage() {
                     value: point.wonValueMinor,
                   }))}
                   barClass="bg-emerald-500"
-                  ariaLabel={ar.reports.trendWonValue}
-                  emptyLabel={ar.reports.trendEmpty}
+                  ariaLabel={t.reports.trendWonValue}
+                  emptyLabel={t.reports.trendEmpty}
                   formatValue={(value) => formatMoneyEGP(value)}
                 />
               </div>
             </div>
           </div>
 
-          <p className="px-1 text-[11px] leading-relaxed text-slate-400">{ar.reports.basisNote}</p>
+          <p className="px-1 text-[11px] leading-relaxed text-slate-400">{t.reports.basisNote}</p>
         </>
       )}
     </section>

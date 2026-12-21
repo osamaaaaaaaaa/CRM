@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { AiError, extractFromConversation } from '../../features/ai/client';
 import { toLeadPatch, type LeadFormPatch } from '../../features/ai/extract';
 import type { AiExtraction } from '../../features/ai/types';
@@ -38,7 +38,7 @@ export function AiConversationImport({ currentNotes, onApply }: AiConversationIm
   async function extract() {
     const text = conversation.trim();
     if (text.length < 20) {
-      setPanel({ mode: 'error', message: ar.ai.extract.tooShort });
+      setPanel({ mode: 'error', message: t.ai.extract.tooShort });
       return;
     }
 
@@ -52,7 +52,7 @@ export function AiConversationImport({ currentNotes, onApply }: AiConversationIm
       }
       onApply(patch);
       setPanel({ mode: 'done', extraction });
-      notify(ar.ai.extract.appliedToast);
+      notify(t.ai.extract.appliedToast);
     } catch (error) {
       if (
         error instanceof AiError &&
@@ -62,10 +62,10 @@ export function AiConversationImport({ currentNotes, onApply }: AiConversationIm
         return;
       }
       if (error instanceof AiError && error.code === 'bad_request') {
-        setPanel({ mode: 'error', message: ar.ai.extract.tooShort });
+        setPanel({ mode: 'error', message: t.ai.extract.tooShort });
         return;
       }
-      setPanel({ mode: 'error', message: ar.ai.errors.generic });
+      setPanel({ mode: 'error', message: t.ai.errors.generic });
     }
   }
 
@@ -82,13 +82,13 @@ export function AiConversationImport({ currentNotes, onApply }: AiConversationIm
             <SparkleIcon className="h-4 w-4" />
           </span>
           <div>
-            <h3 className="text-sm font-bold text-slate-900">{ar.ai.extract.title}</h3>
-            <p className="text-[11px] text-slate-500">{ar.ai.extract.hint}</p>
+            <h3 className="text-sm font-bold text-slate-900">{t.ai.extract.title}</h3>
+            <p className="text-[11px] text-slate-500">{t.ai.extract.hint}</p>
           </div>
         </div>
         <Button variant="secondary" size="sm" onClick={() => setOpen((prev) => !prev)}>
           <SparkleIcon />
-          {ar.ai.extract.button}
+          {t.ai.extract.button}
         </Button>
       </div>
 
@@ -97,28 +97,28 @@ export function AiConversationImport({ currentNotes, onApply }: AiConversationIm
           <Textarea
             id="ai-conversation"
             name="ai-conversation"
-            label={ar.ai.extract.inputLabel}
+            label={t.ai.extract.inputLabel}
             rows={6}
             maxLength={8000}
-            placeholder={ar.ai.extract.placeholder}
+            placeholder={t.ai.extract.placeholder}
             value={conversation}
             onChange={(event) => setConversation(event.target.value)}
           />
 
           <div className="flex flex-wrap items-center justify-end gap-2">
             <Button variant="secondary" size="sm" onClick={clearAll}>
-              {ar.ai.extract.clear}
+              {t.ai.extract.clear}
             </Button>
             <Button size="sm" disabled={isLoading} onClick={() => void extract()}>
               <SparkleIcon />
-              {isLoading ? ar.ai.loadingExtract : ar.ai.extract.action}
+              {isLoading ? t.ai.loadingExtract : t.ai.extract.action}
             </Button>
           </div>
 
           {panel.mode === 'setup' ? (
             <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-1">
-              <p className="text-xs font-bold text-slate-700">{ar.ai.setupTitle}</p>
-              <p className="text-[11px] leading-relaxed text-slate-600">{ar.ai.setupBody}</p>
+              <p className="text-xs font-bold text-slate-700">{t.ai.setupTitle}</p>
+              <p className="text-[11px] leading-relaxed text-slate-600">{t.ai.setupBody}</p>
             </div>
           ) : null}
 
@@ -130,37 +130,37 @@ export function AiConversationImport({ currentNotes, onApply }: AiConversationIm
 
           {panel.mode === 'empty' ? (
             <p className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-[11px] leading-relaxed text-amber-800">
-              {ar.ai.extract.nothingFound}
+              {t.ai.extract.nothingFound}
             </p>
           ) : null}
 
           {panel.mode === 'done' ? (
             <div className="space-y-2 rounded-lg border border-blue-100 bg-blue-50/60 p-3">
-              <p className="text-xs font-bold text-blue-700">{ar.ai.extract.reviewTitle}</p>
+              <p className="text-xs font-bold text-blue-700">{t.ai.extract.reviewTitle}</p>
               <dl className="grid grid-cols-1 gap-1.5 text-[11px] sm:grid-cols-2">
-                <ExtractedRow label={ar.leads.nameLabel} value={panel.extraction.name} />
-                <ExtractedRow label={ar.leads.phoneLabel} value={panel.extraction.phone} ltr />
+                <ExtractedRow label={t.leads.nameLabel} value={panel.extraction.name} />
+                <ExtractedRow label={t.leads.phoneLabel} value={panel.extraction.phone} ltr />
                 <ExtractedRow
-                  label={ar.leads.sourceLabel}
+                  label={t.leads.sourceLabel}
                   value={
                     panel.extraction.source ? formatSourceLabel(panel.extraction.source) : null
                   }
                 />
                 <ExtractedRow
-                  label={ar.leads.cityLabel}
+                  label={t.leads.cityLabel}
                   value={panel.extraction.city ? formatCityLabel(panel.extraction.city) : null}
                 />
                 <ExtractedRow
-                  label={ar.leads.expectedAmountLabel}
+                  label={t.leads.expectedAmountLabel}
                   value={panel.extraction.budgetEgp}
                 />
                 <ExtractedRow
-                  label={ar.ai.extract.interestLabel}
+                  label={t.ai.extract.interestLabel}
                   value={panel.extraction.interest}
                 />
               </dl>
               <p className="text-[11px] leading-relaxed text-slate-600">
-                {ar.ai.extract.reviewNote}
+                {t.ai.extract.reviewNote}
               </p>
             </div>
           ) : null}

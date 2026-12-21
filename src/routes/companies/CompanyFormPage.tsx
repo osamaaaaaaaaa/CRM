@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { minorToEgpInput, parseEgpToMinor } from '../../lib/format';
 import { CITY_OPTIONS, INDUSTRY_OPTIONS } from '../../lib/options';
@@ -35,9 +35,9 @@ import { ArrowBackIcon } from '../../components/ui/Icons';
 import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui/StateView';
 
 const companySchema = z.object({
-  name: z.string().trim().min(1, ar.validation.required).max(160),
+  name: z.string().trim().min(1, t.validation.required).max(160),
   industry: z.string(),
-  phone: z.string().trim().refine(isPhoneInput, ar.validation.invalidPhone),
+  phone: z.string().trim().refine(isPhoneInput, t.validation.invalidPhone),
   website: z.string().trim(),
   city: z.string(),
   address: z.string().trim(),
@@ -177,7 +177,7 @@ export function CompanyFormPage({ tenantId }: { tenantId: string }) {
             values: customValues,
           });
         }
-        notify(ar.common.toastSaved);
+        notify(t.common.toastSaved);
         navigate(`/companies/${id}`);
       } else {
         const created = await createCompany.mutateAsync(payload);
@@ -188,7 +188,7 @@ export function CompanyFormPage({ tenantId }: { tenantId: string }) {
             values: customValues,
           });
         }
-        notify(ar.common.toastCreated);
+        notify(t.common.toastCreated);
         navigate(`/companies/${created.id}`);
       }
     } catch (error) {
@@ -204,10 +204,10 @@ export function CompanyFormPage({ tenantId }: { tenantId: string }) {
           className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
         >
           <ArrowBackIcon />
-          <span>{ar.companies.backToCompanies}</span>
+          <span>{t.companies.backToCompanies}</span>
         </Link>
         <h2 className="text-base font-bold text-slate-900">
-          {isEdit ? ar.companies.editPageTitle : ar.companies.newPageTitle}
+          {isEdit ? t.companies.editPageTitle : t.companies.newPageTitle}
         </h2>
       </div>
 
@@ -218,7 +218,7 @@ export function CompanyFormPage({ tenantId }: { tenantId: string }) {
       >
         <div className="space-y-4">
           <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-blue-600">
-            {ar.companies.sectionProfile}
+            {t.companies.sectionProfile}
           </h3>
           <ImageUploader
             tenantId={tenantId}
@@ -228,44 +228,44 @@ export function CompanyFormPage({ tenantId }: { tenantId: string }) {
           />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
-              label={ar.companies.nameLabel}
+              label={t.companies.nameLabel}
               error={errors.name?.message}
               {...register('name')}
             />
             <SearchableSelect
-              label={ar.companies.industryLabel}
+              label={t.companies.industryLabel}
               value={watch('industry')}
               onChange={(v) => setValue('industry', v)}
-              options={[{ value: '', label: ar.common.none }, ...INDUSTRY_OPTIONS]}
+              options={[{ value: '', label: t.common.none }, ...INDUSTRY_OPTIONS]}
             />
           </div>
         </div>
 
         <div className="space-y-4">
           <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-blue-600">
-            {ar.companies.sectionLegal}
+            {t.companies.sectionLegal}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input label={ar.companies.taxNumberLabel} dir="ltr" {...register('tax_number')} />
+            <Input label={t.companies.taxNumberLabel} dir="ltr" {...register('tax_number')} />
             <Input
-              label={ar.companies.commercialRegisterLabel}
+              label={t.companies.commercialRegisterLabel}
               dir="ltr"
               {...register('commercial_register')}
             />
             <Input
-              label={ar.companies.annualRevenueLabel}
+              label={t.companies.annualRevenueLabel}
               type="number"
               dir="ltr"
               min="0"
-              suffix={ar.common.egpUnit}
+              suffix={t.common.egpUnit}
               {...register('annual_revenue_egp')}
             />
             <Input
-              label={ar.companies.employeesCountLabel}
+              label={t.companies.employeesCountLabel}
               type="number"
               dir="ltr"
               min="1"
-              suffix={ar.common.employeesUnit}
+              suffix={t.common.employeesUnit}
               {...register('employees_count')}
             />
           </div>
@@ -273,11 +273,11 @@ export function CompanyFormPage({ tenantId }: { tenantId: string }) {
 
         <div className="space-y-4">
           <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-blue-600">
-            {ar.companies.sectionLocation}
+            {t.companies.sectionLocation}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <Input
-              label={ar.companies.phoneLabel}
+              label={t.companies.phoneLabel}
               type="tel"
               dir="ltr"
               placeholder="01012345678"
@@ -285,20 +285,20 @@ export function CompanyFormPage({ tenantId }: { tenantId: string }) {
               {...register('phone')}
             />
             <Input
-              label={ar.companies.websiteLabel}
+              label={t.companies.websiteLabel}
               dir="ltr"
               placeholder="https://"
               {...register('website')}
             />
             <SearchableSelect
-              label={ar.companies.cityLabel}
+              label={t.companies.cityLabel}
               value={watch('city')}
               onChange={(v) => setValue('city', v)}
-              options={[{ value: '', label: ar.common.none }, ...CITY_OPTIONS]}
+              options={[{ value: '', label: t.common.none }, ...CITY_OPTIONS]}
             />
           </div>
-          <Input label={ar.companies.addressLabel} {...register('address')} />
-          <Textarea label={ar.companies.notesLabel} rows={3} {...register('notes')} />
+          <Input label={t.companies.addressLabel} {...register('address')} />
+          <Textarea label={t.companies.notesLabel} rows={3} {...register('notes')} />
         </div>
 
         <CustomFieldsSection
@@ -322,10 +322,10 @@ export function CompanyFormPage({ tenantId }: { tenantId: string }) {
             variant="secondary"
             onClick={() => navigate(isEdit && id ? `/companies/${id}` : '/companies')}
           >
-            {ar.common.cancel}
+            {t.common.cancel}
           </Button>
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? ar.common.saving : ar.common.save}
+            {isSubmitting ? t.common.saving : t.common.save}
           </Button>
         </div>
       </form>

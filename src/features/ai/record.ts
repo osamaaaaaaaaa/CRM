@@ -1,4 +1,4 @@
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { formatCairoDate, formatCairoDateTime, formatMoneyEGP } from '../../lib/format';
 import { formatActivityKind, formatSourceLabel } from '../../lib/options';
 import type { Activity } from '../activities/types';
@@ -41,12 +41,12 @@ function activityTime(activity: Activity): number {
 }
 
 function statusLabel(status: string): string {
-  const labels: Record<string, string> = ar.leads.statuses;
+  const labels: Record<string, string> = t.leads.statuses;
   return labels[status] ?? status;
 }
 
 function priorityLabel(priority: string): string {
-  const labels: Record<string, string> = ar.common.priorities;
+  const labels: Record<string, string> = t.common.priorities;
   return labels[priority] ?? priority;
 }
 

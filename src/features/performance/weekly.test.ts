@@ -42,7 +42,11 @@ function member(
   };
 }
 
-const week = { fromKey: '2026-12-13', toKey: '2026-12-19', periodLabel: 'من ١٣ ديسمبر إلى ١٩ ديسمبر' };
+const week = {
+  fromKey: '2026-12-13',
+  toKey: '2026-12-19',
+  periodLabel: 'من ١٣ ديسمبر إلى ١٩ ديسمبر',
+};
 
 function factsFor(rows: TeamMemberPerformance[], stalled: StalledDeal[] | undefined) {
   const scores = scoreTeam(rows);

@@ -1,64 +1,84 @@
+import { getLang, t } from '../i18n';
+
 /**
  * How money and dates read, in one place.
  *
- * Money has one shape in the whole product: thousands separators, always two decimals, and
- * the currency written once after the number.
+ * Money has one shape in the whole product: thousands separators, always two decimals, and the
+ * currency written once after the number.
  *
- * Dates read in Arabic-Indic digits with the month spelled out, the way an Egyptian office
- * writes ١٧ ديسمبر ٢٠٢٦.
+ * Arabic reads in Arabic-Indic digits with the month spelled out, the way an Egyptian office
+ * writes ١٧ ديسمبر ٢٠٢٦. English reads the same day as 17 December 2026 with Latin digits, and
+ * the currency becomes EGP. The formatters are rebuilt when the language changes rather than
+ * fixed at import, so a switch cannot leave a screen formatting in the old language.
  */
-const moneyFormatter = new Intl.NumberFormat('en-US', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
+const CAIRO = 'Africa/Cairo';
 
-const percentFormatter = new Intl.NumberFormat('en-US', {
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 2,
-});
+interface Formatters {
+  money: Intl.NumberFormat;
+  percent: Intl.NumberFormat;
+  date: Intl.DateTimeFormat;
+  dateTime: Intl.DateTimeFormat;
+  time: Intl.DateTimeFormat;
+  dayKey: Intl.DateTimeFormat;
+}
 
-/** The currency, printed once, after the amount. */
-const CURRENCY = 'ج.م.';
+function build(lang: 'ar' | 'en'): Formatters {
+  const locale = lang === 'ar' ? 'ar-EG' : 'en-GB';
+  const timeLocale = lang === 'ar' ? 'ar-EG' : 'en-US';
+  return {
+    money: new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }),
+    percent: new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
+    }),
+    date: new Intl.DateTimeFormat(locale, {
+      timeZone: CAIRO,
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    }),
+    dateTime: new Intl.DateTimeFormat(locale, {
+      timeZone: CAIRO,
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    }),
+    time: new Intl.DateTimeFormat(timeLocale, {
+      timeZone: CAIRO,
+      hour: '2-digit',
+      minute: '2-digit',
+    }),
+    dayKey: new Intl.DateTimeFormat('en-CA', {
+      timeZone: CAIRO,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }),
+  };
+}
 
-const dateFormatter = new Intl.DateTimeFormat('ar-EG', {
-  timeZone: 'Africa/Cairo',
-  year: 'numeric',
-  month: 'long',
-  day: 'numeric',
-});
+let cached: { lang: 'ar' | 'en'; formatters: Formatters } | null = null;
 
-const dateTimeFormatter = new Intl.DateTimeFormat('ar-EG', {
-  timeZone: 'Africa/Cairo',
-  year: 'numeric',
-  month: 'long',
-  day: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-});
-
-const timeFormatter = new Intl.DateTimeFormat('ar-EG', {
-  timeZone: 'Africa/Cairo',
-  hour: '2-digit',
-  minute: '2-digit',
-});
-
-/** `YYYY-MM-DD` in Cairo, the key a day is grouped by. */
-const dayKeyFormatter = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Africa/Cairo',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
+function f(): Formatters {
+  const lang = getLang();
+  if (!cached || cached.lang !== lang) cached = { lang, formatters: build(lang) };
+  return cached.formatters;
+}
 
 export function formatMoneyEGP(amountMinor: number | null | undefined): string {
   const minor = typeof amountMinor === 'number' && Number.isFinite(amountMinor) ? amountMinor : 0;
-  return `${moneyFormatter.format(minor / 100)} ${CURRENCY}`;
+  return `${f().money.format(minor / 100)} ${t.common.currencySuffix}`;
 }
 
 /** A share of a hundred as a percentage: 2.5 → `2.5٪`, so it cannot be read as an amount. */
 export function formatPercent(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—';
-  return `${percentFormatter.format(value)}٪`;
+  return `${f().percent.format(value)}${t.common.percentSuffix}`;
 }
 
 export function parseEgpToMinor(value: string): number | null {
@@ -78,21 +98,21 @@ export function formatCairoDate(iso: string | null | undefined): string {
   if (!iso) return '—';
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '—';
-  return dateFormatter.format(date);
+  return f().date.format(date);
 }
 
 export function formatCairoDateTime(iso: string | null | undefined): string {
   if (!iso) return '—';
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '—';
-  return dateTimeFormatter.format(date);
+  return f().dateTime.format(date);
 }
 
 export function formatCairoTime(iso: string | null | undefined): string {
   if (!iso) return '—';
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '—';
-  return timeFormatter.format(date);
+  return f().time.format(date);
 }
 
 /** The calendar day a timestamp falls on in Cairo, as `YYYY-MM-DD`. */
@@ -100,7 +120,7 @@ export function cairoDayKey(iso: string | null | undefined): string {
   if (!iso) return '';
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
-  return dayKeyFormatter.format(date);
+  return f().dayKey.format(date);
 }
 
 export function toWhatsAppUrl(phone: string | null | undefined): string | null {

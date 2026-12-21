@@ -311,6 +311,34 @@ body:has(.rw) {
   border-bottom-color: var(--ink);
 }
 
+/* the language switch: in the bar where there is room, in the menu where there is not */
+.rw-lang {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  padding-inline: 12px;
+  border: 1px solid var(--rule-2);
+  border-radius: var(--r-btn);
+  background: var(--sheet);
+  color: var(--ink-2);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color 160ms ease,
+    border-color 160ms ease;
+}
+.rw-lang:hover {
+  color: var(--ink);
+  border-color: var(--ink);
+}
+.rw-lang--menu {
+  display: none;
+}
+
 /* ------------------------------------------------------------------- hero */
 
 .rw-hero {
@@ -361,6 +389,7 @@ body:has(.rw) {
   display: inline-block;
   padding-bottom: 14px;
   line-height: 1.02;
+  text-wrap: balance;
 }
 
 .rw-lede {
@@ -2094,6 +2123,15 @@ body:has(.rw) {
   .rw-head__signin {
     display: none;
   }
+  .rw-lang--bar {
+    display: none;
+  }
+  .rw-lang--menu {
+    display: inline-flex;
+    height: 42px;
+    margin-top: 4px;
+    font-size: 14px;
+  }
   .rw-head .rw-btn--sm {
     height: 40px;
     padding-inline: 12px;
@@ -2412,6 +2450,7 @@ body:has(.rw) {
 
 .rw-h1 > span {
   display: block;
+  text-wrap: balance;
 }
 
 .rw-inv__meta {
@@ -2659,13 +2698,27 @@ body:has(.rw) {
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
-.rw-anim .rw-wave path {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  transition: stroke-dashoffset 520ms cubic-bezier(0.22, 0.61, 0.36, 1) 260ms;
+/* The underline draws itself in with a mask, not a dash pattern: a dash on a stroke that keeps
+   its width through a stretched viewBox is measured in screen pixels, so on a wide line it came
+   out as a dotted half-line instead of one stroke. A mask reveals the same stroke at any width. */
+.rw-anim .rw-wave {
+  -webkit-mask-image: linear-gradient(to right, #000, #000);
+  mask-image: linear-gradient(to right, #000, #000);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 0% 100%;
+  mask-size: 0% 100%;
+  transition:
+    -webkit-mask-size 520ms cubic-bezier(0.22, 0.61, 0.36, 1) 260ms,
+    mask-size 520ms cubic-bezier(0.22, 0.61, 0.36, 1) 260ms;
 }
-.rw-anim .rw-h1.is-in .rw-wave path {
-  stroke-dashoffset: 0;
+.rw-anim .rw-h1.is-in .rw-wave {
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+}
+:root[dir='rtl'] .rw-anim .rw-wave {
+  -webkit-mask-image: linear-gradient(to left, #000, #000);
+  mask-image: linear-gradient(to left, #000, #000);
 }
 .rw-anim .rw-eyebrow__mark {
   transform: scaleX(0);

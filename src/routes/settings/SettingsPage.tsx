@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { CITY_OPTIONS, INDUSTRY_OPTIONS } from '../../lib/options';
 import { zodResolver } from '../../lib/zodResolver';
@@ -20,10 +20,10 @@ const settingsSchema = z.object({
   name: z
     .string()
     .trim()
-    .min(2, ar.validation.companyNameLength)
-    .max(120, ar.validation.companyNameLength),
+    .min(2, t.validation.companyNameLength)
+    .max(120, t.validation.companyNameLength),
   industry: z.string(),
-  phone: z.string().trim().refine(isPhoneInput, ar.validation.invalidPhone),
+  phone: z.string().trim().refine(isPhoneInput, t.validation.invalidPhone),
   city: z.string(),
   address: z.string().trim(),
   tax_number: z.string().trim(),
@@ -35,7 +35,7 @@ const settingsSchema = z.object({
         value === '' ||
         (/^\d{1,3}([.,]\d{1,2})?$/.test(value) && Number(value.replace(',', '.')) <= 100),
       {
-        message: ar.settings.vatRateError,
+        message: t.settings.vatRateError,
       }
     ),
   commercial_register: z.string().trim(),
@@ -132,7 +132,7 @@ export function SettingsPage({
           logo_path: values.logo_path,
         },
       });
-      notify(ar.settings.savedSuccess);
+      notify(t.settings.savedSuccess);
     } catch (error) {
       setServerError(mapErrorToArabic(error, 'save'));
     }
@@ -141,13 +141,13 @@ export function SettingsPage({
   return (
     <section className="max-w-3xl mx-auto space-y-5">
       <div>
-        <h2 className="text-lg font-bold text-slate-900">{ar.settings.title}</h2>
-        <p className="text-xs text-slate-500">{ar.settings.subtitle}</p>
+        <h2 className="text-lg font-bold text-slate-900">{t.settings.title}</h2>
+        <p className="text-xs text-slate-500">{t.settings.subtitle}</p>
       </div>
 
       {!canEdit ? (
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-800">
-          {ar.settings.readOnlyNotice}
+          {t.settings.readOnlyNotice}
         </div>
       ) : null}
       <form
@@ -157,7 +157,7 @@ export function SettingsPage({
       >
         <div className="space-y-4">
           <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-blue-600">
-            {ar.settings.sectionIdentity}
+            {t.settings.sectionIdentity}
           </h3>
           <ImageUploader
             tenantId={tenantId}
@@ -168,42 +168,42 @@ export function SettingsPage({
           />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
-              label={ar.settings.companyNameLabel}
+              label={t.settings.companyNameLabel}
               disabled={!canEdit}
               error={errors.name?.message}
               {...register('name')}
             />
             <SearchableSelect
-              label={ar.settings.industryLabel}
+              label={t.settings.industryLabel}
               value={watch('industry')}
               disabled={!canEdit}
               onChange={(v) => setValue('industry', v)}
-              options={[{ value: '', label: ar.common.none }, ...INDUSTRY_OPTIONS]}
+              options={[{ value: '', label: t.common.none }, ...INDUSTRY_OPTIONS]}
             />
           </div>
         </div>
 
         <div className="space-y-4">
           <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-blue-600">
-            {ar.settings.sectionTax}
+            {t.settings.sectionTax}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
-              label={ar.settings.taxNumberLabel}
+              label={t.settings.taxNumberLabel}
               dir="ltr"
               disabled={!canEdit}
               {...register('tax_number')}
             />
             <Input
-              label={ar.settings.commercialRegisterLabel}
+              label={t.settings.commercialRegisterLabel}
               dir="ltr"
               disabled={!canEdit}
               {...register('commercial_register')}
             />
             <Input
-              label={ar.settings.vatRateLabel}
+              label={t.settings.vatRateLabel}
               inputMode="decimal"
-              suffix={ar.settings.vatRateSuffix}
+              suffix={t.settings.vatRateSuffix}
               error={errors.vat_rate_percent?.message}
               disabled={!canEdit}
               {...register('vat_rate_percent')}
@@ -213,11 +213,11 @@ export function SettingsPage({
 
         <div className="space-y-4">
           <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-blue-600">
-            {ar.settings.sectionContact}
+            {t.settings.sectionContact}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
-              label={ar.settings.phoneLabel}
+              label={t.settings.phoneLabel}
               type="tel"
               dir="ltr"
               placeholder="01012345678"
@@ -226,23 +226,23 @@ export function SettingsPage({
               {...register('phone')}
             />
             <SearchableSelect
-              label={ar.settings.cityLabel}
+              label={t.settings.cityLabel}
               value={watch('city')}
               disabled={!canEdit}
               onChange={(v) => setValue('city', v)}
-              options={[{ value: '', label: ar.common.none }, ...CITY_OPTIONS]}
+              options={[{ value: '', label: t.common.none }, ...CITY_OPTIONS]}
             />
           </div>
-          <Input label={ar.settings.addressLabel} disabled={!canEdit} {...register('address')} />
+          <Input label={t.settings.addressLabel} disabled={!canEdit} {...register('address')} />
         </div>
 
         {serverError ? <p className="text-xs font-medium text-rose-600">{serverError}</p> : null}
 
         {canEdit ? (
           <div className="flex flex-col gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[11px] text-slate-400">{ar.settings.saveScopeHint}</p>
+            <p className="text-[11px] text-slate-400">{t.settings.saveScopeHint}</p>
             <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? ar.common.saving : ar.settings.saveCompanyButton}
+              {isSubmitting ? t.common.saving : t.settings.saveCompanyButton}
             </Button>
           </div>
         ) : null}

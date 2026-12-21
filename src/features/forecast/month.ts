@@ -8,6 +8,7 @@
  */
 import { cairoDateKey } from '../reminders/schedule';
 import { dayCount, resolveRange, type RangeBounds } from '../reports/range';
+import { numberLocale } from '../../lib/locale';
 
 const MONTH_PATTERN = /^\d{4}-\d{2}$/;
 
@@ -45,7 +46,7 @@ export function monthBounds(key: string): RangeBounds {
   return resolveRange('custom', new Date(), { from: `${key}-01`, to: lastDayKey(key) });
 }
 
-const monthFormatter = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+const monthFormatter = new Intl.DateTimeFormat(numberLocale(), {
   timeZone: 'UTC',
   month: 'long',
   year: 'numeric',

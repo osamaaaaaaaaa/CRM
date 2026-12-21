@@ -2,12 +2,14 @@ import { useQuery } from '@tanstack/react-query';
 import { useStagesQuery } from '../deals/queries';
 import { cairoDateKey } from '../reminders/schedule';
 import { loadOverdueInvoices, loadStalledDeals, loadTodayLeads } from './api';
+import { loadMarketingToday } from './marketing';
 
 export const todayKeys = {
   all: ['today'] as const,
   leads: (agentId: string | null, day: string) => ['today', 'leads', agentId, day] as const,
   deals: (agentId: string | null, day: string) => ['today', 'deals', agentId, day] as const,
   invoices: (day: string) => ['today', 'invoices', day] as const,
+  marketing: (day: string) => ['today', 'marketing', day] as const,
 };
 
 /**
@@ -39,5 +41,18 @@ export function useOverdueInvoicesQuery(now: Date) {
   return useQuery({
     queryKey: todayKeys.invoices(day),
     queryFn: () => loadOverdueInvoices(now),
+  });
+}
+
+/**
+ * The entry side of the day, for the marketing desk. Keyed by the Cairo day like the rest of the
+ * screen: a page left open past midnight asks for the new day's entries instead of showing
+ * yesterday's count under today's date.
+ */
+export function useMarketingTodayQuery(now: Date) {
+  const day = cairoDateKey(now);
+  return useQuery({
+    queryKey: todayKeys.marketing(day),
+    queryFn: () => loadMarketingToday(now),
   });
 }

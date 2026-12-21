@@ -11,6 +11,7 @@ import { cairoDateKey } from '../reminders/schedule';
 import type { PipelineStage } from '../deals/types';
 import type { ReportDealRow, ReportLeadRow } from './types';
 import { cairoDayStartIso, shiftKey, type RangeBounds } from './range';
+import { numberLocale } from '../../lib/locale';
 
 export type BucketSize = 'day' | 'week' | 'month';
 
@@ -83,13 +84,13 @@ export interface BuildReportInput {
   bucketSize: BucketSize;
 }
 
-const dayLabelFormatter = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+const dayLabelFormatter = new Intl.DateTimeFormat(numberLocale(), {
   timeZone: 'UTC',
   day: 'numeric',
   month: 'numeric',
 });
 
-const monthLabelFormatter = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+const monthLabelFormatter = new Intl.DateTimeFormat(numberLocale(), {
   timeZone: 'UTC',
   month: 'short',
   year: 'numeric',

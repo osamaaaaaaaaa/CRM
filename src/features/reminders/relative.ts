@@ -1,6 +1,7 @@
 import { minutesUntil } from './schedule';
+import { numberLocale } from '../../lib/locale';
 
-const relativeFormatter = new Intl.RelativeTimeFormat('ar-EG-u-nu-latn', { numeric: 'auto' });
+const relativeFormatter = new Intl.RelativeTimeFormat(numberLocale(), { numeric: 'auto' });
 
 /**
  * "قبل 5 دقائق" / "خلال ساعتين" for a due time. Like `formatCairoDateTime`,

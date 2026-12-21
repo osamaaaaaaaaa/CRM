@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDateTime } from '../../lib/format';
 import {
@@ -24,20 +24,20 @@ import { EmptyState, ErrorState, NoPermissionState } from '../../components/ui/S
 const TABS: Array<{ key: ActivityTab; label: string; empty: string; accent: string }> = [
   {
     key: 'overdue',
-    label: ar.reminders.bucketOverdue,
-    empty: ar.reminders.emptyOverdue,
+    label: t.reminders.bucketOverdue,
+    empty: t.reminders.emptyOverdue,
     accent: 'border-s-rose-500',
   },
   {
     key: 'today',
-    label: ar.reminders.bucketToday,
-    empty: ar.reminders.emptyToday,
+    label: t.reminders.bucketToday,
+    empty: t.reminders.emptyToday,
     accent: 'border-s-blue-500',
   },
   {
     key: 'upcoming',
-    label: ar.reminders.bucketUpcoming,
-    empty: ar.reminders.emptyUpcoming,
+    label: t.reminders.bucketUpcoming,
+    empty: t.reminders.emptyUpcoming,
     accent: 'border-s-slate-300',
   },
 ];
@@ -113,7 +113,7 @@ export function RemindersPage() {
                 to={`/leads/${item.lead.id}`}
                 className="font-semibold text-blue-600 hover:underline"
               >
-                {ar.reminders.linkedLeadPrefix}: {item.lead.name}
+                {t.reminders.linkedLeadPrefix}: {item.lead.name}
               </Link>
             ) : null}
 
@@ -122,7 +122,7 @@ export function RemindersPage() {
                 to={`/deals/${item.deal.id}`}
                 className="font-semibold text-sky-600 hover:underline"
               >
-                {ar.reminders.linkedDealPrefix}: {item.deal.title}
+                {t.reminders.linkedDealPrefix}: {item.deal.title}
               </Link>
             ) : null}
           </div>
@@ -140,18 +140,18 @@ export function RemindersPage() {
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">{ar.reminders.title}</h2>
-          <p className="text-xs text-slate-500">{ar.reminders.subtitle}</p>
+          <h2 className="text-lg font-bold text-slate-900">{t.reminders.title}</h2>
+          <p className="text-xs text-slate-500">{t.reminders.subtitle}</p>
         </div>
         <Button onClick={() => setComposerOpen((prev) => !prev)}>
           <PlusIcon />
-          {ar.reminders.newButton}
+          {t.reminders.newButton}
         </Button>
       </div>
 
       {composerOpen ? (
         <div className="crm-card animate-popover-in rounded-xl border-blue-200 bg-blue-50/30 p-5">
-          <h3 className="pb-3 text-sm font-bold text-blue-700">{ar.reminders.composerTitle}</h3>
+          <h3 className="pb-3 text-sm font-bold text-blue-700">{t.reminders.composerTitle}</h3>
           <ReminderForm
             defaultSubject=""
             showLinkSelects
@@ -164,7 +164,7 @@ export function RemindersPage() {
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
         <div
           role="tablist"
-          aria-label={ar.reminders.title}
+          aria-label={t.reminders.title}
           className="inline-flex w-full rounded-lg border border-slate-200 bg-white p-0.5 text-xs shadow-2xs sm:w-auto"
         >
           {TABS.map((entry) => {
@@ -200,7 +200,7 @@ export function RemindersPage() {
           <SearchField
             value={state.searchInput}
             onChange={state.setSearchInput}
-            placeholder={ar.reminders.searchPlaceholder}
+            placeholder={t.reminders.searchPlaceholder}
           />
         </div>
       </div>
@@ -212,8 +212,8 @@ export function RemindersPage() {
         />
       ) : remindersQuery.isSuccess && total === 0 && !state.isFiltered ? (
         <EmptyState
-          message={tab === 'overdue' ? ar.reminders.emptyOverdue : current.empty}
-          actionLabel={ar.reminders.emptyAllAction}
+          message={tab === 'overdue' ? t.reminders.emptyOverdue : current.empty}
+          actionLabel={t.reminders.emptyAllAction}
           onAction={() => setComposerOpen(true)}
         />
       ) : (
@@ -243,7 +243,7 @@ export function RemindersPage() {
 
       <p className="text-center text-[11px] text-slate-400">
         <Link to="/activities" className="font-semibold text-slate-500 hover:underline">
-          {ar.activities.title}
+          {t.activities.title}
         </Link>
       </p>
     </section>

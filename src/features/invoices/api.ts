@@ -2,7 +2,13 @@ import { supabase } from '../../lib/supabase';
 import { orSearch, rangeFor, type Page, type SortDir } from '../../lib/paging';
 import type { Invoice, InvoiceInput, InvoiceLine } from './types';
 
-export const INVOICE_SORTS = ['issue_date', 'due_date', 'total_minor', 'number', 'buyer_name'] as const;
+export const INVOICE_SORTS = [
+  'issue_date',
+  'due_date',
+  'total_minor',
+  'number',
+  'buyer_name',
+] as const;
 export type InvoiceSort = (typeof INVOICE_SORTS)[number];
 
 /**

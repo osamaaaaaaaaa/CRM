@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDateTime } from '../../lib/format';
@@ -59,7 +59,7 @@ function remainingKey(unit: 'hours' | 'days', count: number) {
 
 function daySuffix(count: number) {
   const form = arabicCountForm(count);
-  return ar.realEstate.reservations[
+  return t.realEstate.reservations[
     form === 'one' ? 'dayOne' : form === 'two' ? 'dayTwo' : form === 'few' ? 'dayFew' : 'dayMany'
   ];
 }
@@ -105,7 +105,7 @@ export function ReservationsPage() {
     swept.current = true;
     expireHolds.mutateAsync().then(
       (count) => {
-        if (count > 0) notify(fillTemplate(ar.realEstate.reservations.expiredToast, { count }));
+        if (count > 0) notify(fillTemplate(t.realEstate.reservations.expiredToast, { count }));
       },
       () => {
         /* a failed sweep is not worth an error banner: the list below still tells the truth */
@@ -142,14 +142,14 @@ export function ReservationsPage() {
 
   function release(hold: HoldRow) {
     void releaseHold.mutateAsync(hold.id).then(
-      () => notify(ar.realEstate.reservations.releasedToast),
+      () => notify(t.realEstate.reservations.releasedToast),
       (error) => notify(mapErrorToArabic(error, 'save'))
     );
   }
 
   function remainingText(hold: HoldRow): string {
     const remaining = remainingLabel(hold.expires_at, now);
-    return fillTemplate(ar.realEstate.reservations[remainingKey(remaining.unit, remaining.value)], {
+    return fillTemplate(t.realEstate.reservations[remainingKey(remaining.unit, remaining.value)], {
       count: remaining.value,
     });
   }
@@ -157,18 +157,18 @@ export function ReservationsPage() {
   const columns: Array<Column<HoldRow>> = [
     {
       key: 'unit',
-      header: ar.realEstate.reservations.colUnit,
+      header: t.realEstate.reservations.colUnit,
       cell: (hold) => (
         <span className="text-sm font-semibold text-slate-900">
           {hold.unit
             ? `${formatUnitTypeLabel(hold.unit.unit_type)} — ${hold.unit.code}`
-            : (unitLabel.get(hold.unit_id) ?? ar.realEstate.reservations.colUnit)}
+            : (unitLabel.get(hold.unit_id) ?? t.realEstate.reservations.colUnit)}
         </span>
       ),
     },
     {
       key: 'customer',
-      header: ar.realEstate.reservations.colCustomer,
+      header: t.realEstate.reservations.colCustomer,
       sortKey: 'customer_name',
       cell: (hold) => (
         <div className="min-w-0">
@@ -183,7 +183,7 @@ export function ReservationsPage() {
     },
     {
       key: 'lead',
-      header: ar.realEstate.reservations.colLead,
+      header: t.realEstate.reservations.colLead,
       hideBelow: 'lg',
       cell: (hold) =>
         hold.lead_id && leadName.get(hold.lead_id) ? (
@@ -199,7 +199,7 @@ export function ReservationsPage() {
     },
     {
       key: 'expires',
-      header: ar.realEstate.reservations.colExpires,
+      header: t.realEstate.reservations.colExpires,
       sortKey: 'expires_at',
       cell: (hold) => (
         <span className="whitespace-nowrap text-xs text-slate-600 tabular-nums">
@@ -209,7 +209,7 @@ export function ReservationsPage() {
     },
     {
       key: 'remaining',
-      header: ar.realEstate.reservations.colRemaining,
+      header: t.realEstate.reservations.colRemaining,
       hideBelow: 'sm',
       cell: (hold) => {
         const bucket = holdBucket(hold, now);
@@ -224,7 +224,7 @@ export function ReservationsPage() {
             }`}
           >
             {bucket === 'finished'
-              ? ar.realEstate.reservations[statusLabelKey(hold.status as HoldStatus)]
+              ? t.realEstate.reservations[statusLabelKey(hold.status as HoldStatus)]
               : remainingText(hold)}
           </span>
         );
@@ -232,7 +232,7 @@ export function ReservationsPage() {
     },
     {
       key: 'actions',
-      header: ar.common.actions,
+      header: t.common.actions,
       align: 'end',
       cell: (hold) =>
         hold.status === 'active' ? (
@@ -242,7 +242,7 @@ export function ReservationsPage() {
             onClick={() => release(hold)}
             disabled={releaseHold.isPending}
           >
-            {ar.realEstate.reservations.releaseButton}
+            {t.realEstate.reservations.releaseButton}
           </Button>
         ) : null,
     },
@@ -254,20 +254,20 @@ export function ReservationsPage() {
     <section className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-base font-bold text-slate-900">{ar.realEstate.reservations.title}</h2>
-          <p className="text-xs text-slate-500">{ar.realEstate.reservations.subtitle}</p>
+          <h2 className="text-base font-bold text-slate-900">{t.realEstate.reservations.title}</h2>
+          <p className="text-xs text-slate-500">{t.realEstate.reservations.subtitle}</p>
         </div>
-        <Button onClick={() => setDialogOpen(true)}>{ar.realEstate.reservations.newButton}</Button>
+        <Button onClick={() => setDialogOpen(true)}>{t.realEstate.reservations.newButton}</Button>
       </div>
 
       <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] leading-5 text-slate-600">
-        {ar.realEstate.reservations.honestNote}
+        {t.realEstate.reservations.honestNote}
       </p>
 
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
         <div
           role="tablist"
-          aria-label={ar.realEstate.reservations.title}
+          aria-label={t.realEstate.reservations.title}
           className="inline-flex w-full rounded-lg border border-slate-200 bg-white p-0.5 text-xs shadow-2xs sm:w-auto"
         >
           {(['active', 'finished'] as HoldScope[]).map((key) => {
@@ -288,8 +288,8 @@ export function ReservationsPage() {
               >
                 <span>
                   {key === 'active'
-                    ? ar.realEstate.reservations.activeTab
-                    : ar.realEstate.reservations.historyTab}
+                    ? t.realEstate.reservations.activeTab
+                    : t.realEstate.reservations.historyTab}
                 </span>
                 <span
                   className={`rounded-full px-1.5 text-[10px] font-semibold tabular-nums ${
@@ -307,7 +307,7 @@ export function ReservationsPage() {
           <SearchField
             value={state.searchInput}
             onChange={state.setSearchInput}
-            placeholder={ar.realEstate.reservations.searchPlaceholder}
+            placeholder={t.realEstate.reservations.searchPlaceholder}
           />
         </div>
       </div>
@@ -327,8 +327,8 @@ export function ReservationsPage() {
           isFiltered={state.isFiltered}
           emptyMessage={
             scope === 'active'
-              ? ar.realEstate.reservations.emptyActive
-              : ar.realEstate.reservations.emptyFinished
+              ? t.realEstate.reservations.emptyActive
+              : t.realEstate.reservations.emptyFinished
           }
           rowKey={(hold) => hold.id}
           highlightRowKey={focusId ?? undefined}
@@ -357,7 +357,7 @@ export function ReservationsPage() {
           onSubmit={(values) =>
             createHold.mutateAsync(values).then(
               () => {
-                notify(ar.realEstate.reservations.createdToast);
+                notify(t.realEstate.reservations.createdToast);
                 setDialogOpen(false);
               },
               (error) => notify(mapErrorToArabic(error, 'save'))
@@ -395,7 +395,7 @@ function HoldDialog({ units, leads, busy, onClose, onSubmit }: HoldDialogProps) 
 
   async function submit() {
     if (!unitId) {
-      setError(ar.realEstate.reservations.unitRequired);
+      setError(t.realEstate.reservations.unitRequired);
       return;
     }
     setError(null);
@@ -417,38 +417,38 @@ function HoldDialog({ units, leads, busy, onClose, onSubmit }: HoldDialogProps) 
         className="w-full max-w-lg space-y-4 rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl"
       >
         <h3 className="text-sm font-bold text-slate-900">
-          {ar.realEstate.reservations.dialogTitle}
+          {t.realEstate.reservations.dialogTitle}
         </h3>
 
         {units.length === 0 ? (
           <p className="rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-800">
-            {ar.realEstate.reservations.emptyUnits}
+            {t.realEstate.reservations.emptyUnits}
           </p>
         ) : null}
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <SearchableSelect
-            label={ar.realEstate.reservations.unitLabel}
+            label={t.realEstate.reservations.unitLabel}
             value={unitId}
             onChange={setUnitId}
             options={units.map((unit) => ({ value: unit.id, label: unit.label }))}
           />
           <SearchableSelect
-            label={ar.realEstate.reservations.leadLabel}
+            label={t.realEstate.reservations.leadLabel}
             value={leadId}
             onChange={setLeadId}
             options={[
-              { value: '', label: ar.common.none },
+              { value: '', label: t.common.none },
               ...leads.map((lead) => ({ value: lead.id, label: lead.name })),
             ]}
           />
           <Input
-            label={ar.realEstate.reservations.customerLabel}
+            label={t.realEstate.reservations.customerLabel}
             value={customerName}
             onChange={(event) => setCustomerName(event.target.value)}
           />
           <Input
-            label={ar.realEstate.reservations.phoneLabel}
+            label={t.realEstate.reservations.phoneLabel}
             dir="ltr"
             value={customerPhone}
             onChange={(event) => setCustomerPhone(event.target.value)}
@@ -457,7 +457,7 @@ function HoldDialog({ units, leads, busy, onClose, onSubmit }: HoldDialogProps) 
 
         <div className="space-y-2">
           <p className="text-xs font-medium text-slate-700">
-            {ar.realEstate.reservations.durationLabel}
+            {t.realEstate.reservations.durationLabel}
           </p>
           <div className="flex flex-wrap gap-2">
             {DURATIONS.map((option) => (
@@ -473,11 +473,11 @@ function HoldDialog({ units, leads, busy, onClose, onSubmit }: HoldDialogProps) 
               >
                 {option % 24 === 0
                   ? `${option / 24} ${daySuffix(option / 24)}`
-                  : `${option} ${ar.realEstate.reservations.hoursSuffix}`}
+                  : `${option} ${t.realEstate.reservations.hoursSuffix}`}
               </button>
             ))}
             <Input
-              label={ar.realEstate.reservations.customLabel}
+              label={t.realEstate.reservations.customLabel}
               type="number"
               min={1}
               value={hours}
@@ -488,7 +488,7 @@ function HoldDialog({ units, leads, busy, onClose, onSubmit }: HoldDialogProps) 
         </div>
 
         <Textarea
-          label={ar.realEstate.reservations.noteLabel}
+          label={t.realEstate.reservations.noteLabel}
           rows={2}
           value={note}
           onChange={(event) => setNote(event.target.value)}
@@ -498,10 +498,10 @@ function HoldDialog({ units, leads, busy, onClose, onSubmit }: HoldDialogProps) 
 
         <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
           <Button variant="secondary" onClick={onClose}>
-            {ar.realEstate.reservations.cancelButton}
+            {t.realEstate.reservations.cancelButton}
           </Button>
           <Button onClick={submit} disabled={busy}>
-            {ar.realEstate.reservations.saveButton}
+            {t.realEstate.reservations.saveButton}
           </Button>
         </div>
       </div>

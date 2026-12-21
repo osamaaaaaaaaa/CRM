@@ -7,7 +7,7 @@
  * file reconciles to those rows before the screen offers it for download. A failed check
  * blocks the download instead of shipping a plausible wrong total.
  */
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import { cairoDateKey } from '../reminders/schedule';
 import type {
@@ -31,7 +31,7 @@ export interface ExportTable {
   rows: CellValue[][];
 }
 
-export type ReconciliationKey = keyof typeof ar.accounting.checks;
+export type ReconciliationKey = keyof typeof t.accounting.checks;
 
 export interface ReconciliationCheck {
   key: ReconciliationKey;
@@ -152,18 +152,18 @@ function buildInvoiceTable(
   range: ExportRange
 ): InvoiceTableResult {
   const headers = [
-    ar.accounting.headers.invoiceNumber,
-    ar.accounting.headers.date,
-    ar.accounting.headers.customer,
-    ar.accounting.headers.taxNumber,
-    ar.accounting.headers.lineDescription,
-    ar.accounting.headers.quantity,
-    ar.accounting.headers.unitPrice,
-    ar.accounting.headers.discount,
-    ar.accounting.headers.vat,
-    ar.accounting.headers.total,
-    ar.accounting.headers.paid,
-    ar.accounting.headers.currency,
+    t.accounting.headers.invoiceNumber,
+    t.accounting.headers.date,
+    t.accounting.headers.customer,
+    t.accounting.headers.taxNumber,
+    t.accounting.headers.lineDescription,
+    t.accounting.headers.quantity,
+    t.accounting.headers.unitPrice,
+    t.accounting.headers.discount,
+    t.accounting.headers.vat,
+    t.accounting.headers.total,
+    t.accounting.headers.paid,
+    t.accounting.headers.currency,
   ];
   const formats: CellFormat[] = [
     'text',
@@ -223,7 +223,7 @@ function buildInvoiceTable(
   }
 
   const totalRow: CellValue[] = new Array<CellValue>(headers.length).fill('');
-  totalRow[4] = ar.accounting.totalRow;
+  totalRow[4] = t.accounting.totalRow;
   totalRow[7] = poundsFromMinor(sum(invoices.map((invoice) => invoice.discount_minor)));
   totalRow[8] = poundsFromMinor(sum(invoices.map((invoice) => invoice.vat_minor)));
   totalRow[9] = poundsFromMinor(sum(invoices.map((invoice) => invoice.total_minor)));
@@ -232,8 +232,8 @@ function buildInvoiceTable(
   return {
     table: {
       section: 'invoices',
-      sheetName: ar.accounting.sheetNames.invoices,
-      fileNameBase: fillTemplate(ar.accounting.fileNames.invoices, {
+      sheetName: t.accounting.sheetNames.invoices,
+      fileNameBase: fillTemplate(t.accounting.fileNames.invoices, {
         from: range.fromKey,
         to: range.toKey,
       }),
@@ -253,37 +253,37 @@ interface ReceiptTableResult {
 
 function buildReceiptTable(collected: AccountingInvoice[], range: ExportRange): ReceiptTableResult {
   const headers = [
-    ar.accounting.headers.receiptNumber,
-    ar.accounting.headers.date,
-    ar.accounting.headers.customer,
-    ar.accounting.headers.taxNumber,
-    ar.accounting.headers.invoiceRef,
-    ar.accounting.headers.description,
-    ar.accounting.headers.amount,
-    ar.accounting.headers.currency,
+    t.accounting.headers.receiptNumber,
+    t.accounting.headers.date,
+    t.accounting.headers.customer,
+    t.accounting.headers.taxNumber,
+    t.accounting.headers.invoiceRef,
+    t.accounting.headers.description,
+    t.accounting.headers.amount,
+    t.accounting.headers.currency,
   ];
   const formats: CellFormat[] = ['text', 'text', 'text', 'text', 'text', 'text', 'money', 'text'];
 
   const dataRows: CellValue[][] = collected.map((invoice) => [
-    fillTemplate(ar.accounting.receiptNumber, { number: invoice.number }),
+    fillTemplate(t.accounting.receiptNumber, { number: invoice.number }),
     invoice.paid_at ? cairoDateKey(new Date(invoice.paid_at)) : '',
     invoice.buyer_name,
     invoice.buyer_tax_number ?? '',
     invoice.number,
-    fillTemplate(ar.accounting.receiptNote, { number: invoice.number }),
+    fillTemplate(t.accounting.receiptNote, { number: invoice.number }),
     poundsFromMinor(invoice.total_minor),
     invoice.currency,
   ]);
 
   const totalRow: CellValue[] = new Array<CellValue>(headers.length).fill('');
-  totalRow[5] = ar.accounting.totalRow;
+  totalRow[5] = t.accounting.totalRow;
   totalRow[6] = poundsFromMinor(sum(collected.map((invoice) => invoice.total_minor)));
 
   return {
     table: {
       section: 'collections',
-      sheetName: ar.accounting.sheetNames.collections,
-      fileNameBase: fillTemplate(ar.accounting.fileNames.collections, {
+      sheetName: t.accounting.sheetNames.collections,
+      fileNameBase: fillTemplate(t.accounting.fileNames.collections, {
         from: range.fromKey,
         to: range.toKey,
       }),
@@ -330,13 +330,13 @@ function aggregateCustomers(invoices: AccountingInvoice[]): CustomerAggregate[] 
 
 function buildCustomerTable(customers: CustomerAggregate[], range: ExportRange): ExportTable {
   const headers = [
-    ar.accounting.headers.customerName,
-    ar.accounting.headers.taxNumber,
-    ar.accounting.headers.invoicesCount,
-    ar.accounting.headers.invoicesTotal,
-    ar.accounting.headers.paidTotal,
-    ar.accounting.headers.outstanding,
-    ar.accounting.headers.currency,
+    t.accounting.headers.customerName,
+    t.accounting.headers.taxNumber,
+    t.accounting.headers.invoicesCount,
+    t.accounting.headers.invoicesTotal,
+    t.accounting.headers.paidTotal,
+    t.accounting.headers.outstanding,
+    t.accounting.headers.currency,
   ];
   const formats: CellFormat[] = ['text', 'text', 'quantity', 'money', 'money', 'money', 'text'];
 
@@ -361,8 +361,8 @@ function buildCustomerTable(customers: CustomerAggregate[], range: ExportRange):
 
   return {
     section: 'customers',
-    sheetName: ar.accounting.sheetNames.customers,
-    fileNameBase: fillTemplate(ar.accounting.fileNames.customers, {
+    sheetName: t.accounting.sheetNames.customers,
+    fileNameBase: fillTemplate(t.accounting.fileNames.customers, {
       from: range.fromKey,
       to: range.toKey,
     }),

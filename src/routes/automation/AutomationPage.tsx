@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDateTime } from '../../lib/format';
 import { fillTemplate } from '../../lib/template';
@@ -76,15 +76,15 @@ export function AutomationPage() {
       const result = await run();
       if (result.failed > 0) {
         notify(
-          fillTemplate(ar.automation.runFailed, {
+          fillTemplate(t.automation.runFailed, {
             fired: result.fired,
             failed: result.failed,
           })
         );
       } else if (result.fired > 0) {
-        notify(fillTemplate(ar.automation.runFired, { count: result.fired }));
+        notify(fillTemplate(t.automation.runFired, { count: result.fired }));
       } else {
-        notify(ar.automation.runNothing);
+        notify(t.automation.runNothing);
       }
     } catch (error) {
       setActionError(mapErrorToArabic(error, 'save'));
@@ -95,7 +95,7 @@ export function AutomationPage() {
     setActionError(null);
     try {
       await updateRule.mutateAsync({ id: rule.id, patch: { is_active: !rule.isActive } });
-      notify(ar.automation.toggleSaved);
+      notify(t.automation.toggleSaved);
     } catch (error) {
       setActionError(mapErrorToArabic(error, 'save'));
     }
@@ -107,7 +107,7 @@ export function AutomationPage() {
     try {
       await deleteRule.mutateAsync(deleteTarget.id);
       setDeleteTarget(null);
-      notify(ar.automation.deleted);
+      notify(t.automation.deleted);
     } catch (error) {
       setActionError(mapErrorToArabic(error, 'save'));
     }
@@ -118,17 +118,17 @@ export function AutomationPage() {
       <div>
         <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
           <AutomationIcon className="h-4 w-4 text-blue-600" />
-          {ar.automation.title}
+          {t.automation.title}
         </h2>
-        <p className="text-xs text-slate-500">{ar.automation.subtitle}</p>
+        <p className="text-xs text-slate-500">{t.automation.subtitle}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="secondary" size="sm" onClick={() => void runNow()} disabled={isRunning}>
-          {isRunning ? ar.automation.runNowBusy : ar.automation.runNow}
+          {isRunning ? t.automation.runNowBusy : t.automation.runNow}
         </Button>
         <Button size="sm" onClick={() => navigate('/automation/new')}>
           <PlusIcon />
-          {ar.automation.newRule}
+          {t.automation.newRule}
         </Button>
       </div>
     </div>
@@ -172,8 +172,8 @@ export function AutomationPage() {
       {headerBlock}
 
       <div className="crm-card space-y-1.5 rounded-xl border-blue-100 bg-blue-50/40 p-4">
-        <p className="text-xs leading-relaxed text-slate-700">{ar.automation.scheduleNote}</p>
-        <p className="text-xs leading-relaxed text-slate-500">{ar.automation.onceNote}</p>
+        <p className="text-xs leading-relaxed text-slate-700">{t.automation.scheduleNote}</p>
+        <p className="text-xs leading-relaxed text-slate-500">{t.automation.onceNote}</p>
       </div>
 
       {actionError ? (
@@ -184,27 +184,27 @@ export function AutomationPage() {
 
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="crm-card rounded-xl p-4">
-          <p className="text-xs text-slate-500">{ar.automation.kpiActive}</p>
+          <p className="text-xs text-slate-500">{t.automation.kpiActive}</p>
           <p className="mt-1 text-xl font-bold text-slate-900">{activeCount}</p>
         </div>
         <div className="crm-card rounded-xl p-4">
-          <p className="text-xs text-slate-500">{ar.automation.kpiRuns}</p>
+          <p className="text-xs text-slate-500">{t.automation.kpiRuns}</p>
           <p className="mt-1 text-xl font-bold text-slate-900">{runs.length}</p>
         </div>
         <div className="crm-card rounded-xl p-4">
-          <p className="text-xs text-slate-500">{ar.automation.kpiLast}</p>
+          <p className="text-xs text-slate-500">{t.automation.kpiLast}</p>
           <p className="mt-1 text-sm font-semibold text-slate-900">
-            {lastRun ? formatCairoDateTime(lastRun) : ar.automation.never}
+            {lastRun ? formatCairoDateTime(lastRun) : t.automation.never}
           </p>
         </div>
       </div>
 
       <div className="space-y-3">
-        <h3 className="text-sm font-semibold text-slate-900">{ar.automation.rulesSection}</h3>
+        <h3 className="text-sm font-semibold text-slate-900">{t.automation.rulesSection}</h3>
         {rules.length === 0 ? (
           <EmptyState
-            message={`${ar.automation.emptyTitle} — ${ar.automation.emptyBody}`}
-            actionLabel={ar.automation.emptyAction}
+            message={`${t.automation.emptyTitle} — ${t.automation.emptyBody}`}
+            actionLabel={t.automation.emptyAction}
             onAction={() => navigate('/automation/new')}
           />
         ) : (
@@ -224,7 +224,7 @@ export function AutomationPage() {
                               : 'bg-slate-100 text-slate-500'
                           }`}
                         >
-                          {rule.isActive ? ar.automation.active : ar.automation.paused}
+                          {rule.isActive ? t.automation.active : t.automation.paused}
                         </span>
                       </div>
                       <p className="text-xs leading-relaxed text-slate-600">
@@ -232,11 +232,11 @@ export function AutomationPage() {
                       </p>
                       <p className="text-[11px] text-slate-400">
                         {stats
-                          ? `${fillTemplate(ar.automation.runCount, { count: stats.count })} · ${fillTemplate(
-                              ar.automation.lastRun,
+                          ? `${fillTemplate(t.automation.runCount, { count: stats.count })} · ${fillTemplate(
+                              t.automation.lastRun,
                               { when: formatCairoDateTime(stats.lastAt) }
                             )}`
-                          : ar.automation.never}
+                          : t.automation.never}
                       </p>
                     </div>
 
@@ -245,7 +245,7 @@ export function AutomationPage() {
                         type="button"
                         role="switch"
                         aria-checked={rule.isActive}
-                        aria-label={rule.isActive ? ar.automation.turnOff : ar.automation.turnOn}
+                        aria-label={rule.isActive ? t.automation.turnOff : t.automation.turnOn}
                         onClick={() => void toggle(rule)}
                         className={`inline-flex h-5 w-9 shrink-0 items-center rounded-full px-0.5 transition-colors duration-200 ${
                           rule.isActive ? 'justify-end bg-blue-600' : 'justify-start bg-slate-300'
@@ -258,13 +258,13 @@ export function AutomationPage() {
                         className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-600 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
                       >
                         <EditIcon className="h-3.5 w-3.5" />
-                        {ar.automation.edit}
+                        {t.automation.edit}
                       </Link>
                       <Button
                         variant="danger"
                         size="sm"
                         onClick={() => setDeleteTarget(rule)}
-                        aria-label={ar.automation.delete}
+                        aria-label={t.automation.delete}
                       >
                         <TrashIcon className="h-3.5 w-3.5" />
                       </Button>
@@ -278,21 +278,21 @@ export function AutomationPage() {
       </div>
 
       <div className="space-y-3">
-        <h3 className="text-sm font-semibold text-slate-900">{ar.automation.logSection}</h3>
+        <h3 className="text-sm font-semibold text-slate-900">{t.automation.logSection}</h3>
         {runs.length === 0 ? (
           <div className="crm-card rounded-xl p-6 text-center text-xs text-slate-500">
-            {ar.automation.logEmpty}
+            {t.automation.logEmpty}
           </div>
         ) : (
           <div className="crm-card overflow-hidden rounded-xl">
             <table className="w-full text-start text-xs">
               <thead className="bg-slate-50 text-[11px] text-slate-500">
                 <tr>
-                  <th className="px-3 py-2 text-start font-medium">{ar.automation.logWhen}</th>
-                  <th className="px-3 py-2 text-start font-medium">{ar.automation.logRule}</th>
-                  <th className="px-3 py-2 text-start font-medium">{ar.automation.logRecord}</th>
-                  <th className="px-3 py-2 text-start font-medium">{ar.automation.logWhat}</th>
-                  <th className="px-3 py-2 text-start font-medium">{ar.automation.logStatus}</th>
+                  <th className="px-3 py-2 text-start font-medium">{t.automation.logWhen}</th>
+                  <th className="px-3 py-2 text-start font-medium">{t.automation.logRule}</th>
+                  <th className="px-3 py-2 text-start font-medium">{t.automation.logRecord}</th>
+                  <th className="px-3 py-2 text-start font-medium">{t.automation.logWhat}</th>
+                  <th className="px-3 py-2 text-start font-medium">{t.automation.logStatus}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -306,7 +306,7 @@ export function AutomationPage() {
                     </td>
                     <td className="px-3 py-2 text-slate-700">
                       <span className="text-slate-400">
-                        {ar.automation.recordTypes[entry.recordType]}:{' '}
+                        {t.automation.recordTypes[entry.recordType]}:{' '}
                       </span>
                       {entry.recordLabel || '—'}
                     </td>
@@ -322,8 +322,8 @@ export function AutomationPage() {
                         }`}
                       >
                         {entry.status === 'done'
-                          ? ar.automation.statusDone
-                          : ar.automation.statusFailed}
+                          ? t.automation.statusDone
+                          : t.automation.statusFailed}
                       </span>
                     </td>
                   </tr>
@@ -336,9 +336,9 @@ export function AutomationPage() {
 
       <ConfirmDialog
         open={deleteTarget !== null}
-        title={ar.automation.deleteTitle}
-        message={ar.automation.deleteMessage}
-        confirmLabel={ar.automation.delete}
+        title={t.automation.deleteTitle}
+        message={t.automation.deleteMessage}
+        confirmLabel={t.automation.delete}
         isPending={deleteRule.isPending}
         onConfirm={() => void confirmDelete()}
         onCancel={() => setDeleteTarget(null)}

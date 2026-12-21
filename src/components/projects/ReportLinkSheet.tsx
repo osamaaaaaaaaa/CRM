@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDate } from '../../lib/format';
 import {
@@ -50,7 +50,7 @@ export function ReportLinkSheet({
       });
       setToken(created);
       setLabel('');
-      notify(ar.reportLink.created);
+      notify(t.reportLink.created);
     } catch (caught) {
       setError(mapErrorToArabic(caught, 'save'));
     }
@@ -60,7 +60,7 @@ export function ReportLinkSheet({
     setError(null);
     try {
       await revokeLink.mutateAsync(id);
-      notify(ar.reportLink.revokedToast);
+      notify(t.reportLink.revokedToast);
     } catch (caught) {
       setError(mapErrorToArabic(caught, 'save'));
     } finally {
@@ -72,7 +72,7 @@ export function ReportLinkSheet({
     if (!url) return;
     try {
       await navigator.clipboard.writeText(url);
-      notify(ar.reportLink.copied);
+      notify(t.reportLink.copied);
     } catch {
       // A browser that refuses the clipboard still shows the address to copy by hand.
     }
@@ -82,63 +82,63 @@ export function ReportLinkSheet({
     <Sheet
       open={open}
       onClose={onClose}
-      title={ar.reportLink.title}
-      subtitle={ar.reportLink.body}
+      title={t.reportLink.title}
+      subtitle={t.reportLink.body}
       size="lg"
       footer={
         <Button variant="secondary" onClick={onClose}>
-          {ar.common.close}
+          {t.common.close}
         </Button>
       }
     >
       <div className="space-y-4">
         <div className="grid grid-cols-2 gap-3">
           <Input
-            label={ar.reportLink.periodLabel}
+            label={t.reportLink.periodLabel}
             type="number"
             min={1}
             max={365}
             value={periodDays}
-            suffix={ar.reportLink.daysSuffix}
+            suffix={t.reportLink.daysSuffix}
             onChange={(event) => setPeriodDays(event.target.value)}
           />
           <Input
-            label={ar.reportLink.validLabel}
+            label={t.reportLink.validLabel}
             type="number"
             min={1}
             max={365}
             value={validDays}
-            suffix={ar.reportLink.daysSuffix}
+            suffix={t.reportLink.daysSuffix}
             onChange={(event) => setValidDays(event.target.value)}
           />
         </div>
         <Input
-          label={ar.reportLink.labelLabel}
+          label={t.reportLink.labelLabel}
           value={label}
           onChange={(event) => setLabel(event.target.value)}
         />
         <Button onClick={() => void submit()} disabled={createLink.isPending}>
-          {ar.reportLink.create}
+          {t.reportLink.create}
         </Button>
         {error ? <p className="text-xs font-medium text-rose-600">{error}</p> : null}
 
         {url ? (
           <div className="space-y-1.5 rounded-lg border border-emerald-200 bg-emerald-50/60 p-3">
-            <p className="text-xs font-semibold text-emerald-900">{ar.reportLink.created}</p>
+            <p className="text-xs font-semibold text-emerald-900">{t.reportLink.created}</p>
             <p className="break-all text-[11px] text-emerald-800" dir="ltr">
               {url}
             </p>
             <Button variant="secondary" size="sm" onClick={() => void copy()}>
               <CopyIcon />
-              {ar.reportLink.copy}
+              {t.reportLink.copy}
             </Button>
           </div>
         ) : null}
 
         <div className="space-y-2 border-t border-slate-100 pt-3">
-          <p className="text-xs font-semibold text-slate-800">{ar.reportLink.existing}</p>
+          <p className="text-xs font-semibold text-slate-800">{t.reportLink.existing}</p>
           {(linksQuery.data ?? []).length === 0 ? (
-            <p className="text-[11px] text-slate-400">{ar.reportLink.empty}</p>
+            <p className="text-[11px] text-slate-400">{t.reportLink.empty}</p>
           ) : (
             <ul className="divide-y divide-slate-100">
               {(linksQuery.data ?? []).map((link) => (
@@ -148,17 +148,17 @@ export function ReportLinkSheet({
                 >
                   <div className="min-w-0">
                     <p className="text-xs font-medium text-slate-800">
-                      {link.label ?? ar.reportLink.title}
+                      {link.label ?? t.reportLink.title}
                     </p>
                     <p className="text-[11px] text-slate-500 tabular-nums">
-                      {ar.reportLink.expires}: {formatCairoDate(link.expires_at)}
-                      {link.revoked_at ? ` · ${ar.reportLink.revoked}` : ''}
+                      {t.reportLink.expires}: {formatCairoDate(link.expires_at)}
+                      {link.revoked_at ? ` · ${t.reportLink.revoked}` : ''}
                     </p>
                   </div>
                   {!link.revoked_at ? (
                     <button
                       type="button"
-                      aria-label={ar.reportLink.revoke}
+                      aria-label={t.reportLink.revoke}
                       onClick={() => setRevokeTarget(link.id)}
                       disabled={revokeLink.isPending}
                       className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-rose-50 hover:text-rose-600"
@@ -175,9 +175,9 @@ export function ReportLinkSheet({
 
       <ConfirmDialog
         open={revokeTarget !== null}
-        title={ar.reportLink.revokeTitle}
-        message={ar.reportLink.revokeBody}
-        confirmLabel={ar.reportLink.revoke}
+        title={t.reportLink.revokeTitle}
+        message={t.reportLink.revokeBody}
+        confirmLabel={t.reportLink.revoke}
         isPending={revokeLink.isPending}
         onConfirm={() => {
           if (revokeTarget) void revoke(revokeTarget);

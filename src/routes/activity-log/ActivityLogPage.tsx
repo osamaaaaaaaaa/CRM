@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { useTeamQuery } from '../../features/team/queries';
 import { emailLocalPart, personName } from '../../features/team/names';
 import { fillTemplate } from '../../lib/template';
@@ -57,7 +57,7 @@ function changeLines(
 
   return row.changed_fields.slice(0, 3).map((field) => ({
     key: field,
-    text: fillTemplate(ar.activityLog.changedLine, {
+    text: fillTemplate(t.activityLog.changedLine, {
       field: fieldLabel(field),
       before: formatFieldValue(row.table_name, field, before?.[field] ?? null, people),
       after: formatFieldValue(row.table_name, field, after?.[field] ?? null, people),
@@ -79,8 +79,8 @@ function ChangeLines({ row, people }: { row: ActivityLogRow; people: Record<stri
             <>
               <span className="font-medium text-slate-700">
                 {row.action === 'insert'
-                  ? ar.activityLog.insertedRecord
-                  : ar.activityLog.deletedRecord}
+                  ? t.activityLog.insertedRecord
+                  : t.activityLog.deletedRecord}
               </span>
               {': '}
               <span className="text-slate-800">{line.text}</span>
@@ -90,7 +90,7 @@ function ChangeLines({ row, people }: { row: ActivityLogRow; people: Record<stri
       ))}
       {row.action === 'update' && hidden > 0 ? (
         <li className="text-[11px] text-slate-400">
-          {fillTemplate(ar.activityLog.moreFields, { count: hidden })}
+          {fillTemplate(t.activityLog.moreFields, { count: hidden })}
         </li>
       ) : null}
     </ul>
@@ -156,12 +156,12 @@ export function ActivityLogPage({ tenantRole }: { tenantRole: string | null }) {
   }, [actorsQuery.data, nameForActor]);
 
   const personOptions = useMemo<SelectOption[]>(() => {
-    const options: SelectOption[] = [{ value: EMPTY_VALUE, label: ar.activityLog.personAll }];
+    const options: SelectOption[] = [{ value: EMPTY_VALUE, label: t.activityLog.personAll }];
     for (const actor of actorsQuery.data ?? []) {
       if (!actor.actor_id) continue;
       options.push({
         value: actor.actor_id,
-        label: nameForActor(actor.actor_email) || ar.activityLog.systemActor,
+        label: nameForActor(actor.actor_email) || t.activityLog.systemActor,
         sublabel: String(actor.events),
       });
     }
@@ -170,7 +170,7 @@ export function ActivityLogPage({ tenantRole }: { tenantRole: string | null }) {
 
   const tableOptions = useMemo<SelectOption[]>(
     () => [
-      { value: EMPTY_VALUE, label: ar.activityLog.tableAll },
+      { value: EMPTY_VALUE, label: t.activityLog.tableAll },
       ...AUDITED_TABLES.map((name) => ({ value: name, label: tableLabel(name) })),
     ],
     []
@@ -186,7 +186,7 @@ export function ActivityLogPage({ tenantRole }: { tenantRole: string | null }) {
   const columns: Array<Column<ActivityLogRow>> = [
     {
       key: 'when',
-      header: ar.activityLog.colWhen,
+      header: t.activityLog.colWhen,
       sortKey: 'occurred_at',
       cell: (row) => (
         <span className="text-xs whitespace-nowrap text-slate-500 tabular-nums">
@@ -196,12 +196,12 @@ export function ActivityLogPage({ tenantRole }: { tenantRole: string | null }) {
     },
     {
       key: 'who',
-      header: ar.activityLog.colWho,
+      header: t.activityLog.colWho,
       hideBelow: 'sm',
       cell: (row) => (
         <div className="min-w-0">
           <span className="block text-xs font-medium text-slate-700" dir="ltr">
-            {row.actor_email ?? ar.activityLog.systemActor}
+            {row.actor_email ?? t.activityLog.systemActor}
           </span>
           {row.actor_role ? (
             <span className="mt-1 inline-block">
@@ -213,7 +213,7 @@ export function ActivityLogPage({ tenantRole }: { tenantRole: string | null }) {
     },
     {
       key: 'action',
-      header: ar.activityLog.colAction,
+      header: t.activityLog.colAction,
       cell: (row) => (
         <span
           className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap ${actionTone(
@@ -226,7 +226,7 @@ export function ActivityLogPage({ tenantRole }: { tenantRole: string | null }) {
     },
     {
       key: 'record',
-      header: ar.activityLog.colRecord,
+      header: t.activityLog.colRecord,
       hideBelow: 'md',
       cell: (row) => {
         const path = recordPath(row.table_name, row.record_id);
@@ -237,7 +237,7 @@ export function ActivityLogPage({ tenantRole }: { tenantRole: string | null }) {
             </span>
             {path ? (
               <Link to={path} className="mt-0.5 block text-[11px] text-blue-600 hover:underline">
-                {ar.activityLog.openRecord}
+                {t.activityLog.openRecord}
               </Link>
             ) : (
               <span className="mt-0.5 block font-mono text-[10px] text-slate-400" dir="ltr">
@@ -250,7 +250,7 @@ export function ActivityLogPage({ tenantRole }: { tenantRole: string | null }) {
     },
     {
       key: 'change',
-      header: ar.activityLog.colChange,
+      header: t.activityLog.colChange,
       cell: (row) => <ChangeLines row={row} people={people} />,
     },
   ];
@@ -258,53 +258,53 @@ export function ActivityLogPage({ tenantRole }: { tenantRole: string | null }) {
   return (
     <section className="space-y-5">
       <div>
-        <h2 className="text-lg font-bold text-slate-900">{ar.activityLog.title}</h2>
-        <p className="text-xs text-slate-500">{ar.activityLog.subtitle}</p>
+        <h2 className="text-lg font-bold text-slate-900">{t.activityLog.title}</h2>
+        <p className="text-xs text-slate-500">{t.activityLog.subtitle}</p>
       </div>
 
       <div className="crm-card rounded-xl p-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <SearchableSelect
-            label={ar.activityLog.personLabel}
+            label={t.activityLog.personLabel}
             value={actorId}
             onChange={(value) => state.setFilter('actor', value)}
             options={personOptions}
             size="sm"
           />
           <SearchableSelect
-            label={ar.activityLog.tableLabel}
+            label={t.activityLog.tableLabel}
             value={table}
             onChange={(value) => state.setFilter('table', value)}
             options={tableOptions}
             size="sm"
           />
           <DateField
-            label={ar.activityLog.fromLabel}
+            label={t.activityLog.fromLabel}
             value={from}
             onChange={(day) => state.setFilter('from', day)}
           />
           <DateField
-            label={ar.activityLog.toLabel}
+            label={t.activityLog.toLabel}
             value={to}
             onChange={(day) => state.setFilter('to', day)}
           />
         </div>
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[11px] text-slate-400">{ar.activityLog.dateHint}</p>
+          <p className="text-[11px] text-slate-400">{t.activityLog.dateHint}</p>
           <Button
             variant="secondary"
             size="sm"
             disabled={!hasFilters}
             onClick={() => state.clearFilters()}
           >
-            {ar.activityLog.clearButton}
+            {t.activityLog.clearButton}
           </Button>
         </div>
 
         {invalidRange ? (
           <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs font-medium text-amber-800">
-            {ar.activityLog.invalidRange}
+            {t.activityLog.invalidRange}
           </p>
         ) : null}
       </div>
@@ -320,7 +320,7 @@ export function ActivityLogPage({ tenantRole }: { tenantRole: string | null }) {
         )
       ) : logQuery.isSuccess && total === 0 && !hasFilters ? (
         <div className="crm-card rounded-xl">
-          <EmptyState message={ar.activityLog.empty} />
+          <EmptyState message={t.activityLog.empty} />
         </div>
       ) : (
         <DataTable
@@ -330,7 +330,7 @@ export function ActivityLogPage({ tenantRole }: { tenantRole: string | null }) {
           isLoading={logQuery.isPending}
           isFetching={logQuery.isFetching}
           isFiltered={hasFilters}
-          emptyMessage={hasFilters ? ar.activityLog.emptyFiltered : ar.activityLog.empty}
+          emptyMessage={hasFilters ? t.activityLog.emptyFiltered : t.activityLog.empty}
           rowKey={(row) => String(row.id)}
           sort={state.sort}
           dir={state.dir}
@@ -355,7 +355,7 @@ export function ActivityLogPage({ tenantRole }: { tenantRole: string | null }) {
                   <span className="font-semibold text-slate-800">{tableLabel(row.table_name)}</span>
                   {path ? (
                     <Link to={path} className="text-[11px] text-blue-600 hover:underline">
-                      {ar.activityLog.openRecord}
+                      {t.activityLog.openRecord}
                     </Link>
                   ) : (
                     <span className="font-mono text-[10px] text-slate-400" dir="ltr">
@@ -364,7 +364,7 @@ export function ActivityLogPage({ tenantRole }: { tenantRole: string | null }) {
                   )}
                 </div>
                 <p className="truncate text-[11px] text-slate-500" dir="ltr">
-                  {row.actor_email ?? ar.activityLog.systemActor}
+                  {row.actor_email ?? t.activityLog.systemActor}
                 </p>
                 <ChangeLines row={row} people={people} />
               </div>

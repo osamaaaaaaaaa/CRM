@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDate, formatMoneyEGP } from '../../lib/format';
 import type { Project } from '../../features/projects/types';
@@ -48,7 +48,7 @@ export function ProjectsPage() {
   const columns: Array<Column<Project>> = [
     {
       key: 'name',
-      header: ar.projects.colName,
+      header: t.projects.colName,
       sortKey: 'name',
       cell: (project) => (
         <div className="min-w-0">
@@ -66,14 +66,14 @@ export function ProjectsPage() {
     },
     {
       key: 'location',
-      header: ar.projects.colLocation,
+      header: t.projects.colLocation,
       sortKey: 'location',
       hideBelow: 'sm',
       cell: (project) => <span className="text-xs text-slate-600">{project.location ?? '—'}</span>,
     },
     {
       key: 'units',
-      header: ar.projects.colUnits,
+      header: t.projects.colUnits,
       align: 'end',
       cell: (project) => {
         const stat = statsById.get(project.id);
@@ -87,7 +87,7 @@ export function ProjectsPage() {
                 {formatMoneyEGP(stat.min_price_minor)} - {formatMoneyEGP(stat.max_price_minor)}
               </p>
             ) : (
-              <p className="text-[11px] text-slate-400">{ar.projects.noPriceRange}</p>
+              <p className="text-[11px] text-slate-400">{t.projects.noPriceRange}</p>
             )}
           </div>
         );
@@ -95,7 +95,7 @@ export function ProjectsPage() {
     },
     {
       key: 'start',
-      header: ar.projects.colStartDate,
+      header: t.projects.colStartDate,
       sortKey: 'start_date',
       hideBelow: 'md',
       cell: (project) => (
@@ -106,14 +106,14 @@ export function ProjectsPage() {
     },
     {
       key: 'actions',
-      header: ar.common.actions,
+      header: t.common.actions,
       align: 'end',
       cell: (project) => (
         <Link
           to={`/projects/${project.id}`}
           className="text-xs font-semibold text-blue-600 hover:underline"
         >
-          {ar.projects.openButton}
+          {t.projects.openButton}
         </Link>
       ),
     },
@@ -125,12 +125,12 @@ export function ProjectsPage() {
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">{ar.projects.title}</h2>
-          <p className="text-xs text-slate-500">{ar.projects.subtitle}</p>
+          <h2 className="text-lg font-bold text-slate-900">{t.projects.title}</h2>
+          <p className="text-xs text-slate-500">{t.projects.subtitle}</p>
         </div>
         <Button onClick={() => navigate('/projects/new')}>
           <PlusIcon />
-          {ar.projects.addButton}
+          {t.projects.addButton}
         </Button>
       </div>
 
@@ -139,7 +139,7 @@ export function ProjectsPage() {
           <SearchField
             value={state.searchInput}
             onChange={state.setSearchInput}
-            placeholder={ar.projects.searchPlaceholder}
+            placeholder={t.projects.searchPlaceholder}
           />
         </div>
       </div>
@@ -151,8 +151,8 @@ export function ProjectsPage() {
         />
       ) : projectsQuery.isSuccess && total === 0 && !state.isFiltered ? (
         <EmptyState
-          message={ar.projects.empty}
-          actionLabel={ar.projects.addButton}
+          message={t.projects.empty}
+          actionLabel={t.projects.addButton}
           onAction={() => navigate('/projects/new')}
         />
       ) : (
@@ -163,7 +163,7 @@ export function ProjectsPage() {
           isLoading={projectsQuery.isPending}
           isFetching={projectsQuery.isFetching}
           isFiltered={state.isFiltered}
-          emptyMessage={ar.projects.empty}
+          emptyMessage={t.projects.empty}
           rowKey={(project) => project.id}
           sort={state.sort}
           dir={state.dir}

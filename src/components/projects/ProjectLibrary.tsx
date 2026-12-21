@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { mapErrorToArabic } from '../../lib/errors';
 import { fillTemplate } from '../../lib/template';
 import { formatMoneyEGP, parseEgpToMinor } from '../../lib/format';
@@ -23,12 +23,12 @@ import { useToast } from '../ui/useToast';
 import { PlusIcon, TrashIcon } from '../ui/Icons';
 
 const UNIT_TYPE_OPTIONS: SelectOption[] = (
-  Object.keys(ar.units.types) as Array<keyof typeof ar.units.types>
-).map((key) => ({ value: String(key), label: ar.units.types[key] }));
+  Object.keys(t.units.types) as Array<keyof typeof t.units.types>
+).map((key) => ({ value: String(key), label: t.units.types[key] }));
 
 const MATERIAL_KIND_OPTIONS: SelectOption[] = (
-  Object.keys(ar.projects.materialKinds) as Array<keyof typeof ar.projects.materialKinds>
-).map((key) => ({ value: String(key), label: ar.projects.materialKinds[key] }));
+  Object.keys(t.projects.materialKinds) as Array<keyof typeof t.projects.materialKinds>
+).map((key) => ({ value: String(key), label: t.projects.materialKinds[key] }));
 
 interface ProjectLibraryProps {
   project: Project;
@@ -100,7 +100,7 @@ export function ProjectLibrary({ project, canManage }: ProjectLibraryProps) {
   async function submitPrice() {
     setError(null);
     if (!priceName.trim()) {
-      setError(ar.projects.libraryErrors.priceName);
+      setError(t.projects.libraryErrors.priceName);
       return;
     }
     try {
@@ -114,7 +114,7 @@ export function ProjectLibrary({ project, canManage }: ProjectLibraryProps) {
         price_per_sqm_minor: pricePerSqm ? (parseEgpToMinor(pricePerSqm) ?? null) : null,
         notes: null,
       });
-      notify(ar.projects.librarySaved);
+      notify(t.projects.librarySaved);
       setSheet(null);
       resetForms();
     } catch (caught) {
@@ -125,7 +125,7 @@ export function ProjectLibrary({ project, canManage }: ProjectLibraryProps) {
   async function submitPlan() {
     setError(null);
     if (!planName.trim()) {
-      setError(ar.projects.libraryErrors.planName);
+      setError(t.projects.libraryErrors.planName);
       return;
     }
     try {
@@ -136,7 +136,7 @@ export function ProjectLibrary({ project, canManage }: ProjectLibraryProps) {
         installments_per_year: Number(perYear || '1'),
         notes: null,
       });
-      notify(ar.projects.librarySaved);
+      notify(t.projects.librarySaved);
       setSheet(null);
       resetForms();
     } catch (caught) {
@@ -147,7 +147,7 @@ export function ProjectLibrary({ project, canManage }: ProjectLibraryProps) {
   async function submitMaterial() {
     setError(null);
     if (!materialTitle.trim() || !materialUrl.trim()) {
-      setError(ar.projects.libraryErrors.material);
+      setError(t.projects.libraryErrors.material);
       return;
     }
     try {
@@ -156,7 +156,7 @@ export function ProjectLibrary({ project, canManage }: ProjectLibraryProps) {
         kind: materialKind,
         url: materialUrl.trim(),
       });
-      notify(ar.projects.librarySaved);
+      notify(t.projects.librarySaved);
       setSheet(null);
       resetForms();
     } catch (caught) {
@@ -168,7 +168,7 @@ export function ProjectLibrary({ project, canManage }: ProjectLibraryProps) {
     if (!deleteTarget) return;
     try {
       await removeRow.mutateAsync(deleteTarget);
-      notify(ar.projects.librarySaved);
+      notify(t.projects.librarySaved);
     } catch (caught) {
       setError(mapErrorToArabic(caught, 'save'));
     } finally {
@@ -185,33 +185,33 @@ export function ProjectLibrary({ project, canManage }: ProjectLibraryProps) {
       <div className="crm-card overflow-hidden rounded-xl">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
           <div>
-            <h3 className="text-sm font-bold text-slate-900">{ar.projects.priceListTitle}</h3>
-            <p className="text-[11px] text-slate-500">{ar.projects.priceListHint}</p>
+            <h3 className="text-sm font-bold text-slate-900">{t.projects.priceListTitle}</h3>
+            <p className="text-[11px] text-slate-500">{t.projects.priceListHint}</p>
           </div>
           {canManage ? (
             <Button variant="secondary" size="sm" onClick={() => setSheet('price')}>
               <PlusIcon />
-              {ar.projects.addPriceRow}
+              {t.projects.addPriceRow}
             </Button>
           ) : null}
         </div>
         {unitTypesQuery.isLoading ? (
-          <p className="px-4 py-6 text-center text-xs text-slate-400">{ar.app.loading}</p>
+          <p className="px-4 py-6 text-center text-xs text-slate-400">{t.app.loading}</p>
         ) : unitTypes.length === 0 ? (
           <p className="px-4 py-6 text-center text-xs text-slate-400">
-            {ar.projects.priceListEmpty}
+            {t.projects.priceListEmpty}
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-start text-xs">
               <thead className="bg-slate-50/70 text-slate-500">
                 <tr>
-                  <th className="px-4 py-2 text-start font-medium">{ar.projects.priceRowName}</th>
-                  <th className="px-3 py-2 text-start font-medium">{ar.units.typeLabel}</th>
-                  <th className="px-3 py-2 text-start font-medium">{ar.projects.areaFromLabel}</th>
-                  <th className="px-3 py-2 text-start font-medium">{ar.projects.priceFromLabel}</th>
+                  <th className="px-4 py-2 text-start font-medium">{t.projects.priceRowName}</th>
+                  <th className="px-3 py-2 text-start font-medium">{t.units.typeLabel}</th>
+                  <th className="px-3 py-2 text-start font-medium">{t.projects.areaFromLabel}</th>
+                  <th className="px-3 py-2 text-start font-medium">{t.projects.priceFromLabel}</th>
                   <th className="px-3 py-2 text-start font-medium">
-                    {ar.projects.pricePerSqmLabel}
+                    {t.projects.pricePerSqmLabel}
                   </th>
                   {canManage ? <th className="px-3 py-2" /> : null}
                 </tr>
@@ -224,7 +224,7 @@ export function ProjectLibrary({ project, canManage }: ProjectLibraryProps) {
                       {row.bedrooms !== null ? (
                         <span className="text-[11px] text-slate-400">
                           {' · '}
-                          {row.bedrooms} {ar.units.roomsSuffix}
+                          {row.bedrooms} {t.units.roomsSuffix}
                         </span>
                       ) : null}
                     </td>
@@ -247,7 +247,7 @@ export function ProjectLibrary({ project, canManage }: ProjectLibraryProps) {
                       <td className="px-3 py-2 text-end">
                         <button
                           type="button"
-                          aria-label={ar.projects.removeRow}
+                          aria-label={t.projects.removeRow}
                           onClick={() =>
                             setDeleteTarget({ table: 'project_unit_types', id: row.id })
                           }
@@ -267,17 +267,17 @@ export function ProjectLibrary({ project, canManage }: ProjectLibraryProps) {
 
       <div className="crm-card overflow-hidden rounded-xl">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
-          <h3 className="text-sm font-bold text-slate-900">{ar.projects.paymentPlansTitle}</h3>
+          <h3 className="text-sm font-bold text-slate-900">{t.projects.paymentPlansTitle}</h3>
           {canManage ? (
             <Button variant="secondary" size="sm" onClick={() => setSheet('plan')}>
               <PlusIcon />
-              {ar.projects.addPaymentPlan}
+              {t.projects.addPaymentPlan}
             </Button>
           ) : null}
         </div>
         {plans.length === 0 ? (
           <p className="px-4 py-6 text-center text-xs text-slate-400">
-            {ar.projects.paymentPlansEmpty}
+            {t.projects.paymentPlansEmpty}
           </p>
         ) : (
           <ul className="divide-y divide-slate-100">
@@ -289,7 +289,7 @@ export function ProjectLibrary({ project, canManage }: ProjectLibraryProps) {
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-slate-900">{plan.name}</p>
                   <p className="text-[11px] text-slate-500">
-                    {fillTemplate(ar.projects.planSummary, {
+                    {fillTemplate(t.projects.planSummary, {
                       down: plan.down_payment_bp / 100,
                       years: plan.years,
                       perYear: plan.installments_per_year,
@@ -299,7 +299,7 @@ export function ProjectLibrary({ project, canManage }: ProjectLibraryProps) {
                 {canManage ? (
                   <button
                     type="button"
-                    aria-label={ar.projects.removeRow}
+                    aria-label={t.projects.removeRow}
                     onClick={() => setDeleteTarget({ table: 'project_payment_plans', id: plan.id })}
                     className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-rose-50 hover:text-rose-600"
                   >
@@ -315,19 +315,19 @@ export function ProjectLibrary({ project, canManage }: ProjectLibraryProps) {
       <div className="crm-card overflow-hidden rounded-xl">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
           <div>
-            <h3 className="text-sm font-bold text-slate-900">{ar.projects.materialsTitle}</h3>
-            <p className="text-[11px] text-slate-500">{ar.projects.materialsHint}</p>
+            <h3 className="text-sm font-bold text-slate-900">{t.projects.materialsTitle}</h3>
+            <p className="text-[11px] text-slate-500">{t.projects.materialsHint}</p>
           </div>
           {canManage ? (
             <Button variant="secondary" size="sm" onClick={() => setSheet('material')}>
               <PlusIcon />
-              {ar.projects.addMaterial}
+              {t.projects.addMaterial}
             </Button>
           ) : null}
         </div>
         {materials.length === 0 ? (
           <p className="px-4 py-6 text-center text-xs text-slate-400">
-            {ar.projects.materialsEmpty}
+            {t.projects.materialsEmpty}
           </p>
         ) : (
           <ul className="divide-y divide-slate-100">
@@ -346,15 +346,15 @@ export function ProjectLibrary({ project, canManage }: ProjectLibraryProps) {
                     {material.title}
                   </a>
                   <p className="text-[11px] text-slate-500">
-                    {ar.projects.materialKinds[
-                      material.kind as keyof typeof ar.projects.materialKinds
+                    {t.projects.materialKinds[
+                      material.kind as keyof typeof t.projects.materialKinds
                     ] ?? material.kind}
                   </p>
                 </div>
                 {canManage ? (
                   <button
                     type="button"
-                    aria-label={ar.projects.removeRow}
+                    aria-label={t.projects.removeRow}
                     onClick={() => setDeleteTarget({ table: 'project_materials', id: material.id })}
                     className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-rose-50 hover:text-rose-600"
                   >
@@ -370,62 +370,62 @@ export function ProjectLibrary({ project, canManage }: ProjectLibraryProps) {
       <Sheet
         open={sheet === 'price'}
         onClose={() => setSheet(null)}
-        title={ar.projects.addPriceRow}
+        title={t.projects.addPriceRow}
         footer={
           <>
             <Button variant="secondary" onClick={() => setSheet(null)}>
-              {ar.common.cancel}
+              {t.common.cancel}
             </Button>
             <Button onClick={() => void submitPrice()} disabled={addUnitType.isPending}>
-              {ar.common.save}
+              {t.common.save}
             </Button>
           </>
         }
       >
         <div className="space-y-3">
           <Input
-            label={ar.projects.priceRowName}
+            label={t.projects.priceRowName}
             value={priceName}
-            placeholder={ar.projects.priceRowNamePlaceholder}
+            placeholder={t.projects.priceRowNamePlaceholder}
             onChange={(event) => setPriceName(event.target.value)}
           />
           <SearchableSelect
-            label={ar.units.typeLabel}
+            label={t.units.typeLabel}
             value={priceType}
             onChange={setPriceType}
             options={UNIT_TYPE_OPTIONS}
           />
           <div className="grid grid-cols-2 gap-3">
             <Input
-              label={ar.projects.bedroomsLabel}
+              label={t.projects.bedroomsLabel}
               value={bedrooms}
               inputMode="numeric"
               onChange={(event) => setBedrooms(event.target.value)}
             />
             <Input
-              label={ar.projects.areaFromLabel}
+              label={t.projects.areaFromLabel}
               value={areaFrom}
               inputMode="decimal"
               onChange={(event) => setAreaFrom(event.target.value)}
             />
             <Input
-              label={ar.projects.areaToLabel}
+              label={t.projects.areaToLabel}
               value={areaTo}
               inputMode="decimal"
               onChange={(event) => setAreaTo(event.target.value)}
             />
             <Input
-              label={ar.projects.priceFromLabel}
+              label={t.projects.priceFromLabel}
               value={priceFrom}
               inputMode="decimal"
-              suffix="ج.م."
+              suffix={t.common.currencySuffix}
               onChange={(event) => setPriceFrom(event.target.value)}
             />
             <Input
-              label={ar.projects.pricePerSqmLabel}
+              label={t.projects.pricePerSqmLabel}
               value={pricePerSqm}
               inputMode="decimal"
-              suffix="ج.م."
+              suffix={t.common.currencySuffix}
               onChange={(event) => setPricePerSqm(event.target.value)}
             />
           </div>
@@ -436,40 +436,40 @@ export function ProjectLibrary({ project, canManage }: ProjectLibraryProps) {
       <Sheet
         open={sheet === 'plan'}
         onClose={() => setSheet(null)}
-        title={ar.projects.addPaymentPlan}
+        title={t.projects.addPaymentPlan}
         footer={
           <>
             <Button variant="secondary" onClick={() => setSheet(null)}>
-              {ar.common.cancel}
+              {t.common.cancel}
             </Button>
             <Button onClick={() => void submitPlan()} disabled={addPlan.isPending}>
-              {ar.common.save}
+              {t.common.save}
             </Button>
           </>
         }
       >
         <div className="space-y-3">
           <Input
-            label={ar.projects.planNameLabel}
+            label={t.projects.planNameLabel}
             value={planName}
             onChange={(event) => setPlanName(event.target.value)}
           />
           <div className="grid grid-cols-3 gap-3">
             <Input
-              label={ar.projects.downPaymentLabel}
+              label={t.projects.downPaymentLabel}
               value={downPayment}
               inputMode="decimal"
               suffix="%"
               onChange={(event) => setDownPayment(event.target.value)}
             />
             <Input
-              label={ar.projects.yearsLabel}
+              label={t.projects.yearsLabel}
               value={years}
               inputMode="numeric"
               onChange={(event) => setYears(event.target.value)}
             />
             <Input
-              label={ar.projects.installmentsPerYearLabel}
+              label={t.projects.installmentsPerYearLabel}
               value={perYear}
               inputMode="numeric"
               onChange={(event) => setPerYear(event.target.value)}
@@ -482,32 +482,32 @@ export function ProjectLibrary({ project, canManage }: ProjectLibraryProps) {
       <Sheet
         open={sheet === 'material'}
         onClose={() => setSheet(null)}
-        title={ar.projects.addMaterial}
+        title={t.projects.addMaterial}
         footer={
           <>
             <Button variant="secondary" onClick={() => setSheet(null)}>
-              {ar.common.cancel}
+              {t.common.cancel}
             </Button>
             <Button onClick={() => void submitMaterial()} disabled={addMaterial.isPending}>
-              {ar.common.save}
+              {t.common.save}
             </Button>
           </>
         }
       >
         <div className="space-y-3">
           <Input
-            label={ar.projects.materialTitleLabel}
+            label={t.projects.materialTitleLabel}
             value={materialTitle}
             onChange={(event) => setMaterialTitle(event.target.value)}
           />
           <SearchableSelect
-            label={ar.projects.materialKindLabel}
+            label={t.projects.materialKindLabel}
             value={materialKind}
             onChange={setMaterialKind}
             options={MATERIAL_KIND_OPTIONS}
           />
           <Input
-            label={ar.projects.materialUrlLabel}
+            label={t.projects.materialUrlLabel}
             value={materialUrl}
             inputMode="url"
             placeholder="https://"
@@ -519,9 +519,9 @@ export function ProjectLibrary({ project, canManage }: ProjectLibraryProps) {
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
-        title={ar.projects.confirmRemoveTitle}
-        message={ar.projects.confirmRemoveMessage}
-        confirmLabel={ar.projects.removeRow}
+        title={t.projects.confirmRemoveTitle}
+        message={t.projects.confirmRemoveMessage}
+        confirmLabel={t.projects.removeRow}
         onCancel={() => setDeleteTarget(null)}
         onConfirm={() => void confirmDelete()}
       />

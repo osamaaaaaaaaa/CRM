@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import { formatCairoDate, formatMoneyEGP } from '../../lib/format';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
@@ -95,7 +95,7 @@ export function AccountingExportPage({ tenantRole }: { tenantRole: string | null
         const workbook = await tablesToWorkbook(chosen.map((section) => build.tables[section]));
         downloadBlob(
           workbook,
-          `${fillTemplate(ar.accounting.fileNames.workbook, {
+          `${fillTemplate(t.accounting.fileNames.workbook, {
             from: bounds.fromKey,
             to: bounds.toKey,
           })}.xlsx`
@@ -108,9 +108,9 @@ export function AccountingExportPage({ tenantRole }: { tenantRole: string | null
           await wait(250);
         }
       }
-      notify(ar.accounting.downloaded);
+      notify(t.accounting.downloaded);
     } catch {
-      setDownloadError(ar.accounting.downloadFailed);
+      setDownloadError(t.accounting.downloadFailed);
     } finally {
       setIsBuilding(false);
     }
@@ -119,13 +119,13 @@ export function AccountingExportPage({ tenantRole }: { tenantRole: string | null
   return (
     <section className="space-y-5">
       <div>
-        <h2 className="text-lg font-bold text-slate-900">{ar.accounting.title}</h2>
-        <p className="text-xs text-slate-500">{ar.accounting.subtitle}</p>
+        <h2 className="text-lg font-bold text-slate-900">{t.accounting.title}</h2>
+        <p className="text-xs text-slate-500">{t.accounting.subtitle}</p>
       </div>
 
       <div className="crm-card rounded-xl p-3.5 sm:p-4 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold text-slate-500">{ar.accounting.rangeLabel}</span>
+          <span className="text-xs font-semibold text-slate-500">{t.accounting.rangeLabel}</span>
           <div className="flex flex-wrap gap-1.5">
             {RANGE_PRESETS.map((key) => {
               const active = key === preset;
@@ -141,7 +141,7 @@ export function AccountingExportPage({ tenantRole }: { tenantRole: string | null
                       : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                   }`}
                 >
-                  {ar.reports.presets[key]}
+                  {t.reports.presets[key]}
                 </button>
               );
             })}
@@ -151,28 +151,28 @@ export function AccountingExportPage({ tenantRole }: { tenantRole: string | null
         {preset === 'custom' ? (
           <div className="grid max-w-sm grid-cols-2 gap-2">
             <DateField
-              label={ar.accounting.customFrom}
+              label={t.accounting.customFrom}
               value={customFrom}
               onChange={setCustomFrom}
             />
-            <DateField label={ar.accounting.customTo} value={customTo} onChange={setCustomTo} />
+            <DateField label={t.accounting.customTo} value={customTo} onChange={setCustomTo} />
           </div>
         ) : null}
 
         <p className="text-[11px] text-slate-400">
-          {fillTemplate(ar.accounting.rangeSummary, {
+          {fillTemplate(t.accounting.rangeSummary, {
             from: formatCairoDate(bounds.fromIso),
             to: formatCairoDate(cairoDayStartIso(bounds.toKey)),
             days: bounds.days,
           })}
           {' — '}
-          {ar.accounting.rangeHint}
+          {t.accounting.rangeHint}
         </p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="crm-card rounded-xl p-4 space-y-2">
-          <h3 className="text-sm font-bold text-slate-900">{ar.accounting.sectionsTitle}</h3>
+          <h3 className="text-sm font-bold text-slate-900">{t.accounting.sectionsTitle}</h3>
           {EXPORT_SECTIONS.map((section) => (
             <label
               key={section}
@@ -189,10 +189,10 @@ export function AccountingExportPage({ tenantRole }: { tenantRole: string | null
               />
               <span className="min-w-0">
                 <span className="block text-xs font-semibold text-slate-800">
-                  {ar.accounting.sections[section]}
+                  {t.accounting.sections[section]}
                 </span>
                 <span className="block text-[11px] leading-relaxed text-slate-500">
-                  {ar.accounting.sectionsHint[section]}
+                  {t.accounting.sectionsHint[section]}
                 </span>
               </span>
             </label>
@@ -200,7 +200,7 @@ export function AccountingExportPage({ tenantRole }: { tenantRole: string | null
         </div>
 
         <div className="crm-card rounded-xl p-4 space-y-2">
-          <h3 className="text-sm font-bold text-slate-900">{ar.accounting.formatTitle}</h3>
+          <h3 className="text-sm font-bold text-slate-900">{t.accounting.formatTitle}</h3>
           <div className="flex flex-wrap gap-1.5">
             {FORMATS.map((key) => {
               const active = key === format;
@@ -216,30 +216,30 @@ export function AccountingExportPage({ tenantRole }: { tenantRole: string | null
                       : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                   }`}
                 >
-                  {ar.accounting.formats[key]}
+                  {t.accounting.formats[key]}
                 </button>
               );
             })}
           </div>
           <p className="text-[11px] leading-relaxed text-slate-500">
-            {ar.accounting.formatHint[format]}
+            {t.accounting.formatHint[format]}
           </p>
           <ul className="space-y-1 pt-1 text-[11px] leading-relaxed text-slate-400">
-            <li>{ar.accounting.noteTotalRow}</li>
-            <li>{ar.accounting.noteTax}</li>
-            <li>{ar.accounting.noteReceipts}</li>
+            <li>{t.accounting.noteTotalRow}</li>
+            <li>{t.accounting.noteTax}</li>
+            <li>{t.accounting.noteReceipts}</li>
           </ul>
         </div>
       </div>
 
       {nothingToExport ? (
-        <EmptyState message={ar.accounting.empty} />
+        <EmptyState message={t.accounting.empty} />
       ) : summary && build ? (
         <div className="crm-card rounded-xl p-4 space-y-3" data-testid="accounting-summary">
           <div className="flex items-start justify-between gap-3">
-            <h3 className="text-sm font-bold text-slate-900">{ar.accounting.summaryTitle}</h3>
+            <h3 className="text-sm font-bold text-slate-900">{t.accounting.summaryTitle}</h3>
             <span className="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
-              {fillTemplate(ar.accounting.summaryRange, {
+              {fillTemplate(t.accounting.summaryRange, {
                 from: summary.fromKey,
                 to: summary.toKey,
               })}
@@ -249,23 +249,23 @@ export function AccountingExportPage({ tenantRole }: { tenantRole: string | null
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="rounded-lg border border-slate-100 bg-slate-50/60 p-3">
               <p className="text-[11px] font-semibold text-slate-500">
-                {ar.accounting.sections.invoices}
+                {t.accounting.sections.invoices}
               </p>
               <p className="text-sm font-bold text-slate-900">
-                {fillTemplate(ar.accounting.summaryInvoices, {
+                {fillTemplate(t.accounting.summaryInvoices, {
                   count: summary.invoiceCount,
                   total: formatMoneyEGP(summary.invoiceTotalMinor),
                 })}
               </p>
               <p className="text-[11px] leading-relaxed text-slate-500">
-                {fillTemplate(ar.accounting.summaryInvoicesHint, {
+                {fillTemplate(t.accounting.summaryInvoicesHint, {
                   lines: summary.lineCount,
                   drafts: summary.draftCount,
                   noLines: summary.invoicesWithoutLines,
                 })}
               </p>
               <p className="text-[11px] leading-relaxed text-slate-500">
-                {fillTemplate(ar.accounting.summaryTax, {
+                {fillTemplate(t.accounting.summaryTax, {
                   vat: formatMoneyEGP(summary.vatTotalMinor),
                   discount: formatMoneyEGP(summary.discountTotalMinor),
                 })}
@@ -274,28 +274,28 @@ export function AccountingExportPage({ tenantRole }: { tenantRole: string | null
 
             <div className="rounded-lg border border-slate-100 bg-slate-50/60 p-3">
               <p className="text-[11px] font-semibold text-slate-500">
-                {ar.accounting.sections.collections}
+                {t.accounting.sections.collections}
               </p>
               <p className="text-sm font-bold text-slate-900">
-                {fillTemplate(ar.accounting.summaryReceipts, {
+                {fillTemplate(t.accounting.summaryReceipts, {
                   count: summary.receiptCount,
                   total: formatMoneyEGP(summary.receiptTotalMinor),
                 })}
               </p>
               <p className="text-[11px] leading-relaxed text-slate-500">
-                {ar.accounting.summaryReceiptsHint}
+                {t.accounting.summaryReceiptsHint}
               </p>
             </div>
 
             <div className="rounded-lg border border-slate-100 bg-slate-50/60 p-3">
               <p className="text-[11px] font-semibold text-slate-500">
-                {ar.accounting.sections.customers}
+                {t.accounting.sections.customers}
               </p>
               <p className="text-sm font-bold text-slate-900">
-                {fillTemplate(ar.accounting.summaryCustomers, { count: summary.customerCount })}
+                {fillTemplate(t.accounting.summaryCustomers, { count: summary.customerCount })}
               </p>
               <p className="text-[11px] leading-relaxed text-slate-500">
-                {fillTemplate(ar.accounting.summaryPaidInFile, {
+                {fillTemplate(t.accounting.summaryPaidInFile, {
                   paid: formatMoneyEGP(summary.paidInFileMinor),
                 })}
               </p>
@@ -304,13 +304,13 @@ export function AccountingExportPage({ tenantRole }: { tenantRole: string | null
 
           {build.failedCheck ? (
             <p className="rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs font-medium text-rose-700">
-              {fillTemplate(ar.accounting.checksFailed, {
-                reason: ar.accounting.checks[build.failedCheck.key],
+              {fillTemplate(t.accounting.checksFailed, {
+                reason: t.accounting.checks[build.failedCheck.key],
               })}
             </p>
           ) : (
             <p className="rounded-lg border border-emerald-200 bg-emerald-50 p-2.5 text-xs font-medium text-emerald-700">
-              {fillTemplate(ar.accounting.checksOk, { count: build.checks.length })}
+              {fillTemplate(t.accounting.checksOk, { count: build.checks.length })}
             </p>
           )}
 
@@ -320,10 +320,10 @@ export function AccountingExportPage({ tenantRole }: { tenantRole: string | null
 
           <div className="flex flex-wrap items-center gap-2">
             <Button onClick={() => void handleDownload()} disabled={blocked || isBuilding}>
-              {isBuilding ? ar.accounting.preparing : ar.accounting.download}
+              {isBuilding ? t.accounting.preparing : t.accounting.download}
             </Button>
             {chosen.length === 0 ? (
-              <span className="text-[11px] text-slate-400">{ar.accounting.selectSection}</span>
+              <span className="text-[11px] text-slate-400">{t.accounting.selectSection}</span>
             ) : null}
           </div>
         </div>

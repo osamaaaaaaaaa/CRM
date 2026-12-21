@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '../../components/ui/Button';
 import { Sheet } from '../../components/ui/Sheet';
 import { ErrorState, LoadingState } from '../../components/ui/StateView';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import {
   MailError,
   disconnectMailbox,
@@ -12,7 +12,7 @@ import {
 } from '../../features/mail/client';
 import { useMailStatusQuery } from '../../features/mail/queries';
 
-const copy = ar.mail.personal;
+const copy = t.mail.personal;
 
 export function PersonalMailPage() {
   const query = useMailStatusQuery();
@@ -32,8 +32,8 @@ export function PersonalMailPage() {
   const [failure, setFailure] = useState(
     returned && (!returned.code || !returned.state)
       ? returned.denied
-        ? ar.mail.results.denied
-        : ar.mail.results.state
+        ? t.mail.results.denied
+        : t.mail.results.state
       : ''
   );
   const handled = useRef(false);
@@ -52,10 +52,10 @@ export function PersonalMailPage() {
       })
       .catch((error: unknown) => {
         if (error instanceof MailError && error.code === 'invalid_state')
-          setFailure(ar.mail.results.state);
+          setFailure(t.mail.results.state);
         else if (error instanceof MailError && error.code === 'consent_incomplete')
           setFailure(copy.needBoth);
-        else setFailure(ar.mail.results.error);
+        else setFailure(t.mail.results.error);
       })
       .finally(() => setBusy(false));
   }, [cache, returned]);
@@ -69,12 +69,12 @@ export function PersonalMailPage() {
         const { providerRevoked } = await disconnectMailbox();
         setOpen(false);
         await cache.invalidateQueries({ queryKey: ['mail'] });
-        setNotice(providerRevoked ? ar.mail.disconnected : copy.disconnectedLocally);
+        setNotice(providerRevoked ? t.mail.disconnected : copy.disconnectedLocally);
       } else {
         window.location.assign(await fetchMailConnectUrl());
       }
     } catch {
-      setFailure(ar.mail.errors.generic);
+      setFailure(t.mail.errors.generic);
     } finally {
       setBusy(false);
     }
@@ -99,13 +99,13 @@ export function PersonalMailPage() {
       {query.isPending ? (
         <LoadingState />
       ) : query.isError ? (
-        <ErrorState message={ar.mail.errors.generic} onRetry={() => void query.refetch()} />
+        <ErrorState message={t.mail.errors.generic} onRetry={() => void query.refetch()} />
       ) : (
         <article className="crm-card flex flex-wrap items-center justify-between gap-3 rounded-xl p-4">
           <div>
             <h3 className="text-sm font-bold text-slate-900">{copy.provider}</h3>
             <p className="text-sm text-slate-600">
-              {query.data.connected ? <bdi>{query.data.address}</bdi> : ar.mail.notConnectedTitle}
+              {query.data.connected ? <bdi>{query.data.address}</bdi> : t.mail.notConnectedTitle}
             </p>
             {!query.data.configured ? (
               <p className="text-sm text-slate-600">{copy.unavailable}</p>
@@ -113,20 +113,20 @@ export function PersonalMailPage() {
           </div>
           {query.data.configured || query.data.connected ? (
             <Button type="button" variant="secondary" disabled={busy} onClick={() => setOpen(true)}>
-              {query.data.connected ? ar.mail.disconnect : ar.mail.connect}
+              {query.data.connected ? t.mail.disconnect : t.mail.connect}
             </Button>
           ) : null}
         </article>
       )}
       <Sheet
         open={open}
-        title={query.data?.connected ? ar.mail.disconnect : ar.mail.connect}
+        title={query.data?.connected ? t.mail.disconnect : t.mail.connect}
         onClose={() => {
           if (!busy) setOpen(false);
         }}
         footer={
           <Button type="button" disabled={busy} onClick={() => void change()}>
-            {busy ? ar.mail.loading : query.data?.connected ? ar.mail.disconnect : ar.mail.connect}
+            {busy ? t.mail.loading : query.data?.connected ? t.mail.disconnect : t.mail.connect}
           </Button>
         }
       >

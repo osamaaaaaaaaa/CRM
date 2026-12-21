@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { SearchField } from './table/SearchField';
 
 export interface ListToolbarProps {
@@ -42,10 +42,10 @@ export function ListToolbar({
         <button
           type="button"
           onClick={onOpenFilters}
-          aria-label={ar.list.filtersLabel}
+          aria-label={t.list.filtersLabel}
           className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:text-slate-900"
         >
-          {ar.list.filtersLabel}
+          {t.list.filtersLabel}
           {activeFilters > 0 ? (
             <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-600 px-1 text-[10px] font-bold text-white tabular-nums">
               {activeFilters}

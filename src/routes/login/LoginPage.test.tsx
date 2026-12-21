@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 
 /**
  * The sign-in screen has to tell the truth about what happened.
@@ -33,10 +33,10 @@ function renderPage(path = '/login') {
   );
 }
 
-async function submit(email: string, password: string, button: string = ar.auth.signInButton) {
+async function submit(email: string, password: string, button: string = t.auth.signInButton) {
   const user = userEvent.setup();
-  await user.type(screen.getByLabelText(ar.auth.emailLabel), email);
-  await user.type(screen.getByLabelText(ar.auth.passwordLabel), password);
+  await user.type(screen.getByLabelText(t.auth.emailLabel), email);
+  await user.type(screen.getByLabelText(t.auth.passwordLabel), password);
   await user.click(screen.getByRole('button', { name: button }));
 }
 
@@ -56,8 +56,8 @@ describe('the sign-in screen', () => {
     renderPage();
     await submit('owner@example.test', 'wrong-password');
 
-    await waitFor(() => expect(screen.getByText(ar.auth.errors.wrongCredentials)).toBeTruthy());
-    expect(screen.queryByText(ar.errors.genericLoad)).toBeNull();
+    await waitFor(() => expect(screen.getByText(t.auth.errors.wrongCredentials)).toBeTruthy());
+    expect(screen.queryByText(t.errors.genericLoad)).toBeNull();
     expect(screen.queryByText(/invalid_credentials/)).toBeNull();
     expect(screen.queryByText(/Invalid login credentials/)).toBeNull();
   });
@@ -71,9 +71,9 @@ describe('the sign-in screen', () => {
     renderPage();
     await submit('owner@example.test', 'wrong-password');
 
-    await waitFor(() => expect(screen.getByText(ar.auth.errors.unreachable)).toBeTruthy());
-    expect(screen.queryByText(ar.auth.errors.wrongCredentials)).toBeNull();
-    expect(screen.queryByText(ar.errors.genericLoad)).toBeNull();
+    await waitFor(() => expect(screen.getByText(t.auth.errors.unreachable)).toBeTruthy());
+    expect(screen.queryByText(t.auth.errors.wrongCredentials)).toBeNull();
+    expect(screen.queryByText(t.errors.genericLoad)).toBeNull();
   });
 
   it('asks for the address to be confirmed before signing in', async () => {
@@ -86,8 +86,8 @@ describe('the sign-in screen', () => {
     renderPage();
     await submit('owner@example.test', 'a-real-password');
 
-    await waitFor(() => expect(screen.getByText(ar.auth.errors.emailNotConfirmed)).toBeTruthy());
-    expect(screen.queryByText(ar.errors.genericLoad)).toBeNull();
+    await waitFor(() => expect(screen.getByText(t.auth.errors.emailNotConfirmed)).toBeTruthy());
+    expect(screen.queryByText(t.errors.genericLoad)).toBeNull();
   });
 
   it('says to sign in instead when the address already has an account', async () => {
@@ -98,10 +98,10 @@ describe('the sign-in screen', () => {
       message: 'User already registered',
     });
     renderPage('/login?mode=signup');
-    await submit('owner@example.test', 'a-real-password', ar.auth.signUpButton);
+    await submit('owner@example.test', 'a-real-password', t.auth.signUpButton);
 
-    await waitFor(() => expect(screen.getByText(ar.auth.errors.emailTaken)).toBeTruthy());
-    expect(screen.queryByText(ar.errors.genericLoad)).toBeNull();
+    await waitFor(() => expect(screen.getByText(t.auth.errors.emailTaken)).toBeTruthy());
+    expect(screen.queryByText(t.errors.genericLoad)).toBeNull();
   });
 
   it('keeps a failure nobody named a sentence that fits a failure', async () => {
@@ -114,13 +114,13 @@ describe('the sign-in screen', () => {
     renderPage();
     await submit('owner@example.test', 'a-real-password');
 
-    await waitFor(() => expect(screen.getByText(ar.auth.errors.generic)).toBeTruthy());
-    expect(screen.queryByText(ar.errors.genericLoad)).toBeNull();
-    expect(screen.queryByText(ar.auth.errors.wrongCredentials)).toBeNull();
+    await waitFor(() => expect(screen.getByText(t.auth.errors.generic)).toBeTruthy());
+    expect(screen.queryByText(t.errors.genericLoad)).toBeNull();
+    expect(screen.queryByText(t.auth.errors.wrongCredentials)).toBeNull();
   });
 
   it('puts no code and no English word in any of its sentences', () => {
-    for (const sentence of Object.values(ar.auth.errors)) {
+    for (const sentence of Object.values(t.auth.errors)) {
       expect(sentence).not.toMatch(/[A-Za-z]/);
     }
   });

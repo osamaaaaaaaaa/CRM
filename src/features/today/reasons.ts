@@ -8,9 +8,10 @@
  * records hold none of these is not on the list at all, which is why there is no
  * «لم يتم التواصل» catch-all — that sentence would be a row with no work behind it.
  */
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import { cairoDateKey } from '../reminders/schedule';
+import { sentenceNumberLocale } from '../../lib/locale';
 
 /** A touch is something said to the customer; a note or a task is not. */
 export const CONTACT_KINDS = ['call', 'whatsapp', 'meeting', 'email'] as const;
@@ -177,24 +178,24 @@ export function leadScore(reason: TodayReason, facts: LeadFacts): number {
   return facts.priority === 'high' ? urgency + PRIORITY_BONUS : urgency;
 }
 
-const arabicNumber = new Intl.NumberFormat('ar-EG', { useGrouping: false });
+const arabicNumber = new Intl.NumberFormat(sentenceNumberLocale(), { useGrouping: false });
 
 /** A count the way the sentence around it reads it: «يوم»، «يومين»، «٦ أيام». */
 function dayPhrase(days: number): string {
-  if (days === 1) return ar.today.units.day;
-  if (days === 2) return ar.today.units.twoDays;
-  return fillTemplate(ar.today.units.days, { count: arabicNumber.format(days) });
+  if (days === 1) return t.today.units.day;
+  if (days === 2) return t.today.units.twoDays;
+  return fillTemplate(t.today.units.days, { count: arabicNumber.format(days) });
 }
 
 function unitPhrase(visits: number): string {
-  if (visits === 1) return ar.today.units.oneUnit;
-  if (visits === 2) return ar.today.units.twoUnits;
-  return fillTemplate(ar.today.units.units, { count: arabicNumber.format(visits) });
+  if (visits === 1) return t.today.units.oneUnit;
+  if (visits === 2) return t.today.units.twoUnits;
+  return fillTemplate(t.today.units.units, { count: arabicNumber.format(visits) });
 }
 
 function attemptPhrase(attempts: number): string {
-  if (attempts === 2) return ar.today.units.twoAttempts;
-  return fillTemplate(ar.today.units.attempts, { count: arabicNumber.format(attempts) });
+  if (attempts === 2) return t.today.units.twoAttempts;
+  return fillTemplate(t.today.units.attempts, { count: arabicNumber.format(attempts) });
 }
 
 /** The one line under the client's name: the fact that put them here, in their own numbers. */
@@ -203,28 +204,28 @@ export function describeReason(reason: TodayReason): string {
   switch (reason.kind) {
     case 'quote_silent':
       return reason.quoteNumber
-        ? fillTemplate(ar.today.reasons.quoteSilent, { number: reason.quoteNumber, when })
-        : fillTemplate(ar.today.reasons.quoteSilentPlain, { when });
+        ? fillTemplate(t.today.reasons.quoteSilent, { number: reason.quoteNumber, when })
+        : fillTemplate(t.today.reasons.quoteSilentPlain, { when });
     case 'follow_up_overdue':
-      return fillTemplate(ar.today.reasons.followUpOverdue, { when });
+      return fillTemplate(t.today.reasons.followUpOverdue, { when });
     case 'follow_up_today':
-      return ar.today.reasons.followUpToday;
+      return t.today.reasons.followUpToday;
     case 'callback_promised':
-      return fillTemplate(ar.today.reasons.callbackPromised, { when });
+      return fillTemplate(t.today.reasons.callbackPromised, { when });
     case 'no_answer_repeat':
-      return fillTemplate(ar.today.reasons.noAnswerRepeat, {
+      return fillTemplate(t.today.reasons.noAnswerRepeat, {
         attempts: attemptPhrase(reason.attempts ?? NO_ANSWER_ATTEMPTS),
         when,
       });
     case 'visit_silent':
-      return fillTemplate(ar.today.reasons.visitSilent, {
+      return fillTemplate(t.today.reasons.visitSilent, {
         visits: unitPhrase(reason.visits ?? 1),
         when,
       });
     case 'awaiting_first_call':
       return reason.days === 0
-        ? ar.today.reasons.awaitingFirstCallToday
-        : fillTemplate(ar.today.reasons.awaitingFirstCall, { when });
+        ? t.today.reasons.awaitingFirstCallToday
+        : fillTemplate(t.today.reasons.awaitingFirstCall, { when });
   }
 }
 
@@ -246,17 +247,17 @@ export function describeInvoiceReason(
 ): string {
   const when = dayPhrase(daysLate);
   if (invoiceCount > 1) {
-    return fillTemplate(ar.today.reasons.invoiceMany, {
+    return fillTemplate(t.today.reasons.invoiceMany, {
       count: arabicNumber.format(invoiceCount),
       when,
     });
   }
   if (invoiceNumber) {
-    return fillTemplate(ar.today.reasons.invoiceLate, { number: invoiceNumber, when });
+    return fillTemplate(t.today.reasons.invoiceLate, { number: invoiceNumber, when });
   }
-  return fillTemplate(ar.today.reasons.invoiceLatePlain, { when });
+  return fillTemplate(t.today.reasons.invoiceLatePlain, { when });
 }
 
 export function describeDealStill(daysStill: number): string {
-  return fillTemplate(ar.today.reasons.dealStill, { when: dayPhrase(daysStill) });
+  return fillTemplate(t.today.reasons.dealStill, { when: dayPhrase(daysStill) });
 }

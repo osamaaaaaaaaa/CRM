@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { formatMoneyEGP } from '../../lib/format';
 import { fillTemplate } from '../../lib/template';
 import type { PipelineStage } from '../deals/types';
@@ -89,56 +89,56 @@ export interface RuleContext {
 
 function stageName(context: RuleContext, stageId: string): string {
   const stage = context.stages.find((row) => row.id === stageId);
-  return stage ? stage.name : ar.automation.unknownStage;
+  return stage ? stage.name : t.automation.unknownStage;
 }
 
 function memberName(context: RuleContext, userId: string): string {
   const member = context.members.find((row) => row.user_id === userId);
-  return member ? member.email : ar.automation.unknownMember;
+  return member ? member.email : t.automation.unknownMember;
 }
 
 /** The whole-grammar phrases: one per choice, so a translator never sees a glued fragment. */
 function reminderDaysPhrase(dueInDays: number): string {
-  const table = ar.automation.reminderDue as Record<string, string>;
+  const table = t.automation.reminderDue as Record<string, string>;
   return (
-    table[String(dueInDays)] ?? fillTemplate(ar.automation.reminderDueOther, { days: dueInDays })
+    table[String(dueInDays)] ?? fillTemplate(t.automation.reminderDueOther, { days: dueInDays })
   );
 }
 
 function daysLatePhrase(days: number): string {
-  const table = ar.automation.daysLatePhrases as Record<string, string>;
-  return table[String(days)] ?? fillTemplate(ar.automation.daysLateOther, { days });
+  const table = t.automation.daysLatePhrases as Record<string, string>;
+  return table[String(days)] ?? fillTemplate(t.automation.daysLateOther, { days });
 }
 
 export function describeTrigger(rule: AutomationRule, context: RuleContext): string {
   switch (rule.triggerType) {
     case 'deal_stage':
-      return fillTemplate(ar.automation.triggerPhrases.deal_stage, {
+      return fillTemplate(t.automation.triggerPhrases.deal_stage, {
         stage: rule.triggerStageId
           ? stageName(context, rule.triggerStageId)
-          : ar.automation.unknownStage,
+          : t.automation.unknownStage,
       });
     case 'lead_created':
-      return ar.automation.triggerPhrases.lead_created;
+      return t.automation.triggerPhrases.lead_created;
     case 'invoice_overdue':
-      return ar.automation.triggerPhrases.invoice_overdue;
+      return t.automation.triggerPhrases.invoice_overdue;
   }
 }
 
 export function describeCondition(condition: RuleCondition): string {
   switch (condition.kind) {
     case 'deal_amount_at_least':
-      return fillTemplate(ar.automation.conditionPhrases.deal_amount_at_least, {
+      return fillTemplate(t.automation.conditionPhrases.deal_amount_at_least, {
         amount: formatMoneyEGP(condition.amountMinor),
       });
     case 'lead_source_is': {
-      const sources = ar.common.sources as Record<string, string>;
-      return fillTemplate(ar.automation.conditionPhrases.lead_source_is, {
+      const sources = t.common.sources as Record<string, string>;
+      return fillTemplate(t.automation.conditionPhrases.lead_source_is, {
         source: sources[condition.source] ?? condition.source,
       });
     }
     case 'invoice_days_late_at_least':
-      return fillTemplate(ar.automation.conditionPhrases.invoice_days_late_at_least, {
+      return fillTemplate(t.automation.conditionPhrases.invoice_days_late_at_least, {
         days: daysLatePhrase(condition.days),
       });
   }
@@ -147,15 +147,15 @@ export function describeCondition(condition: RuleCondition): string {
 export function describeAction(action: RuleAction, context: RuleContext): string {
   switch (action.kind) {
     case 'create_reminder':
-      return fillTemplate(ar.automation.actionPhrases.create_reminder, {
+      return fillTemplate(t.automation.actionPhrases.create_reminder, {
         days: reminderDaysPhrase(action.dueInDays),
       });
     case 'assign_owner':
-      return fillTemplate(ar.automation.actionPhrases.assign_owner, {
+      return fillTemplate(t.automation.actionPhrases.assign_owner, {
         member: memberName(context, action.userId),
       });
     case 'move_stage':
-      return fillTemplate(ar.automation.actionPhrases.move_stage, {
+      return fillTemplate(t.automation.actionPhrases.move_stage, {
         stage: stageName(context, action.stageId),
       });
   }
@@ -166,5 +166,5 @@ export function describeRule(rule: AutomationRule, context: RuleContext): string
   const parts = [describeTrigger(rule, context)];
   if (rule.condition) parts.push(describeCondition(rule.condition));
   for (const action of rule.actions) parts.push(describeAction(action, context));
-  return parts.join(ar.common.listSeparator);
+  return parts.join(t.common.listSeparator);
 }

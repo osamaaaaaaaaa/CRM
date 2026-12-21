@@ -1,4 +1,4 @@
-import { ar } from '../../../i18n/ar';
+import { t } from '../../../i18n';
 import {
   normalizeEmail,
   normalizePhone,
@@ -216,7 +216,7 @@ export function normalizeSource(value: unknown): string | null {
   if (!text) return null;
 
   const key = normalizeHeaderKey(text);
-  const sources: Record<string, string> = ar.common.sources;
+  const sources: Record<string, string> = t.common.sources;
 
   for (const [sourceValue, label] of Object.entries(sources)) {
     if (normalizeHeaderKey(label) === key || normalizeHeaderKey(sourceValue) === key) {

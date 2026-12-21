@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import {
@@ -20,7 +20,10 @@ import {
 } from '../../features/customFields/queries';
 import { fieldsForEntity, isEmptyCustomValue } from '../../features/customFields/validate';
 import { CustomFieldValues } from '../../components/customFields/CustomFieldValues';
-import { useLeadDistributionQuery } from '../../features/distribution/queries';
+import {
+  useLeadDistributionInfoQuery,
+  useLeadDistributionQuery,
+} from '../../features/distribution/queries';
 import { useAssignLeadOwnerMutation } from '../../features/distribution/mutations';
 import {
   useConvertLeadMutation,
@@ -29,7 +32,7 @@ import {
 } from '../../features/leads/mutations';
 import { useActivitiesQuery } from '../../features/activities/queries';
 import { canWriteFollowUp } from '../../features/activities/permissions';
-import { canManageTenant, canWriteBusiness } from '../../features/auth/permissions';
+import { canManageTenant, canWriteBusiness, canWriteLeads } from '../../features/auth/permissions';
 import { FollowUpLog } from '../../components/activities/FollowUpLog';
 import { DuplicateLeadNotice } from '../../components/leads/DuplicateLeadNotice';
 import { useTenantModules } from '../../features/modules/api';
@@ -83,6 +86,7 @@ export function LeadDetailPage({
   const customFieldsQuery = useCustomFieldsQuery();
   const customValuesQuery = useEntityCustomFieldValuesQuery('lead');
   const distributionQuery = useLeadDistributionQuery();
+  const distributionInfoQuery = useLeadDistributionInfoQuery(id ?? '');
   const assignOwner = useAssignLeadOwnerMutation();
   const matchSummary = useMatchSummary('lead', id ?? '', { enabled: isEnabled('units') });
 
@@ -125,13 +129,25 @@ export function LeadDetailPage({
   // The person's name as the app prints it everywhere: their membership name, then the
   // name on their account, then the handle from their address. Never the address.
   const ownerName = ownerMember
-    ? personName(ownerMember, ar.leads.unassignedOwner)
+    ? personName(ownerMember, t.leads.unassignedOwner)
     : lead.owner_id
-      ? ar.leads.unknownOwner
-      : ar.leads.unassignedOwner;
+      ? t.leads.unknownOwner
+      : t.leads.unassignedOwner;
   const canAssign =
     (tenantRole === 'owner' || tenantRole === 'admin' || tenantRole === 'sales') &&
     distributionQuery.data?.enabled === true;
+  // Why this lead's owner is this person, as the distribution trigger recorded it. A lead that
+  // was created with an owner, or before distribution was switched on, has nothing to show.
+  const distributionInfo = distributionInfoQuery.data;
+  const distributionLine = distributionInfo?.reason
+    ? distributionInfo.reason === 'by_source'
+      ? fillTemplate(t.distribution.leadReasonBySource, { value: distributionInfo.matched ?? '' })
+      : distributionInfo.reason === 'by_area'
+        ? fillTemplate(t.distribution.leadReasonByArea, { value: distributionInfo.matched ?? '' })
+        : distributionInfo.reason === 'manual'
+          ? t.distribution.leadReasonManual
+          : t.distribution.leadReasonRoundRobin
+    : null;
   const whatsappTarget: WhatsAppTarget = {
     kind: 'lead',
     recordId: lead.id,
@@ -161,12 +177,15 @@ export function LeadDetailPage({
   const canWhatsApp = Boolean(lead.whatsapp ?? lead.phone);
   const canEmail = Boolean(lead.email);
   const canWrite = canWriteBusiness(tenantRole);
+  // Editing a lead is the marketing desk's one write; converting, deleting and nudging stay
+  // with the desks that own the record.
+  const canEditLead = canWriteLeads(tenantRole);
 
   async function handleDelete() {
     setActionError(null);
     try {
       await deleteLead.mutateAsync(lead.id);
-      notify(ar.common.toastDeleted);
+      notify(t.common.toastDeleted);
       navigate('/leads', { replace: true });
     } catch (error) {
       setActionError(mapErrorToArabic(error, 'save'));
@@ -184,7 +203,7 @@ export function LeadDetailPage({
         dealTitle: dealTitle.trim() || lead.company_name || lead.name,
         dealAmountMinor: parseEgpToMinor(dealAmountEgp) ?? lead.amount_minor ?? 0,
       });
-      notify(ar.common.toastLeadConverted);
+      notify(t.common.toastLeadConverted);
       navigate(`/contacts/${contactId}`);
     } catch (error) {
       setActionError(mapErrorToArabic(error, 'save'));
@@ -197,8 +216,8 @@ export function LeadDetailPage({
         const member = memberId ? (members.find((row) => row.user_id === memberId) ?? null) : null;
         notify(
           member
-            ? fillTemplate(ar.distribution.assignToast, { member: personName(member) })
-            : ar.distribution.emptyRotation
+            ? fillTemplate(t.distribution.assignToast, { member: personName(member) })
+            : t.distribution.emptyRotation
         );
       },
       // A refused rotation (no members, no permission, a lead already owned) used to leave the
@@ -217,7 +236,7 @@ export function LeadDetailPage({
           className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
         >
           <ArrowBackIcon />
-          <span>{ar.leads.backToList}</span>
+          <span>{t.leads.backToList}</span>
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -227,7 +246,7 @@ export function LeadDetailPage({
               className="inline-flex h-8 items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-3 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
             >
               <CheckIcon />
-              <span>{ar.leads.viewConvertedContact}</span>
+              <span>{t.leads.viewConvertedContact}</span>
             </Link>
           ) : canWrite ? (
             <Button
@@ -240,7 +259,7 @@ export function LeadDetailPage({
               }}
             >
               <ConvertIcon />
-              {ar.leads.convertAction}
+              {t.leads.convertAction}
             </Button>
           ) : null}
           {canWrite ? (
@@ -249,7 +268,7 @@ export function LeadDetailPage({
           {canWrite ? (
             <Button variant="danger" size="sm" onClick={() => setDeleteOpen(true)}>
               <TrashIcon />
-              {ar.common.delete}
+              {t.common.delete}
             </Button>
           ) : null}
         </div>
@@ -280,7 +299,7 @@ export function LeadDetailPage({
                     formatSourceLabel(lead.source)}
                 </p>
                 <p className="pt-0.5 text-xs text-slate-400">
-                  {fillTemplate(ar.leads.addedOn, { date: formatCairoDate(lead.created_at) })}
+                  {fillTemplate(t.leads.addedOn, { date: formatCairoDate(lead.created_at) })}
                 </p>
               </div>
             </div>
@@ -288,12 +307,12 @@ export function LeadDetailPage({
             <div className="w-full sm:w-48">
               <SearchableSelect
                 size="sm"
-                label={ar.leads.statusLabel}
+                label={t.leads.statusLabel}
                 value={lead.status}
                 options={LEAD_STATUS_OPTIONS}
                 onChange={(next) => {
                   updateLead.mutate({ id: lead.id, patch: { status: next } });
-                  notify(ar.common.toastStatusUpdated);
+                  notify(t.common.toastStatusUpdated);
                 }}
               />
             </div>
@@ -308,12 +327,12 @@ export function LeadDetailPage({
                 className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 shadow-2xs transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
               >
                 <PhoneIcon />
-                <span>{ar.leads.callAction}</span>
+                <span>{t.leads.callAction}</span>
               </a>
             ) : (
-              <Button variant="secondary" size="sm" disabled title={ar.leads.noPhoneHint}>
+              <Button variant="secondary" size="sm" disabled title={t.leads.noPhoneHint}>
                 <PhoneIcon />
-                {ar.leads.callAction}
+                {t.leads.callAction}
               </Button>
             )}
 
@@ -323,8 +342,8 @@ export function LeadDetailPage({
                 aiRecord={buildLeadSnapshot(lead, activitiesQuery.data ?? [])}
               />
             ) : (
-              <Button variant="secondary" size="sm" disabled title={ar.leads.noWhatsAppHint}>
-                {ar.whatsapp.action}
+              <Button variant="secondary" size="sm" disabled title={t.leads.noWhatsAppHint}>
+                {t.whatsapp.action}
               </Button>
             )}
 
@@ -332,31 +351,31 @@ export function LeadDetailPage({
               canEmail ? (
                 <MailLauncher target={mailTarget} />
               ) : (
-                <Button variant="secondary" size="sm" disabled title={ar.leads.noEmailHint}>
+                <Button variant="secondary" size="sm" disabled title={t.leads.noEmailHint}>
                   <MailIcon />
-                  {ar.mail.action}
+                  {t.mail.action}
                 </Button>
               )
             ) : null}
 
-            {canWrite ? (
+            {canEditLead ? (
               <Button
                 variant="secondary"
                 size="sm"
                 onClick={() => navigate(`/leads/${lead.id}/edit`)}
               >
                 <EditIcon />
-                {ar.common.edit}
+                {t.common.edit}
               </Button>
             ) : null}
 
             {isEnabled('units') ? (
               <Button variant="secondary" size="sm" onClick={() => setMatchOpen(true)}>
                 <SparkleIcon />
-                {ar.matching.openAction}
+                {t.matching.openAction}
                 {matchSummary.hasCriteria ? (
                   <span
-                    aria-label={fillTemplate(ar.matching.resultsCount, {
+                    aria-label={fillTemplate(t.matching.resultsCount, {
                       count: matchSummary.count,
                     })}
                     className="ms-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-blue-600/10 px-1.5 text-[11px] font-bold text-blue-700 tabular-nums"
@@ -371,7 +390,7 @@ export function LeadDetailPage({
           {/* The essentials, readable without opening anything. */}
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-slate-100 pt-4 text-xs sm:grid-cols-3 lg:grid-cols-5">
             <div className="min-w-0 space-y-1">
-              <dt className="text-slate-400">{ar.leads.ownerLabel}</dt>
+              <dt className="text-slate-400">{t.leads.ownerLabel}</dt>
               <dd className="flex items-center gap-1.5 font-medium text-slate-800">
                 <span
                   aria-hidden="true"
@@ -383,21 +402,21 @@ export function LeadDetailPage({
               </dd>
             </div>
             <div className="min-w-0 space-y-1">
-              <dt className="text-slate-400">{ar.leads.expectedAmountLabel}</dt>
+              <dt className="text-slate-400">{t.leads.expectedAmountLabel}</dt>
               <dd className="font-bold text-blue-600 tabular-nums">
                 {lead.amount_minor ? formatMoneyEGP(lead.amount_minor) : '—'}
               </dd>
             </div>
             <div className="min-w-0 space-y-1">
-              <dt className="text-slate-400">{ar.leads.sourceLabel}</dt>
+              <dt className="text-slate-400">{t.leads.sourceLabel}</dt>
               <dd className="font-medium text-slate-800">{formatSourceLabel(lead.source)}</dd>
             </div>
             <div className="min-w-0 space-y-1">
-              <dt className="text-slate-400">{ar.leads.cityLabel}</dt>
+              <dt className="text-slate-400">{t.leads.cityLabel}</dt>
               <dd className="font-medium text-slate-800">{formatCityLabel(lead.city)}</dd>
             </div>
             <div className="min-w-0 space-y-1">
-              <dt className="text-slate-400">{ar.leads.nextFollowUpLabel}</dt>
+              <dt className="text-slate-400">{t.leads.nextFollowUpLabel}</dt>
               <dd className="font-medium text-slate-800">
                 {formatCairoDateTime(lead.next_follow_up_at)}
               </dd>
@@ -409,7 +428,7 @@ export function LeadDetailPage({
       <Sheet
         open={convertPanelOpen && !lead.converted_contact_id}
         onClose={() => setConvertPanelOpen(false)}
-        title={ar.leads.convertTitle}
+        title={t.leads.convertTitle}
         subtitle={lead.name}
       >
         <div className="space-y-4">
@@ -423,7 +442,7 @@ export function LeadDetailPage({
                   className="h-4 w-4 appearance-none rounded border border-slate-300 bg-white transition-colors checked:border-blue-600 checked:bg-blue-600"
                 />
                 <span className="font-medium">
-                  {ar.leads.convertCreateCompany} ({lead.company_name})
+                  {t.leads.convertCreateCompany} ({lead.company_name})
                 </span>
               </label>
             ) : null}
@@ -435,22 +454,22 @@ export function LeadDetailPage({
                 onChange={(e) => setCreateDeal(e.target.checked)}
                 className="h-4 w-4 appearance-none rounded border border-slate-300 bg-white transition-colors checked:border-blue-600 checked:bg-blue-600"
               />
-              <span className="font-medium">{ar.leads.convertCreateDeal}</span>
+              <span className="font-medium">{t.leads.convertCreateDeal}</span>
             </label>
           </div>
 
           {createDeal ? (
             <div className="grid grid-cols-1 gap-4 pt-1 sm:grid-cols-2">
               <Input
-                label={ar.leads.convertDealTitleLabel}
+                label={t.leads.convertDealTitleLabel}
                 value={dealTitle}
                 onChange={(e) => setDealTitle(e.target.value)}
               />
               <Input
-                label={ar.leads.convertDealAmountLabel}
+                label={t.leads.convertDealAmountLabel}
                 type="number"
                 dir="ltr"
-                suffix={ar.common.egpUnit}
+                suffix={t.common.egpUnit}
                 value={dealAmountEgp}
                 onChange={(e) => setDealAmountEgp(e.target.value)}
               />
@@ -459,10 +478,10 @@ export function LeadDetailPage({
 
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="secondary" size="sm" onClick={() => setConvertPanelOpen(false)}>
-              {ar.common.cancel}
+              {t.common.cancel}
             </Button>
             <Button size="sm" disabled={convertLead.isPending} onClick={() => void handleConvert()}>
-              {ar.leads.convertConfirmButton}
+              {t.leads.convertConfirmButton}
             </Button>
           </div>
         </div>
@@ -481,15 +500,15 @@ export function LeadDetailPage({
         <FollowUpLog
           kind="lead"
           recordId={lead.id}
-          title={ar.leads.logTitle}
-          subtitle={ar.leads.logSubtitle}
+          title={t.leads.logTitle}
+          subtitle={t.leads.logSubtitle}
           canWrite={canWriteFollowUp(tenantRole)}
           currentUserId={currentUserId}
         />
 
         <aside className="space-y-4">
           <section className="crm-card rounded-xl p-4">
-            <h3 className="text-sm font-bold text-slate-900">{ar.leads.ownerCardTitle}</h3>
+            <h3 className="text-sm font-bold text-slate-900">{t.leads.ownerCardTitle}</h3>
             <div className="mt-3 flex items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2">
                 <span
@@ -509,15 +528,18 @@ export function LeadDetailPage({
                   disabled={assignOwner.isPending}
                   onClick={handleAssign}
                 >
-                  {ar.distribution.assignButton}
+                  {t.distribution.assignButton}
                 </Button>
               ) : null}
             </div>
+            {distributionLine ? (
+              <p className="mt-2 text-[11px] leading-relaxed text-slate-500">{distributionLine}</p>
+            ) : null}
           </section>
 
           {customFields.length > 0 && hasCustomValues ? (
             <section className="crm-card space-y-3 rounded-xl p-4">
-              <h3 className="text-sm font-bold text-slate-900">{ar.leads.customFieldsTitle}</h3>
+              <h3 className="text-sm font-bold text-slate-900">{t.leads.customFieldsTitle}</h3>
               <CustomFieldValues
                 fields={customFields}
                 rows={customValuesQuery.data ?? []}
@@ -528,7 +550,7 @@ export function LeadDetailPage({
 
           {lead.notes ? (
             <section className="crm-card space-y-1.5 rounded-xl p-4">
-              <h3 className="text-sm font-bold text-slate-900">{ar.leads.notesLabel}</h3>
+              <h3 className="text-sm font-bold text-slate-900">{t.leads.notesLabel}</h3>
               <p className="text-xs leading-relaxed whitespace-pre-wrap text-slate-600">
                 {lead.notes}
               </p>
@@ -558,8 +580,8 @@ export function LeadDetailPage({
 
       <ConfirmDialog
         open={deleteOpen}
-        title={ar.leads.deleteConfirmTitle}
-        message={ar.leads.deleteConfirmMessage}
+        title={t.leads.deleteConfirmTitle}
+        message={t.leads.deleteConfirmMessage}
         isPending={deleteLead.isPending}
         onConfirm={() => void handleDelete()}
         onCancel={() => setDeleteOpen(false)}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import { daysLate } from '../../features/collections/aging';
 import { whatsAppLink } from '../../features/collections/contact';
@@ -63,12 +63,12 @@ export function PaymentReminderDialog({
       await logReminder.mutateAsync({ invoice, message: text.trim(), channel });
       notify(
         channel === 'whatsapp'
-          ? ar.collections.reminder.loggedWhatsApp
-          : ar.collections.reminder.loggedCopy
+          ? t.collections.reminder.loggedWhatsApp
+          : t.collections.reminder.loggedCopy
       );
       onClose();
     } catch {
-      setError(ar.collections.reminder.logFailed);
+      setError(t.collections.reminder.logFailed);
     }
   }
 
@@ -83,7 +83,7 @@ export function PaymentReminderDialog({
     try {
       await navigator.clipboard.writeText(text);
     } catch {
-      setError(ar.collections.reminder.copyFailed);
+      setError(t.collections.reminder.copyFailed);
       return;
     }
     await record('copy');
@@ -99,10 +99,10 @@ export function PaymentReminderDialog({
       <div className="animate-popover-in max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 shadow-2xl space-y-4">
         <div className="space-y-1">
           <h2 id="payment-reminder-title" className="text-sm font-bold text-slate-900 text-start">
-            {ar.collections.reminder.title}
+            {t.collections.reminder.title}
           </h2>
           <p className="text-xs text-slate-500 text-start">
-            {fillTemplate(ar.collections.reminder.subtitle, {
+            {fillTemplate(t.collections.reminder.subtitle, {
               number: invoice.number,
               customer: customerName || invoice.buyer_name,
             })}
@@ -111,7 +111,7 @@ export function PaymentReminderDialog({
 
         <div className="space-y-1.5">
           <p className="text-[11px] font-medium text-slate-500">
-            {ar.collections.reminder.templateLabel}
+            {t.collections.reminder.templateLabel}
           </p>
           <div className="flex flex-wrap items-center gap-1.5">
             {offered.map((id) => (
@@ -125,7 +125,7 @@ export function PaymentReminderDialog({
                     : 'border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-700'
                 }`}
               >
-                {ar.collections.templateLabels[id]}
+                {t.collections.templateLabels[id]}
               </button>
             ))}
           </div>
@@ -133,7 +133,7 @@ export function PaymentReminderDialog({
 
         <div className="space-y-1.5">
           <label htmlFor="payment-reminder-text" className="text-[11px] font-medium text-slate-500">
-            {ar.collections.reminder.messageLabel}
+            {t.collections.reminder.messageLabel}
           </label>
           <textarea
             id="payment-reminder-text"
@@ -152,17 +152,17 @@ export function PaymentReminderDialog({
 
         {phone ? (
           <p className="text-[11px] text-slate-400 tabular-nums" dir="ltr">
-            {fillTemplate(ar.collections.reminder.phoneLabel, { phone })}
+            {fillTemplate(t.collections.reminder.phoneLabel, { phone })}
           </p>
         ) : (
           <p className="rounded-lg border border-amber-200 bg-amber-50 p-2 text-[11px] text-amber-800">
-            {ar.collections.reminder.noPhone}
+            {t.collections.reminder.noPhone}
           </p>
         )}
 
         <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-3">
           <Button variant="secondary" size="sm" onClick={onClose}>
-            {ar.collections.reminder.close}
+            {t.collections.reminder.close}
           </Button>
           <Button
             variant="secondary"
@@ -171,7 +171,7 @@ export function PaymentReminderDialog({
             disabled={logReminder.isPending || text.trim().length === 0}
           >
             <CopyIcon />
-            {ar.collections.reminder.copyButton}
+            {t.collections.reminder.copyButton}
           </Button>
           <Button
             size="sm"
@@ -179,7 +179,7 @@ export function PaymentReminderDialog({
             disabled={!link || logReminder.isPending || text.trim().length === 0}
           >
             <WhatsAppIcon />
-            {ar.collections.reminder.sendWhatsApp}
+            {t.collections.reminder.sendWhatsApp}
           </Button>
         </div>
       </div>

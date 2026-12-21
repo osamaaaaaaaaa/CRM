@@ -2,7 +2,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import type { Activity } from '../../features/activities/types';
 import type { TeamMember } from '../../features/team/types';
 
@@ -17,7 +17,7 @@ const activities: Activity[] = [
     description: 'العميل لم يرد',
     due_at: null,
     completed_at: null,
-  outcome: null,
+    outcome: null,
     priority: 'medium',
     lead_id: 'lead-1',
     deal_id: null,
@@ -36,7 +36,7 @@ const activities: Activity[] = [
     description: 'اتواصلت معاه وحجز معاينة',
     due_at: null,
     completed_at: null,
-  outcome: null,
+    outcome: null,
     priority: 'medium',
     lead_id: 'lead-1',
     deal_id: null,
@@ -101,7 +101,7 @@ function renderLog(canWrite: boolean, fullLogHref?: string) {
       <FollowUpLog
         kind="lead"
         recordId="lead-1"
-        title={ar.leads.timelineTitle}
+        title={t.leads.timelineTitle}
         fullLogHref={fullLogHref}
         canWrite={canWrite}
         currentUserId="u1"
@@ -127,7 +127,7 @@ describe('FollowUpLog', () => {
 
   it('leaves out the full-log link when the record adds everything inline', () => {
     renderLog(true);
-    expect(screen.queryByRole('link', { name: ar.followUp.fullLog })).toBeNull();
+    expect(screen.queryByRole('link', { name: t.followUp.fullLog })).toBeNull();
     expect(document.querySelector('a[href^="/activities/new"]')).toBeNull();
   });
 
@@ -149,13 +149,13 @@ describe('FollowUpLog', () => {
 
   it('shows how many entries the log holds', () => {
     renderLog(false);
-    expect(screen.getByText(ar.followUp.entryCount.replace('{count}', '2'))).toBeDefined();
+    expect(screen.getByText(t.followUp.entryCount.replace('{count}', '2'))).toBeDefined();
   });
 
   it('gives a viewer the log and no composer', () => {
     renderLog(false);
     expect(screen.queryByRole('textbox')).toBeNull();
-    expect(screen.queryByRole('button', { name: ar.followUp.composerSend })).toBeNull();
+    expect(screen.queryByRole('button', { name: t.followUp.composerSend })).toBeNull();
   });
 
   it('sends a note on Enter, on the lead, as the signed-in user', async () => {

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import {
   removeTenantImage,
   uploadTenantImage,
@@ -52,7 +52,7 @@ export function UnitPhotosField({
       }
       onChange([...value, ...uploaded]);
     } catch {
-      setUploadError(ar.errors.uploadFailed);
+      setUploadError(t.errors.uploadFailed);
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -77,14 +77,14 @@ export function UnitPhotosField({
               <PhotoThumb path={path} />
               {index === 0 ? (
                 <span className="absolute bottom-1 start-1 rounded bg-slate-900/70 px-1.5 py-0.5 text-[10px] font-medium text-white">
-                  {ar.units.photosLabel}
+                  {t.units.photosLabel}
                 </span>
               ) : null}
               {!disabled ? (
                 <button
                   type="button"
                   onClick={() => void handleRemove(path)}
-                  aria-label={ar.units.removePhoto}
+                  aria-label={t.units.removePhoto}
                   className="absolute -top-1.5 -end-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full border border-slate-200 bg-white text-rose-600 shadow-2xs hover:bg-rose-50"
                 >
                   <TrashIcon className="h-3 w-3" />
@@ -94,7 +94,7 @@ export function UnitPhotosField({
           ))}
         </div>
       ) : (
-        <p className="text-xs text-slate-500">{ar.units.photosEmpty}</p>
+        <p className="text-xs text-slate-500">{t.units.photosEmpty}</p>
       )}
 
       <input
@@ -115,9 +115,9 @@ export function UnitPhotosField({
           onClick={() => fileInputRef.current?.click()}
         >
           <PlusIcon />
-          {uploading ? ar.common.uploading : ar.units.addPhoto}
+          {uploading ? t.common.uploading : t.units.addPhoto}
         </Button>
-        <p className="text-[11px] text-slate-500">{ar.units.photosHint}</p>
+        <p className="text-[11px] text-slate-500">{t.units.photosHint}</p>
       </div>
 
       {uploadError ? <p className="text-xs text-rose-600">{uploadError}</p> : null}

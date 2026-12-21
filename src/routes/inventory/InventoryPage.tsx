@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatMoneyEGP } from '../../lib/format';
 import { fillTemplate } from '../../lib/template';
@@ -52,15 +52,15 @@ export function InventoryPage() {
   const totals = totalsQuery.data;
 
   const tabLabel: Record<StockTab, string> = {
-    all: ar.inventory.filterAll,
-    low: ar.inventory.filterLow,
-    out: ar.inventory.filterOut,
+    all: t.inventory.filterAll,
+    low: t.inventory.filterLow,
+    out: t.inventory.filterOut,
   };
 
   const columns: Array<Column<StockItemWithStock>> = [
     {
       key: 'code',
-      header: ar.inventory.columns.code,
+      header: t.inventory.columns.code,
       sortKey: 'code',
       cell: (item) => (
         <Link to={`/inventory/${item.id}`} className="flex items-center gap-2.5 group">
@@ -75,14 +75,14 @@ export function InventoryPage() {
     },
     {
       key: 'name',
-      header: ar.inventory.columns.name,
+      header: t.inventory.columns.name,
       sortKey: 'name',
       cell: (item) => (
         <span className="text-xs font-medium text-slate-700">
           {item.name}
           {!item.is_active ? (
             <span className="ms-1.5 rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500">
-              {ar.inventory.inactiveBadge}
+              {t.inventory.inactiveBadge}
             </span>
           ) : null}
         </span>
@@ -90,13 +90,13 @@ export function InventoryPage() {
     },
     {
       key: 'category',
-      header: ar.inventory.columns.category,
+      header: t.inventory.columns.category,
       hideBelow: 'lg',
       cell: (item) => <span className="text-xs text-slate-500">{item.category ?? '—'}</span>,
     },
     {
       key: 'onHand',
-      header: ar.inventory.columns.onHand,
+      header: t.inventory.columns.onHand,
       sortKey: 'on_hand_milli',
       cell: (item) => (
         <span className="text-xs font-bold whitespace-nowrap text-slate-900 tabular-nums">
@@ -106,7 +106,7 @@ export function InventoryPage() {
     },
     {
       key: 'cost',
-      header: ar.inventory.columns.cost,
+      header: t.inventory.columns.cost,
       sortKey: 'cost_price_minor',
       hideBelow: 'md',
       cell: (item) => (
@@ -117,7 +117,7 @@ export function InventoryPage() {
     },
     {
       key: 'sale',
-      header: ar.inventory.columns.sale,
+      header: t.inventory.columns.sale,
       sortKey: 'sale_price_minor',
       hideBelow: 'lg',
       cell: (item) => (
@@ -128,19 +128,19 @@ export function InventoryPage() {
     },
     {
       key: 'status',
-      header: ar.inventory.columns.status,
+      header: t.inventory.columns.status,
       cell: (item) => <StockLevelBadge status={stockLevel(item)} />,
     },
     {
       key: 'actions',
-      header: ar.common.actions,
+      header: t.common.actions,
       align: 'end',
       cell: (item) => (
         <Link
           to={`/inventory/${item.id}`}
           className="inline-flex h-7 items-center rounded-md border border-slate-200 bg-white px-2.5 text-[11px] font-medium text-slate-600 hover:border-slate-300 hover:text-slate-900"
         >
-          {ar.inventory.movementsTitle}
+          {t.inventory.movementsTitle}
         </Link>
       ),
     },
@@ -152,8 +152,8 @@ export function InventoryPage() {
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">{ar.inventory.title}</h2>
-          <p className="text-xs text-slate-500">{ar.inventory.subtitle}</p>
+          <h2 className="text-lg font-bold text-slate-900">{t.inventory.title}</h2>
+          <p className="text-xs text-slate-500">{t.inventory.subtitle}</p>
         </div>
         <div className="flex items-center gap-2">
           <Link
@@ -161,11 +161,11 @@ export function InventoryPage() {
             className="inline-flex h-9 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 shadow-2xs hover:bg-slate-50"
           >
             <InventoryIcon className="h-4 w-4" />
-            {ar.inventory.openOrders}
+            {t.inventory.openOrders}
           </Link>
           <Button onClick={() => navigate('/inventory/new')}>
             <PlusIcon />
-            {ar.inventory.addButton}
+            {t.inventory.addButton}
           </Button>
         </div>
       </div>
@@ -177,33 +177,33 @@ export function InventoryPage() {
         />
       ) : counts && counts.all === 0 ? (
         <EmptyState
-          message={ar.inventory.empty}
-          actionLabel={ar.inventory.addButton}
+          message={t.inventory.empty}
+          actionLabel={t.inventory.addButton}
           onAction={() => navigate('/inventory/new')}
         />
       ) : (
         <>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="crm-card animate-card-rise rounded-xl p-4">
-              <p className="text-xs font-medium text-slate-500">{ar.inventory.kpiCount}</p>
+              <p className="text-xs font-medium text-slate-500">{t.inventory.kpiCount}</p>
               <p className="mt-1 text-2xl font-bold text-slate-900 tabular-nums">
                 {counts ? counts.all : '—'}
               </p>
               <p className="mt-0.5 text-[11px] text-slate-400">
                 {totals
-                  ? fillTemplate(ar.inventory.kpiCountHint, { active: totals.activeCount })
+                  ? fillTemplate(t.inventory.kpiCountHint, { active: totals.activeCount })
                   : ' '}
               </p>
             </div>
             <div className="crm-card animate-card-rise stagger-1 rounded-xl p-4">
-              <p className="text-xs font-medium text-slate-500">{ar.inventory.kpiLowStock}</p>
+              <p className="text-xs font-medium text-slate-500">{t.inventory.kpiLowStock}</p>
               <p className="mt-1 text-2xl font-bold text-amber-600 tabular-nums">
                 {counts ? counts.low : '—'}
               </p>
-              <p className="mt-0.5 text-[11px] text-slate-400">{ar.inventory.kpiLowStockHint}</p>
+              <p className="mt-0.5 text-[11px] text-slate-400">{t.inventory.kpiLowStockHint}</p>
             </div>
             <div className="crm-card animate-card-rise stagger-2 rounded-xl p-4">
-              <p className="text-xs font-medium text-slate-500">{ar.inventory.kpiStockValue}</p>
+              <p className="text-xs font-medium text-slate-500">{t.inventory.kpiStockValue}</p>
               <p className="mt-1 text-2xl font-bold text-blue-600">
                 {totals ? <AnimatedCurrency amountMinor={totals.stockValueMinor} /> : '—'}
               </p>
@@ -214,7 +214,7 @@ export function InventoryPage() {
             <SearchField
               value={state.searchInput}
               onChange={state.setSearchInput}
-              placeholder={ar.inventory.searchPlaceholder}
+              placeholder={t.inventory.searchPlaceholder}
             />
             <div className="flex flex-wrap items-center gap-1.5">
               {TABS.map((value) => (
@@ -246,7 +246,7 @@ export function InventoryPage() {
             isLoading={itemsQuery.isPending}
             isFetching={itemsQuery.isFetching}
             isFiltered={state.isFiltered}
-            emptyMessage={ar.inventory.empty}
+            emptyMessage={t.inventory.empty}
             rowKey={(item) => item.id}
             sort={state.sort}
             dir={state.dir}
@@ -262,7 +262,7 @@ export function InventoryPage() {
                 </div>
                 <div className="flex items-end justify-between gap-2 border-t border-slate-100 pt-2 text-[11px] text-slate-500">
                   <p>
-                    {ar.inventory.columns.onHand}:{' '}
+                    {t.inventory.columns.onHand}:{' '}
                     <span className="font-bold text-slate-900 tabular-nums">
                       {formatQuantity(item.on_hand_milli)} {item.unit}
                     </span>

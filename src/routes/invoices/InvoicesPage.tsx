@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDate, formatMoneyEGP } from '../../lib/format';
 import { fillTemplate } from '../../lib/template';
@@ -106,25 +106,25 @@ export function InvoicesPage() {
   }
 
   const tabLabel: Record<StatusTab, string> = {
-    all: ar.invoices.filterAll,
-    draft: ar.invoices.statuses.draft,
-    sent: ar.invoices.statuses.sent,
-    partially_paid: ar.invoices.statuses.partially_paid,
-    paid: ar.invoices.statuses.paid,
-    overdue: ar.invoices.statuses.overdue,
-    void: ar.invoices.statuses.void,
+    all: t.invoices.filterAll,
+    draft: t.invoices.statuses.draft,
+    sent: t.invoices.statuses.sent,
+    partially_paid: t.invoices.statuses.partially_paid,
+    paid: t.invoices.statuses.paid,
+    overdue: t.invoices.statuses.overdue,
+    void: t.invoices.statuses.void,
   };
 
   return (
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">{ar.invoices.title}</h2>
-          <p className="text-xs text-slate-500">{ar.invoices.subtitle}</p>
+          <h2 className="text-lg font-bold text-slate-900">{t.invoices.title}</h2>
+          <p className="text-xs text-slate-500">{t.invoices.subtitle}</p>
         </div>
         <Button onClick={() => navigate('/invoices/new')}>
           <PlusIcon />
-          {ar.invoices.addButton}
+          {t.invoices.addButton}
         </Button>
       </div>
 
@@ -141,41 +141,41 @@ export function InvoicesPage() {
         )
       ) : counts && counts.all === 0 ? (
         <EmptyState
-          message={ar.invoices.empty}
-          actionLabel={ar.invoices.addButton}
+          message={t.invoices.empty}
+          actionLabel={t.invoices.addButton}
           onAction={() => navigate('/invoices/new')}
         />
       ) : (
         <>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="crm-card animate-card-rise rounded-xl p-4">
-              <p className="text-xs font-medium text-slate-500">{ar.invoices.kpiCount}</p>
+              <p className="text-xs font-medium text-slate-500">{t.invoices.kpiCount}</p>
               <p className="mt-1 text-2xl font-bold text-slate-900 tabular-nums">
                 {counts ? counts.all : '—'}
               </p>
               <p className="mt-0.5 text-[11px] text-slate-400">
-                {counts ? fillTemplate(ar.invoices.kpiCountHint, { drafts: counts.draft }) : ' '}
+                {counts ? fillTemplate(t.invoices.kpiCountHint, { drafts: counts.draft }) : ' '}
               </p>
             </div>
             <div className="crm-card animate-card-rise stagger-1 rounded-xl p-4">
-              <p className="text-xs font-medium text-slate-500">{ar.invoices.kpiCollected}</p>
+              <p className="text-xs font-medium text-slate-500">{t.invoices.kpiCollected}</p>
               <p className="mt-1 text-2xl font-bold text-emerald-600">
                 {totals ? <AnimatedCurrency amountMinor={totals.collectedMinor} /> : '—'}
               </p>
             </div>
             <div className="crm-card animate-card-rise stagger-2 rounded-xl p-4">
-              <p className="text-xs font-medium text-slate-500">{ar.invoices.kpiOutstanding}</p>
+              <p className="text-xs font-medium text-slate-500">{t.invoices.kpiOutstanding}</p>
               <p className="mt-1 text-2xl font-bold text-blue-600">
                 {totals ? <AnimatedCurrency amountMinor={totals.outstandingMinor} /> : '—'}
               </p>
             </div>
             <div className="crm-card animate-card-rise stagger-3 rounded-xl p-4">
-              <p className="text-xs font-medium text-slate-500">{ar.invoices.kpiOverdue}</p>
+              <p className="text-xs font-medium text-slate-500">{t.invoices.kpiOverdue}</p>
               <p className="mt-1 text-2xl font-bold text-rose-600">
                 {totals ? <AnimatedCurrency amountMinor={totals.overdueMinor} /> : '—'}
               </p>
               <p className="mt-0.5 text-[11px] text-slate-400">
-                {counts ? fillTemplate(ar.invoices.kpiOverdueHint, { count: counts.overdue }) : ' '}
+                {counts ? fillTemplate(t.invoices.kpiOverdueHint, { count: counts.overdue }) : ' '}
               </p>
             </div>
           </div>
@@ -206,12 +206,12 @@ export function InvoicesPage() {
             <SearchField
               value={state.searchInput}
               onChange={state.setSearchInput}
-              placeholder={ar.invoices.searchPlaceholder}
+              placeholder={t.invoices.searchPlaceholder}
             />
           </div>
 
           {filtered.length === 0 ? (
-            <EmptyState message={ar.common.noResults} />
+            <EmptyState message={t.common.noResults} />
           ) : (
             <>
               <div className="space-y-2.5 md:hidden">
@@ -232,12 +232,12 @@ export function InvoicesPage() {
                     <div className="flex items-end justify-between gap-2 border-t border-slate-100 pt-2">
                       <div className="text-[11px] text-slate-500">
                         <p>
-                          {ar.invoices.columns.issueDate}: {formatCairoDate(invoice.issue_date)}
+                          {t.invoices.columns.issueDate}: {formatCairoDate(invoice.issue_date)}
                         </p>
                         <p
                           className={isOverdue(invoice, today) ? 'font-semibold text-rose-600' : ''}
                         >
-                          {ar.invoices.columns.dueDate}:{' '}
+                          {t.invoices.columns.dueDate}:{' '}
                           {invoice.due_date ? formatCairoDate(invoice.due_date) : '—'}
                         </p>
                       </div>
@@ -249,17 +249,17 @@ export function InvoicesPage() {
                           {balance.paidMinor > 0 ? (
                             <p className="text-[11px] text-amber-700 tabular-nums">
                               {balance.remainingMinor > 0
-                                ? fillTemplate(ar.invoices.paidOfTotal, {
+                                ? fillTemplate(t.invoices.paidOfTotal, {
                                     paid: formatMoneyEGP(balance.paidMinor),
                                     total: formatMoneyEGP(invoice.total_minor),
                                   })
-                                : ar.invoices.paidFull}
+                                : t.invoices.paidFull}
                             </p>
                           ) : null}
                         </div>
                         <Link
                           to={`/invoices/${invoice.id}/print`}
-                          title={ar.invoices.printButton}
+                          title={t.invoices.printButton}
                           className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-900"
                         >
                           <PrintIcon />
@@ -275,24 +275,24 @@ export function InvoicesPage() {
                   <thead className="border-b border-slate-200 bg-slate-50/70 text-xs text-slate-500">
                     <tr>
                       <th className="px-4 py-3 font-semibold text-start">
-                        {ar.invoices.columns.number}
+                        {t.invoices.columns.number}
                       </th>
                       <th className="px-4 py-3 font-semibold text-start">
-                        {ar.invoices.columns.buyer}
+                        {t.invoices.columns.buyer}
                       </th>
                       <th className="px-4 py-3 font-semibold text-start">
-                        {ar.invoices.columns.issueDate}
+                        {t.invoices.columns.issueDate}
                       </th>
                       <th className="px-4 py-3 font-semibold text-start">
-                        {ar.invoices.columns.dueDate}
+                        {t.invoices.columns.dueDate}
                       </th>
                       <th className="px-4 py-3 font-semibold text-start">
-                        {ar.invoices.columns.status}
+                        {t.invoices.columns.status}
                       </th>
                       <th className="px-4 py-3 font-semibold text-start">
-                        {ar.invoices.columns.total}
+                        {t.invoices.columns.total}
                       </th>
-                      <th className="px-4 py-3 font-semibold text-end">{ar.common.actions}</th>
+                      <th className="px-4 py-3 font-semibold text-end">{t.common.actions}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -336,11 +336,11 @@ export function InvoicesPage() {
                           {balance.paidMinor > 0 ? (
                             <p className="text-[11px] font-medium text-amber-700">
                               {balance.remainingMinor > 0
-                                ? fillTemplate(ar.invoices.paidOfTotal, {
+                                ? fillTemplate(t.invoices.paidOfTotal, {
                                     paid: formatMoneyEGP(balance.paidMinor),
                                     total: formatMoneyEGP(invoice.total_minor),
                                   })
-                                : ar.invoices.paidFull}
+                                : t.invoices.paidFull}
                             </p>
                           ) : null}
                         </td>
@@ -348,7 +348,7 @@ export function InvoicesPage() {
                           <div className="flex items-center justify-end gap-1.5">
                             <Link
                               to={`/invoices/${invoice.id}/print`}
-                              title={ar.invoices.printButton}
+                              title={t.invoices.printButton}
                               className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-900"
                             >
                               <PrintIcon />
@@ -357,7 +357,7 @@ export function InvoicesPage() {
                               to={`/invoices/${invoice.id}`}
                               className="inline-flex h-7 items-center rounded-md border border-slate-200 bg-white px-2.5 text-[11px] font-medium text-slate-600 hover:border-slate-300 hover:text-slate-900"
                             >
-                              {ar.invoices.viewButton}
+                              {t.invoices.viewButton}
                             </Link>
                           </div>
                         </td>

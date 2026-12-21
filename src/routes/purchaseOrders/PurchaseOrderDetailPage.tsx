@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDate, formatCairoDateTime, formatMoneyEGP } from '../../lib/format';
@@ -68,7 +68,7 @@ export function PurchaseOrderDetailPage() {
       const company = (companiesQuery.data ?? []).find((c) => c.id === order.supplier_company_id);
       return company?.name ?? order.supplier_name;
     }
-    return order.supplier_name || ar.purchaseOrders.freeSupplier;
+    return order.supplier_name || t.purchaseOrders.freeSupplier;
   }, [orderQuery.data, companiesQuery.data]);
 
   if (orderQuery.isLoading) return <LoadingState />;
@@ -96,7 +96,7 @@ export function PurchaseOrderDetailPage() {
     try {
       await statusMutation.mutateAsync({ id: order.id, status: next });
       notify(
-        next === 'approved' ? ar.purchaseOrders.toastApproved : ar.purchaseOrders.toastCancelled
+        next === 'approved' ? t.purchaseOrders.toastApproved : t.purchaseOrders.toastCancelled
       );
       setPending(null);
     } catch (error) {
@@ -109,7 +109,7 @@ export function PurchaseOrderDetailPage() {
     setActionError(null);
     try {
       await receiveMutation.mutateAsync(order.id);
-      notify(ar.purchaseOrders.toastReceived);
+      notify(t.purchaseOrders.toastReceived);
       setPending(null);
     } catch (error) {
       setActionError(mapErrorToArabic(error, 'save'));
@@ -121,7 +121,7 @@ export function PurchaseOrderDetailPage() {
     setActionError(null);
     try {
       await deleteMutation.mutateAsync(order.id);
-      notify(ar.common.toastDeleted);
+      notify(t.common.toastDeleted);
       navigate('/purchase-orders');
     } catch (error) {
       setActionError(mapErrorToArabic(error, 'save'));
@@ -137,7 +137,7 @@ export function PurchaseOrderDetailPage() {
           className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
         >
           <ArrowBackIcon />
-          <span>{ar.purchaseOrders.backToOrders}</span>
+          <span>{t.purchaseOrders.backToOrders}</span>
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -148,30 +148,30 @@ export function PurchaseOrderDetailPage() {
               onClick={() => navigate(`/purchase-orders/${order.id}/edit`)}
             >
               <EditIcon />
-              {ar.common.edit}
+              {t.common.edit}
             </Button>
           ) : null}
           {status === 'draft' ? (
             <Button size="sm" onClick={() => void setStatus('approved')}>
               <CheckIcon />
-              {ar.purchaseOrders.approveButton}
+              {t.purchaseOrders.approveButton}
             </Button>
           ) : null}
           {status === 'approved' ? (
             <Button size="sm" onClick={() => setPending('receive')}>
               <CheckIcon />
-              {ar.purchaseOrders.receiveButton}
+              {t.purchaseOrders.receiveButton}
             </Button>
           ) : null}
           {status === 'draft' || status === 'approved' ? (
             <Button variant="danger" size="sm" onClick={() => setPending('cancel')}>
-              {ar.purchaseOrders.cancelButton}
+              {t.purchaseOrders.cancelButton}
             </Button>
           ) : null}
           {status === 'draft' || status === 'cancelled' ? (
             <Button variant="ghost" size="sm" onClick={() => setPending('delete')}>
               <TrashIcon />
-              {ar.common.delete}
+              {t.common.delete}
             </Button>
           ) : null}
         </div>
@@ -195,12 +195,12 @@ export function PurchaseOrderDetailPage() {
                 <PurchaseOrderStatusBadge status={order.status} />
               </div>
               <p className="text-xs text-slate-500">
-                {ar.purchaseOrders.columns.supplier}: {supplierName}
+                {t.purchaseOrders.columns.supplier}: {supplierName}
               </p>
             </div>
           </div>
           <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-end">
-            <p className="text-[11px] text-slate-500">{ar.purchaseOrders.subtotalLabel}</p>
+            <p className="text-[11px] text-slate-500">{t.purchaseOrders.subtotalLabel}</p>
             <p className="text-2xl font-bold text-slate-900 tabular-nums">
               {formatMoneyEGP(order.subtotal_minor)}
             </p>
@@ -209,23 +209,23 @@ export function PurchaseOrderDetailPage() {
 
         <div className="grid grid-cols-1 gap-4 text-xs sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <p className="text-slate-400">{ar.purchaseOrders.orderDateLabel}</p>
+            <p className="text-slate-400">{t.purchaseOrders.orderDateLabel}</p>
             <p className="font-semibold text-slate-800">{formatCairoDate(order.order_date)}</p>
           </div>
           <div>
-            <p className="text-slate-400">{ar.purchaseOrders.expectedDateLabel}</p>
+            <p className="text-slate-400">{t.purchaseOrders.expectedDateLabel}</p>
             <p className="font-semibold text-slate-800">
               {order.expected_date ? formatCairoDate(order.expected_date) : '—'}
             </p>
           </div>
           <div>
-            <p className="text-slate-400">{ar.purchaseOrders.receivedAtLabel}</p>
+            <p className="text-slate-400">{t.purchaseOrders.receivedAtLabel}</p>
             <p className="font-semibold text-slate-800">
               {order.received_at ? formatCairoDateTime(order.received_at) : '—'}
             </p>
           </div>
           <div>
-            <p className="text-slate-400">{ar.purchaseOrders.columns.lines}</p>
+            <p className="text-slate-400">{t.purchaseOrders.columns.lines}</p>
             <p className="font-semibold text-slate-800 tabular-nums">{lines.length}</p>
           </div>
         </div>
@@ -234,17 +234,17 @@ export function PurchaseOrderDetailPage() {
 
         {isClosed ? (
           <p className="border-t border-slate-100 pt-3 text-[11px] text-slate-400">
-            {ar.purchaseOrders.closedHint}
+            {t.purchaseOrders.closedHint}
           </p>
         ) : status === 'approved' ? (
           <p className="border-t border-slate-100 pt-3 text-[11px] text-slate-400">
-            {ar.purchaseOrders.linesLockedHint}
+            {t.purchaseOrders.linesLockedHint}
           </p>
         ) : null}
       </div>
 
       <div className="crm-card animate-card-rise stagger-1 space-y-3 rounded-xl p-5">
-        <h3 className="text-sm font-bold text-slate-900">{ar.purchaseOrders.sectionLines}</h3>
+        <h3 className="text-sm font-bold text-slate-900">{t.purchaseOrders.sectionLines}</h3>
 
         {linesQuery.isLoading ? (
           <LoadingState />
@@ -254,23 +254,23 @@ export function PurchaseOrderDetailPage() {
             onRetry={() => void linesQuery.refetch()}
           />
         ) : lines.length === 0 ? (
-          <EmptyState message={ar.purchaseOrders.emptyLines} />
+          <EmptyState message={t.purchaseOrders.emptyLines} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="border-b border-slate-200 bg-slate-50/70 text-xs text-slate-500">
                 <tr>
                   <th className="px-3 py-2.5 font-semibold text-start">
-                    {ar.purchaseOrders.lineItemLabel}
+                    {t.purchaseOrders.lineItemLabel}
                   </th>
                   <th className="px-3 py-2.5 font-semibold text-start">
-                    {ar.purchaseOrders.lineQuantityLabel}
+                    {t.purchaseOrders.lineQuantityLabel}
                   </th>
                   <th className="px-3 py-2.5 font-semibold text-start">
-                    {ar.purchaseOrders.lineUnitCostLabel}
+                    {t.purchaseOrders.lineUnitCostLabel}
                   </th>
                   <th className="px-3 py-2.5 font-semibold text-start">
-                    {ar.purchaseOrders.lineTotalLabel}
+                    {t.purchaseOrders.lineTotalLabel}
                   </th>
                 </tr>
               </thead>
@@ -284,7 +284,7 @@ export function PurchaseOrderDetailPage() {
                           to={`/inventory/${line.stock_item_id}`}
                           className="text-xs font-medium text-slate-800 hover:text-blue-600"
                         >
-                          {item?.name ?? ar.purchaseOrders.lineItemLabel}
+                          {item?.name ?? t.purchaseOrders.lineItemLabel}
                         </Link>
                         <p className="text-[11px] text-slate-400 tabular-nums">
                           {item?.code ?? ''}
@@ -306,7 +306,7 @@ export function PurchaseOrderDetailPage() {
             </table>
             {lines.length > PREVIEW_LINES ? (
               <p className="border-t border-slate-100 px-3 py-2.5 text-[11px] text-slate-500">
-                {fillTemplate(ar.list.previewHidden, { count: lines.length - PREVIEW_LINES })}
+                {fillTemplate(t.list.previewHidden, { count: lines.length - PREVIEW_LINES })}
               </p>
             ) : null}
           </div>
@@ -315,26 +315,26 @@ export function PurchaseOrderDetailPage() {
 
       <ConfirmDialog
         open={pending === 'receive'}
-        title={ar.purchaseOrders.receiveConfirmTitle}
-        message={ar.purchaseOrders.receiveConfirmMessage}
-        confirmLabel={ar.purchaseOrders.receiveButton}
+        title={t.purchaseOrders.receiveConfirmTitle}
+        message={t.purchaseOrders.receiveConfirmMessage}
+        confirmLabel={t.purchaseOrders.receiveButton}
         isPending={receiveMutation.isPending}
         onConfirm={() => void receive()}
         onCancel={() => setPending(null)}
       />
       <ConfirmDialog
         open={pending === 'cancel'}
-        title={ar.purchaseOrders.cancelConfirmTitle}
-        message={ar.purchaseOrders.cancelConfirmMessage}
-        confirmLabel={ar.purchaseOrders.cancelButton}
+        title={t.purchaseOrders.cancelConfirmTitle}
+        message={t.purchaseOrders.cancelConfirmMessage}
+        confirmLabel={t.purchaseOrders.cancelButton}
         isPending={statusMutation.isPending}
         onConfirm={() => void setStatus('cancelled')}
         onCancel={() => setPending(null)}
       />
       <ConfirmDialog
         open={pending === 'delete'}
-        title={ar.common.delete}
-        message={ar.purchaseOrders.cancelConfirmMessage}
+        title={t.common.delete}
+        message={t.purchaseOrders.cancelConfirmMessage}
         isPending={deleteMutation.isPending}
         onConfirm={() => void remove()}
         onCancel={() => setPending(null)}

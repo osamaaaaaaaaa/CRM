@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { formatCairoDate, formatMoneyEGP } from '../../lib/format';
 import { fillTemplate } from '../../lib/template';
 import { useInvoicesQuery } from '../../features/invoices/queries';
@@ -47,25 +47,25 @@ export function DealChainCard({ dealId }: { dealId: string }) {
   return (
     <div className="crm-card animate-card-rise space-y-4 rounded-xl p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-bold text-slate-900">{ar.deals.chainTitle}</h3>
-        <p className="text-[11px] text-slate-400">{ar.deals.chainHint}</p>
+        <h3 className="text-sm font-bold text-slate-900">{t.deals.chainTitle}</h3>
+        <p className="text-[11px] text-slate-400">{t.deals.chainHint}</p>
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3">
-          <p className="text-[11px] text-slate-500">{ar.deals.chainInvoiced}</p>
+          <p className="text-[11px] text-slate-500">{t.deals.chainInvoiced}</p>
           <p className="mt-1 text-sm font-bold text-slate-900 tabular-nums">
             {formatMoneyEGP(invoicedMinor)}
           </p>
         </div>
         <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3">
-          <p className="text-[11px] text-emerald-700">{ar.invoices.paidLabel}</p>
+          <p className="text-[11px] text-emerald-700">{t.invoices.paidLabel}</p>
           <p className="mt-1 text-sm font-bold text-emerald-800 tabular-nums">
             {formatMoneyEGP(paidMinor)}
           </p>
         </div>
         <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-3">
-          <p className="text-[11px] text-amber-800">{ar.invoices.remainingLabel}</p>
+          <p className="text-[11px] text-amber-800">{t.invoices.remainingLabel}</p>
           <p className="mt-1 text-sm font-bold text-amber-800 tabular-nums">
             {formatMoneyEGP(remainingMinor)}
           </p>
@@ -74,7 +74,7 @@ export function DealChainCard({ dealId }: { dealId: string }) {
 
       {quotations.length > 0 ? (
         <div className="space-y-2">
-          <h4 className="text-xs font-bold text-slate-700">{ar.deals.chainQuotations}</h4>
+          <h4 className="text-xs font-bold text-slate-700">{t.deals.chainQuotations}</h4>
           <ul className="space-y-1.5">
             {quotations.map((quotation) => (
               <li key={quotation.id}>
@@ -102,7 +102,7 @@ export function DealChainCard({ dealId }: { dealId: string }) {
 
       {invoices.length > 0 ? (
         <div className="space-y-2">
-          <h4 className="text-xs font-bold text-slate-700">{ar.deals.chainInvoices}</h4>
+          <h4 className="text-xs font-bold text-slate-700">{t.deals.chainInvoices}</h4>
           <ul className="space-y-1.5">
             {invoices.map(({ invoice, balance }) => (
               <li key={invoice.id}>
@@ -118,7 +118,7 @@ export function DealChainCard({ dealId }: { dealId: string }) {
                     <span className="tabular-nums">{formatMoneyEGP(invoice.total_minor)}</span>
                     {invoice.status !== 'void' && balance.remainingMinor > 0 ? (
                       <span className="tabular-nums text-amber-700">
-                        {fillTemplate(ar.deals.chainRemaining, {
+                        {fillTemplate(t.deals.chainRemaining, {
                           amount: formatMoneyEGP(balance.remainingMinor),
                         })}
                       </span>

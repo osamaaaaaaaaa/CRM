@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { CheckIcon, ChevronDownIcon, SearchIcon } from './Icons';
 
 export interface SelectOption {
@@ -26,7 +26,7 @@ export function SearchableSelect({
   value,
   onChange,
   options,
-  placeholder = ar.common.selectPlaceholder,
+  placeholder = t.common.selectPlaceholder,
   size = 'md',
   error,
   disabled = false,
@@ -126,7 +126,7 @@ export function SearchableSelect({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={ar.common.searchPlaceholder}
+              placeholder={t.common.searchPlaceholder}
               className="h-8 w-full rounded-md border border-slate-200 bg-slate-50 ps-8 pe-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none"
             />
             <SearchIcon className="pointer-events-none absolute start-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
@@ -134,9 +134,7 @@ export function SearchableSelect({
 
           <div className="max-h-52 overflow-y-auto space-y-0.5">
             {filtered.length === 0 ? (
-              <p className="px-2.5 py-3 text-center text-xs text-slate-400">
-                {ar.common.noResults}
-              </p>
+              <p className="px-2.5 py-3 text-center text-xs text-slate-400">{t.common.noResults}</p>
             ) : (
               filtered.map((opt) => {
                 const isSelected = opt.value === value;

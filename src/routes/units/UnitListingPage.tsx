@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import { formatCairoDateTime, formatMoneyEGP } from '../../lib/format';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
@@ -33,7 +33,7 @@ import { useToast } from '../../components/ui/useToast';
 import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui/StateView';
 
 /** Property Finder's own property types, labelled in Arabic, for a unit the CRM calls «تجاري». */
-const PROPERTY_TYPE_OPTIONS = Object.entries(ar.portals.listing.propertyTypes).map(
+const PROPERTY_TYPE_OPTIONS = Object.entries(t.portals.listing.propertyTypes).map(
   ([value, label]) => ({ value, label })
 );
 
@@ -142,9 +142,9 @@ export function UnitListingPage() {
   const copyText = async () => {
     try {
       await navigator.clipboard.writeText(`${text.title}\n\n${text.description}`);
-      notify(ar.portals.listing.toastCopied);
+      notify(t.portals.listing.toastCopied);
     } catch {
-      notify(ar.portals.listing.toastCopyFailed);
+      notify(t.portals.listing.toastCopyFailed);
     }
   };
 
@@ -166,25 +166,25 @@ export function UnitListingPage() {
         action,
         propertyType: typeDraft[portal] ?? null,
       });
-      const stateWord = (ar.portals.listing.states as Record<string, string>)[result.state];
+      const stateWord = (t.portals.listing.states as Record<string, string>)[result.state];
       setFeedback((current) => ({
         ...current,
         [portal]: { text: result.note ?? stateWord ?? result.state, ok: true },
       }));
       notify(
         action === 'publish'
-          ? ar.portals.listing.toastPublished
+          ? t.portals.listing.toastPublished
           : action === 'pause'
-            ? ar.portals.listing.toastPaused
-            : ar.portals.listing.toastStatus
+            ? t.portals.listing.toastPaused
+            : t.portals.listing.toastStatus
       );
     } catch (error) {
       const text =
         error instanceof PortalSyncError && error.portalMessage !== null
           ? error.portalMessage
-          : ar.portals.listing.errorSyncUnavailable;
+          : t.portals.listing.errorSyncUnavailable;
       setFeedback((current) => ({ ...current, [portal]: { text, ok: false } }));
-      notify(ar.portals.listing.toastSyncFailed);
+      notify(t.portals.listing.toastSyncFailed);
     } finally {
       setBusyPortal((current) => ({ ...current, [portal]: null }));
     }
@@ -205,9 +205,9 @@ export function UnitListingPage() {
         publishedPriceMinor: existing?.published_price_minor ?? null,
         publishedPhotos: existing?.published_photos ?? 0,
       });
-      notify(ar.portals.listing.toastSaved);
+      notify(t.portals.listing.toastSaved);
     } catch {
-      notify(ar.portals.listing.toastSaveFailed);
+      notify(t.portals.listing.toastSaveFailed);
     }
   };
 
@@ -228,7 +228,7 @@ export function UnitListingPage() {
   };
 
   const stateLabel = (state: string): string => {
-    const labels: Record<string, string> = ar.portals.listing.states;
+    const labels: Record<string, string> = t.portals.listing.states;
     return labels[state] ?? state;
   };
 
@@ -240,20 +240,20 @@ export function UnitListingPage() {
           className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-2xs hover:bg-slate-50"
         >
           <ArrowBackIcon />
-          <span>{ar.portals.listing.backToUnit}</span>
+          <span>{t.portals.listing.backToUnit}</span>
         </Link>
         <Button variant="secondary" size="sm" onClick={() => void exportPackage()}>
           <UploadIcon />
-          {ar.portals.listing.exportPackage}
+          {t.portals.listing.exportPackage}
         </Button>
       </div>
 
       <div>
         <h2 className="text-lg font-bold text-slate-900">
-          {fillTemplate(ar.portals.listing.title, { code: unit.code })}
+          {fillTemplate(t.portals.listing.title, { code: unit.code })}
         </h2>
         <p className="text-xs text-slate-500">
-          {fillTemplate(ar.portals.listing.subtitle, { project: project?.name ?? '—' })}
+          {fillTemplate(t.portals.listing.subtitle, { project: project?.name ?? '—' })}
         </p>
       </div>
 
@@ -275,11 +275,11 @@ export function UnitListingPage() {
             {formatUnitStatusLabel(unit.status)}
           </span>
           <span className="inline-flex items-center rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-xs text-slate-600">
-            {fillTemplate(ar.portals.listing.photoCount, { count: photoCount })}
+            {fillTemplate(t.portals.listing.photoCount, { count: photoCount })}
           </span>
           {photoNotice ? (
             <span className="inline-flex items-center rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-xs text-amber-800">
-              {fillTemplate(ar.portals.listing.photosMissing, {
+              {fillTemplate(t.portals.listing.photosMissing, {
                 missing: photoNotice.missing,
                 total: photoNotice.total,
               })}
@@ -287,7 +287,7 @@ export function UnitListingPage() {
           ) : null}
           <Button variant="secondary" size="sm" onClick={() => void copyText()}>
             <CopyIcon />
-            {ar.portals.listing.copyAd}
+            {t.portals.listing.copyAd}
           </Button>
         </div>
       </div>
@@ -322,9 +322,9 @@ export function UnitListingPage() {
             <li key={portal} className="crm-card min-w-0 rounded-xl p-4 space-y-3">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0 space-y-0.5">
-                  <p className="text-sm font-bold text-slate-900">{ar.portals.names[portal]}</p>
+                  <p className="text-sm font-bold text-slate-900">{t.portals.names[portal]}</p>
                   <p className="break-words text-xs text-slate-500">
-                    {connected ? ar.portals.states.connected : ar.portals.listing.notConnectedHint}
+                    {connected ? t.portals.states.connected : t.portals.listing.notConnectedHint}
                   </p>
                 </div>
                 <span
@@ -344,27 +344,27 @@ export function UnitListingPage() {
 
               <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
                 <div className="min-w-0">
-                  <dt className="text-slate-400">{ar.portals.lastSyncLabel}</dt>
+                  <dt className="text-slate-400">{t.portals.lastSyncLabel}</dt>
                   <dd className="font-medium text-slate-800">
                     {row?.last_synced_at
                       ? formatCairoDateTime(row.last_synced_at)
-                      : ar.portals.never}
+                      : t.portals.never}
                   </dd>
                 </div>
                 <div className="min-w-0">
-                  <dt className="text-slate-400">{ar.portals.listing.changedLabel}</dt>
+                  <dt className="text-slate-400">{t.portals.listing.changedLabel}</dt>
                   <dd className="break-words font-medium text-slate-800">
                     {row?.last_synced_at === null || row?.last_synced_at === undefined
-                      ? ar.portals.listing.neverSent
+                      ? t.portals.listing.neverSent
                       : titleChanged || priceChanged || photosChanged
                         ? [
-                            titleChanged ? ar.portals.listing.changedTitle : null,
-                            priceChanged ? ar.portals.listing.changedPrice : null,
-                            photosChanged ? ar.portals.listing.changedPhotos : null,
+                            titleChanged ? t.portals.listing.changedTitle : null,
+                            priceChanged ? t.portals.listing.changedPrice : null,
+                            photosChanged ? t.portals.listing.changedPhotos : null,
                           ]
                             .filter(Boolean)
-                            .join(ar.common.listSeparator)
-                        : ar.portals.listing.noChanges}
+                            .join(t.common.listSeparator)
+                        : t.portals.listing.noChanges}
                   </dd>
                 </div>
               </dl>
@@ -384,7 +384,7 @@ export function UnitListingPage() {
               {row?.last_error ? (
                 <div className="rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1.5">
                   <p className="text-[11px] font-semibold text-rose-700">
-                    {ar.portals.listing.portalSays}
+                    {t.portals.listing.portalSays}
                   </p>
                   <p className="break-words text-xs leading-relaxed text-rose-700">
                     {row.last_error}
@@ -407,35 +407,33 @@ export function UnitListingPage() {
               {portal === 'property_finder' && unit.unit_type === 'commercial' ? (
                 <div className="space-y-1">
                   <SearchableSelect
-                    label={ar.portals.listing.propertyTypeLabel}
+                    label={t.portals.listing.propertyTypeLabel}
                     value={typeDraft[portal] ?? ''}
                     onChange={(next) => setTypeDraft((current) => ({ ...current, [portal]: next }))}
                     options={PROPERTY_TYPE_OPTIONS}
                     size="sm"
                     disabled={busyNow !== null}
                   />
-                  <p className="text-[11px] text-slate-500">
-                    {ar.portals.listing.propertyTypeHint}
-                  </p>
+                  <p className="text-[11px] text-slate-500">{t.portals.listing.propertyTypeHint}</p>
                 </div>
               ) : null}
 
               {!requirement.selfServe ? (
                 <p className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-600">
-                  {ar.portals.listing.exportOnly}
+                  {t.portals.listing.exportOnly}
                 </p>
               ) : null}
 
               {requirement.selfServe && !syncReady ? (
                 <p className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs leading-relaxed text-amber-800">
                   {syncAvailability.isLoading
-                    ? ar.portals.listing.syncChecking
-                    : ar.portals.listing.syncUnavailableHint}
+                    ? t.portals.listing.syncChecking
+                    : t.portals.listing.syncUnavailableHint}
                 </p>
               ) : null}
 
               <Input
-                label={ar.portals.listing.urlLabel}
+                label={t.portals.listing.urlLabel}
                 name={`${portal}-url`}
                 dir="ltr"
                 value={urlDraft[portal] ?? row?.listing_url ?? ''}
@@ -446,7 +444,7 @@ export function UnitListingPage() {
 
               {!requirement.selfServe && row?.listing_url ? (
                 <p className="text-[11px] leading-relaxed text-slate-500">
-                  {ar.portals.listing.linkRecordedHint}
+                  {t.portals.listing.linkRecordedHint}
                 </p>
               ) : null}
 
@@ -459,8 +457,8 @@ export function UnitListingPage() {
                       onClick={() => void runSync(portal, 'publish')}
                     >
                       {busyNow === 'publish'
-                        ? ar.portals.listing.publishBusy
-                        : ar.portals.listing.publishOnPortal}
+                        ? t.portals.listing.publishBusy
+                        : t.portals.listing.publishOnPortal}
                     </Button>
                     <Button
                       variant="secondary"
@@ -473,9 +471,7 @@ export function UnitListingPage() {
                       }
                       onClick={() => void runSync(portal, 'pause')}
                     >
-                      {busyNow === 'pause'
-                        ? ar.portals.listing.pauseBusy
-                        : ar.portals.listing.pause}
+                      {busyNow === 'pause' ? t.portals.listing.pauseBusy : t.portals.listing.pause}
                     </Button>
                     <Button
                       variant="secondary"
@@ -489,8 +485,8 @@ export function UnitListingPage() {
                       onClick={() => void runSync(portal, 'status')}
                     >
                       {busyNow === 'status'
-                        ? ar.portals.listing.statusBusy
-                        : ar.portals.listing.statusButton}
+                        ? t.portals.listing.statusBusy
+                        : t.portals.listing.statusButton}
                     </Button>
                   </>
                 ) : null}
@@ -500,11 +496,11 @@ export function UnitListingPage() {
                   disabled={(urlDraft[portal] ?? row?.listing_url ?? '').trim() === ''}
                   onClick={() => void saveLink(portal)}
                 >
-                  {ar.portals.listing.saveLink}
+                  {t.portals.listing.saveLink}
                 </Button>
                 <Button variant="ghost" size="sm" onClick={() => void exportFeed(portal)}>
                   <UploadIcon />
-                  {ar.portals.listing.exportFeed}
+                  {t.portals.listing.exportFeed}
                 </Button>
               </div>
             </li>
@@ -512,7 +508,7 @@ export function UnitListingPage() {
         })}
       </ul>
 
-      <p className="text-xs leading-relaxed text-slate-400">{ar.portals.listing.footnote}</p>
+      <p className="text-xs leading-relaxed text-slate-400">{t.portals.listing.footnote}</p>
     </section>
   );
 }

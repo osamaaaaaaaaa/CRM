@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { mapErrorToArabic } from '../../lib/errors';
 import { formatMoneyEGP, minorToEgpInput, parseEgpToMinor } from '../../lib/format';
 import { fillTemplate } from '../../lib/template';
@@ -46,19 +46,19 @@ export function PaymentDialog({ invoice, remainingMinor, onClose }: PaymentDialo
     setError(null);
 
     if (parsed === null || parsed <= 0) {
-      setError(ar.invoices.paymentDialog.errorAmount);
+      setError(t.invoices.paymentDialog.errorAmount);
       return;
     }
     if (parsed > remainingMinor) {
       setError(
-        fillTemplate(ar.invoices.paymentDialog.errorExceeds, {
+        fillTemplate(t.invoices.paymentDialog.errorExceeds, {
           remaining: formatMoneyEGP(remainingMinor),
         })
       );
       return;
     }
     if (!paidOn) {
-      setError(ar.invoices.paymentDialog.errorDate);
+      setError(t.invoices.paymentDialog.errorDate);
       return;
     }
 
@@ -71,7 +71,7 @@ export function PaymentDialog({ invoice, remainingMinor, onClose }: PaymentDialo
         reference: reference || null,
         note: note || null,
       });
-      notify(ar.invoices.toastPayment);
+      notify(t.invoices.toastPayment);
       onClose();
     } catch (submitError) {
       // The database refuses the same cases with a sentence of its own, which is what a second
@@ -90,10 +90,10 @@ export function PaymentDialog({ invoice, remainingMinor, onClose }: PaymentDialo
       <div className="animate-popover-in max-h-[92vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-6">
         <div className="space-y-1">
           <h2 id="payment-dialog-title" className="text-sm font-semibold text-slate-900 text-start">
-            {ar.invoices.paymentDialog.title}
+            {t.invoices.paymentDialog.title}
           </h2>
           <p className="text-xs text-slate-500 text-start">
-            {fillTemplate(ar.invoices.paymentDialog.subtitle, {
+            {fillTemplate(t.invoices.paymentDialog.subtitle, {
               number: invoice.number,
               remaining: formatMoneyEGP(remainingMinor),
             })}
@@ -102,47 +102,47 @@ export function PaymentDialog({ invoice, remainingMinor, onClose }: PaymentDialo
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Input
-            label={ar.invoices.paymentDialog.amountLabel}
+            label={t.invoices.paymentDialog.amountLabel}
             inputMode="decimal"
-            suffix={ar.common.egpUnit}
+            suffix={t.common.egpUnit}
             value={amount}
             onChange={(event) => setAmount(event.target.value)}
             autoFocus
           />
           <DateField
-            label={ar.invoices.paymentDialog.dateLabel}
+            label={t.invoices.paymentDialog.dateLabel}
             value={paidOn}
             onChange={setPaidOn}
           />
           <SearchableSelect
-            label={ar.invoices.paymentDialog.methodLabel}
+            label={t.invoices.paymentDialog.methodLabel}
             value={method}
             onChange={(next) => setMethod(next as PaymentMethod)}
             options={PAYMENT_METHODS.map((value) => ({
               value,
-              label: ar.invoices.paymentMethods[value],
+              label: t.invoices.paymentMethods[value],
             }))}
           />
           <Input
-            label={ar.invoices.paymentDialog.referenceLabel}
-            placeholder={ar.invoices.paymentDialog.referencePlaceholder}
+            label={t.invoices.paymentDialog.referenceLabel}
+            placeholder={t.invoices.paymentDialog.referencePlaceholder}
             value={reference}
             onChange={(event) => setReference(event.target.value)}
           />
         </div>
 
         <Textarea
-          label={ar.invoices.paymentDialog.noteLabel}
-          placeholder={ar.invoices.paymentDialog.notePlaceholder}
+          label={t.invoices.paymentDialog.noteLabel}
+          placeholder={t.invoices.paymentDialog.notePlaceholder}
           rows={2}
           value={note}
           onChange={(event) => setNote(event.target.value)}
         />
 
         <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs">
-          <span className="text-slate-500">{ar.invoices.remainingLabel}</span>
+          <span className="text-slate-500">{t.invoices.remainingLabel}</span>
           <span className="font-bold text-slate-900 tabular-nums">
-            {fillTemplate(ar.invoices.paymentDialog.remainingAfter, {
+            {fillTemplate(t.invoices.paymentDialog.remainingAfter, {
               amount: formatMoneyEGP(remainingAfter),
             })}
           </span>
@@ -161,12 +161,12 @@ export function PaymentDialog({ invoice, remainingMinor, onClose }: PaymentDialo
             onClick={onClose}
             disabled={recordPayment.isPending}
           >
-            {ar.common.cancel}
+            {t.common.cancel}
           </Button>
           <Button size="sm" onClick={() => void submit()} disabled={recordPayment.isPending}>
             {recordPayment.isPending
-              ? ar.invoices.paymentDialog.saving
-              : ar.invoices.paymentDialog.submit}
+              ? t.invoices.paymentDialog.saving
+              : t.invoices.paymentDialog.submit}
           </Button>
         </div>
       </div>

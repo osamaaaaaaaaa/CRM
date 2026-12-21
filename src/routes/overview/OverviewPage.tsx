@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { formatCairoDate, formatMoneyEGP, formatPercent, isOverdue } from '../../lib/format';
 import { formatActivityKind } from '../../lib/options';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
@@ -129,7 +129,11 @@ export function OverviewPage() {
   const stageById = new Map(stages.map((s) => [s.id, s]));
 
   const stageRows = (dealTotals?.stages ?? [])
-    .map((row) => ({ stage: stageById.get(row.stageId), count: row.count, totalMinor: row.totalMinor }))
+    .map((row) => ({
+      stage: stageById.get(row.stageId),
+      count: row.count,
+      totalMinor: row.totalMinor,
+    }))
     .filter((row): row is { stage: (typeof stages)[number]; count: number; totalMinor: number } =>
       Boolean(row.stage)
     )
@@ -163,31 +167,31 @@ export function OverviewPage() {
   const donutSegments = [
     {
       key: 'new',
-      label: ar.leads.statuses.new,
+      label: t.leads.statuses.new,
       count: leadCounts?.new ?? 0,
       colorHex: '#0EA5E9',
     },
     {
       key: 'contacted',
-      label: ar.leads.statuses.contacted,
+      label: t.leads.statuses.contacted,
       count: leadCounts?.contacted ?? 0,
       colorHex: '#F59E0B',
     },
     {
       key: 'qualified',
-      label: ar.leads.statuses.qualified,
+      label: t.leads.statuses.qualified,
       count: leadCounts?.qualified ?? 0,
       colorHex: '#155DFC',
     },
     {
       key: 'won',
-      label: ar.leads.statuses.won,
+      label: t.leads.statuses.won,
       count: leadCounts?.won ?? 0,
       colorHex: '#10B981',
     },
     {
       key: 'lost',
-      label: ar.leads.statuses.lost,
+      label: t.leads.statuses.lost,
       count: leadCounts?.lost ?? 0,
       colorHex: '#F43F5E',
     },
@@ -197,19 +201,19 @@ export function OverviewPage() {
     <section className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">{ar.overview.title}</h2>
-          <p className="text-xs text-slate-500">{ar.overview.subtitle}</p>
+          <h2 className="text-lg font-bold text-slate-900">{t.overview.title}</h2>
+          <p className="text-xs text-slate-500">{t.overview.subtitle}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {reportsOn ? (
             <Button variant="secondary" size="sm" onClick={() => navigate('/reports')}>
               <ReportsIcon />
-              {ar.overview.openReports}
+              {t.overview.openReports}
             </Button>
           ) : null}
           <Button variant="secondary" size="sm" onClick={() => navigate('/activities/new')}>
             <PlusIcon />
-            {ar.overview.quickAddActivity}
+            {t.overview.quickAddActivity}
           </Button>
         </div>
       </div>
@@ -220,12 +224,12 @@ export function OverviewPage() {
       >
         {dealsOn ? (
           <div className="crm-card crm-card-hover animate-card-rise stagger-1 overflow-hidden rounded-xl border-t-3 border-t-blue-600 p-5 flex flex-col justify-between gap-2.5">
-            <div className="flex items-start justify-between gap-2">
+            <div className="flex flex-wrap items-start justify-between gap-2">
               <p className="min-w-0 text-xs font-semibold leading-snug text-slate-500">
-                {ar.overview.kpiOpenPipeline}
+                {t.overview.kpiOpenPipeline}
               </p>
               <span className="shrink-0 rounded-full bg-blue-50 border border-blue-100 px-2 py-0.5 text-[11px] font-semibold text-blue-700 tabular-nums">
-                {openDealsCount} {ar.overview.kpiDealsCount}
+                {openDealsCount} {t.overview.kpiDealsCount}
               </span>
             </div>
             <p className="text-xl sm:text-2xl font-bold text-slate-900 truncate">
@@ -236,21 +240,21 @@ export function OverviewPage() {
                 points={dashboardTrend.openValue}
                 stroke="#155DFC"
                 fill="rgba(21, 93, 252, 0.12)"
-                emptyLabel={ar.overview.trendNeedsData}
+                emptyLabel={t.overview.trendNeedsData}
               />
-              <p className="text-[10px] text-slate-400">{ar.overview.trendOpenWeekly}</p>
+              <p className="text-[10px] text-slate-400">{t.overview.trendOpenWeekly}</p>
             </div>
           </div>
         ) : null}
 
         {dealsOn ? (
           <div className="crm-card crm-card-hover animate-card-rise stagger-2 overflow-hidden rounded-xl border-t-3 border-t-slate-500 p-5 flex flex-col justify-between gap-2.5">
-            <div className="flex items-start justify-between gap-2">
+            <div className="flex flex-wrap items-start justify-between gap-2">
               <p className="min-w-0 text-xs font-semibold leading-snug text-slate-500">
-                {ar.overview.kpiWeightedForecast}
+                {t.overview.kpiWeightedForecast}
               </p>
               <span className="shrink-0 rounded-full bg-slate-50 border border-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 tabular-nums">
-                {fillTemplate(ar.overview.kpiWeightedShare, {
+                {fillTemplate(t.overview.kpiWeightedShare, {
                   percent: formatPercent(openMinor > 0 ? (weightedMinor / openMinor) * 100 : 0),
                 })}
               </span>
@@ -263,21 +267,21 @@ export function OverviewPage() {
                 points={dashboardTrend.weightedValue}
                 stroke="#64748B"
                 fill="rgba(100, 116, 139, 0.12)"
-                emptyLabel={ar.overview.trendNeedsData}
+                emptyLabel={t.overview.trendNeedsData}
               />
-              <p className="text-[10px] text-slate-400">{ar.overview.trendOpenWeekly}</p>
+              <p className="text-[10px] text-slate-400">{t.overview.trendOpenWeekly}</p>
             </div>
           </div>
         ) : null}
 
         {dealsOn ? (
           <div className="crm-card crm-card-hover animate-card-rise stagger-3 overflow-hidden rounded-xl border-t-3 border-t-emerald-500 p-5 flex flex-col justify-between gap-2.5">
-            <div className="flex items-start justify-between gap-2">
+            <div className="flex flex-wrap items-start justify-between gap-2">
               <p className="min-w-0 text-xs font-semibold leading-snug text-slate-500">
-                {ar.overview.kpiWonRevenue}
+                {t.overview.kpiWonRevenue}
               </p>
               <span className="shrink-0 rounded-full bg-emerald-50 border border-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 tabular-nums">
-                {wonDealsCount} {ar.overview.kpiWonCount}
+                {wonDealsCount} {t.overview.kpiWonCount}
               </span>
             </div>
             <p className="text-xl sm:text-2xl font-bold text-emerald-600 truncate">
@@ -288,17 +292,17 @@ export function OverviewPage() {
                 points={dashboardTrend.wonValue}
                 stroke="#10B981"
                 fill="rgba(16, 185, 129, 0.12)"
-                emptyLabel={ar.overview.trendNeedsData}
+                emptyLabel={t.overview.trendNeedsData}
               />
-              <p className="text-[10px] text-slate-400">{ar.overview.trendWonWeekly}</p>
+              <p className="text-[10px] text-slate-400">{t.overview.trendWonWeekly}</p>
             </div>
           </div>
         ) : null}
 
         <div className="crm-card crm-card-hover animate-card-rise stagger-4 overflow-hidden rounded-xl border-t-3 border-t-amber-500 p-5 flex flex-col justify-between gap-2.5">
-          <div className="flex items-start justify-between gap-2">
+          <div className="flex flex-wrap items-start justify-between gap-2">
             <p className="min-w-0 text-xs font-semibold leading-snug text-slate-500">
-              {ar.overview.kpiActiveTasks}
+              {t.overview.kpiActiveTasks}
             </p>
             <span
               className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
@@ -307,7 +311,7 @@ export function OverviewPage() {
                   : 'bg-slate-100 border-slate-200 text-slate-600'
               }`}
             >
-              {overdueCount} {ar.overview.kpiOverdueCount}
+              {overdueCount} {t.overview.kpiOverdueCount}
             </span>
           </div>
           <p className="text-xl sm:text-2xl font-bold text-slate-900">
@@ -318,9 +322,9 @@ export function OverviewPage() {
               points={dashboardTrend.completedTasks}
               stroke="#F59E0B"
               fill="rgba(245, 158, 11, 0.12)"
-              emptyLabel={ar.overview.trendNeedsData}
+              emptyLabel={t.overview.trendNeedsData}
             />
-            <p className="text-[10px] text-slate-400">{ar.overview.trendTasksWeekly}</p>
+            <p className="text-[10px] text-slate-400">{t.overview.trendTasksWeekly}</p>
           </div>
         </div>
       </div>
@@ -333,15 +337,15 @@ export function OverviewPage() {
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold text-slate-900">
-                  {ar.overview.chartPipelineTitle}
+                  {t.overview.chartPipelineTitle}
                 </h3>
-                <p className="text-xs text-slate-500">{ar.overview.chartPipelineSubtitle}</p>
+                <p className="text-xs text-slate-500">{t.overview.chartPipelineSubtitle}</p>
               </div>
               <Link
                 to="/deals"
                 className="text-xs font-semibold text-blue-600 hover:text-blue-500 hover:underline"
               >
-                {ar.overview.viewAllDeals}
+                {t.overview.viewAllDeals}
               </Link>
             </div>
 
@@ -385,19 +389,19 @@ export function OverviewPage() {
           <div className="crm-card animate-card-rise stagger-3 rounded-xl p-6 space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">{ar.overview.chartLeadsTitle}</h3>
-                <p className="text-xs text-slate-500">{ar.overview.chartLeadsSubtitle}</p>
+                <h3 className="text-sm font-bold text-slate-900">{t.overview.chartLeadsTitle}</h3>
+                <p className="text-xs text-slate-500">{t.overview.chartLeadsSubtitle}</p>
               </div>
               <Link
                 to="/leads"
                 className="text-xs font-semibold text-blue-600 hover:text-blue-500 hover:underline"
               >
-                {ar.overview.viewAllLeads}
+                {t.overview.viewAllLeads}
               </Link>
             </div>
 
             <div className="pt-2">
-              <DonutChart segments={donutSegments} totalLabel={ar.leads.totalLabel} />
+              <DonutChart segments={donutSegments} totalLabel={t.leads.totalLabel} />
             </div>
           </div>
         ) : null}
@@ -412,14 +416,14 @@ export function OverviewPage() {
         {/* Pending Follow-ups */}
         <div className="crm-card animate-card-rise stagger-4 rounded-xl p-5 space-y-3.5">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-900">{ar.overview.upcomingTasksTitle}</h3>
+            <h3 className="text-sm font-bold text-slate-900">{t.overview.upcomingTasksTitle}</h3>
             <Link to="/activities" className="text-xs font-semibold text-blue-600 hover:underline">
-              {ar.overview.viewAllActivities}
+              {t.overview.viewAllActivities}
             </Link>
           </div>
 
           {pendingActivities.length === 0 ? (
-            <p className="py-8 text-center text-xs text-slate-400">{ar.overview.noPendingTasks}</p>
+            <p className="py-8 text-center text-xs text-slate-400">{t.overview.noPendingTasks}</p>
           ) : (
             <div className="divide-y divide-slate-100">
               {pendingActivities.slice(0, 5).map((act) => {
@@ -427,18 +431,18 @@ export function OverviewPage() {
                 return (
                   <div
                     key={act.id}
-                    className="flex items-start justify-between gap-2.5 py-2.5 transition-colors hover:bg-slate-50/70 rounded-md px-1.5"
+                    className="flex flex-wrap items-start justify-between gap-2.5 py-2.5 transition-colors hover:bg-slate-50/70 rounded-md px-1.5"
                   >
                     <div className="flex items-start gap-2.5 min-w-0">
                       <button
                         type="button"
-                        aria-label={ar.activities.toggleCompleteAria}
+                        aria-label={t.activities.toggleCompleteAria}
                         onClick={() => {
                           updateActivity.mutate({
                             id: act.id,
                             patch: { completed_at: new Date().toISOString() },
                           });
-                          notify(ar.common.toastTaskCompleted);
+                          notify(t.common.toastTaskCompleted);
                         }}
                         className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded border border-slate-300 bg-white transition-all hover:border-emerald-500 hover:bg-emerald-50 active:scale-90 cursor-pointer"
                       >
@@ -469,14 +473,14 @@ export function OverviewPage() {
         {dealsOn ? (
           <div className="crm-card animate-card-rise stagger-5 rounded-xl p-5 space-y-3.5">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900">{ar.overview.recentDealsTitle}</h3>
+              <h3 className="text-sm font-bold text-slate-900">{t.overview.recentDealsTitle}</h3>
               <Link to="/deals" className="text-xs font-semibold text-blue-600 hover:underline">
-                {ar.overview.viewAllDeals}
+                {t.overview.viewAllDeals}
               </Link>
             </div>
 
             {deals.length === 0 ? (
-              <p className="py-8 text-center text-xs text-slate-400">{ar.deals.empty}</p>
+              <p className="py-8 text-center text-xs text-slate-400">{t.deals.empty}</p>
             ) : (
               <div className="divide-y divide-slate-100">
                 {deals.slice(0, 5).map((deal) => {
@@ -508,14 +512,14 @@ export function OverviewPage() {
         {leadsOn ? (
           <div className="crm-card animate-card-rise stagger-6 rounded-xl p-5 space-y-3.5">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900">{ar.overview.recentLeadsTitle}</h3>
+              <h3 className="text-sm font-bold text-slate-900">{t.overview.recentLeadsTitle}</h3>
               <Link to="/leads" className="text-xs font-semibold text-blue-600 hover:underline">
-                {ar.overview.viewAllLeads}
+                {t.overview.viewAllLeads}
               </Link>
             </div>
 
             {leads.length === 0 ? (
-              <p className="py-8 text-center text-xs text-slate-400">{ar.leads.empty}</p>
+              <p className="py-8 text-center text-xs text-slate-400">{t.leads.empty}</p>
             ) : (
               <div className="divide-y divide-slate-100">
                 {leads.slice(0, 5).map((lead) => (

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { mapErrorToArabic } from '../../lib/errors';
 import { SNOOZE_CHOICES, snoozeDueAt } from '../../features/reminders/schedule';
 import {
@@ -26,14 +26,14 @@ export function ReminderActions({ reminder, showEdit = false }: ReminderActionsP
 
   const snoozeOptions = SNOOZE_CHOICES.map((choice) => ({
     value: choice,
-    label: ar.reminders.snoozeOptions[choice],
+    label: t.reminders.snoozeOptions[choice],
   }));
 
   async function handleComplete() {
     setError(null);
     try {
       await completeReminder.mutateAsync({ id: reminder.id, completed: true });
-      notify(ar.reminders.toastCompleted);
+      notify(t.reminders.toastCompleted);
     } catch (cause) {
       setError(mapErrorToArabic(cause, 'save'));
     }
@@ -45,7 +45,7 @@ export function ReminderActions({ reminder, showEdit = false }: ReminderActionsP
     const dueAt = snoozeDueAt(choice as (typeof SNOOZE_CHOICES)[number], new Date());
     try {
       await snoozeReminder.mutateAsync({ id: reminder.id, dueAt: dueAt.toISOString() });
-      notify(ar.reminders.toastSnoozed);
+      notify(t.reminders.toastSnoozed);
     } catch (cause) {
       setError(mapErrorToArabic(cause, 'save'));
     }
@@ -55,14 +55,14 @@ export function ReminderActions({ reminder, showEdit = false }: ReminderActionsP
     <div className="flex flex-wrap items-center gap-1.5">
       <button
         type="button"
-        title={ar.reminders.markDone}
-        aria-label={ar.reminders.markDoneAria}
+        title={t.reminders.markDone}
+        aria-label={t.reminders.markDoneAria}
         disabled={completeReminder.isPending}
         onClick={() => void handleComplete()}
         className="inline-flex h-7 items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 text-[11px] font-semibold text-emerald-700 transition-colors hover:bg-emerald-100 disabled:opacity-50 cursor-pointer"
       >
         <CheckIcon className="h-3 w-3" />
-        {ar.reminders.markDone}
+        {t.reminders.markDone}
       </button>
 
       <div className="w-28">
@@ -71,15 +71,15 @@ export function ReminderActions({ reminder, showEdit = false }: ReminderActionsP
           value=""
           onChange={(choice) => void handleSnooze(choice)}
           options={snoozeOptions}
-          placeholder={ar.reminders.snoozeLabel}
+          placeholder={t.reminders.snoozeLabel}
         />
       </div>
 
       {showEdit ? (
         <Link
           to={`/activities/${reminder.id}/edit`}
-          title={ar.reminders.editAria}
-          aria-label={ar.reminders.editAria}
+          title={t.reminders.editAria}
+          aria-label={t.reminders.editAria}
           className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-900"
         >
           <EditIcon />

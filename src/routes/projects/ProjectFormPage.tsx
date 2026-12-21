@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { zodResolver } from '../../lib/zodResolver';
 import { useProjectQuery } from '../../features/projects/queries';
@@ -19,7 +19,7 @@ import { ArrowBackIcon } from '../../components/ui/Icons';
 import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui/StateView';
 
 const projectSchema = z.object({
-  name: z.string().trim().min(1, ar.validation.required).max(160),
+  name: z.string().trim().min(1, t.validation.required).max(160),
   developer: z.string().trim(),
   location: z.string().trim(),
   start_date: z.string(),
@@ -100,11 +100,11 @@ export function ProjectFormPage({ tenantId }: { tenantId: string }) {
     try {
       if (isEdit && id) {
         await updateProject.mutateAsync({ id, patch: payload });
-        notify(ar.common.toastSaved);
+        notify(t.common.toastSaved);
         navigate(`/projects/${id}`);
       } else {
         const created = await createProject.mutateAsync(payload);
-        notify(ar.common.toastCreated);
+        notify(t.common.toastCreated);
         navigate(`/projects/${created.id}`);
       }
     } catch (error) {
@@ -120,10 +120,10 @@ export function ProjectFormPage({ tenantId }: { tenantId: string }) {
           className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
         >
           <ArrowBackIcon />
-          <span>{ar.projects.backToProjects}</span>
+          <span>{t.projects.backToProjects}</span>
         </Link>
         <h2 className="text-base font-bold text-slate-900">
-          {isEdit ? ar.projects.editPageTitle : ar.projects.newPageTitle}
+          {isEdit ? t.projects.editPageTitle : t.projects.newPageTitle}
         </h2>
       </div>
 
@@ -134,7 +134,7 @@ export function ProjectFormPage({ tenantId }: { tenantId: string }) {
       >
         <div className="space-y-4">
           <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-blue-600">
-            {ar.projects.sectionIdentity}
+            {t.projects.sectionIdentity}
           </h3>
           <ImageUploader
             tenantId={tenantId}
@@ -144,27 +144,27 @@ export function ProjectFormPage({ tenantId }: { tenantId: string }) {
           />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Input
-              label={ar.projects.nameLabel}
+              label={t.projects.nameLabel}
               error={errors.name?.message}
               {...register('name')}
             />
-            <Input label={ar.projects.developerLabel} {...register('developer')} />
+            <Input label={t.projects.developerLabel} {...register('developer')} />
           </div>
         </div>
 
         <div className="space-y-4">
           <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-blue-600">
-            {ar.projects.sectionDetails}
+            {t.projects.sectionDetails}
           </h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Input label={ar.projects.locationLabel} {...register('location')} />
+            <Input label={t.projects.locationLabel} {...register('location')} />
             <DateField
-              label={ar.projects.startDateLabel}
+              label={t.projects.startDateLabel}
               value={watch('start_date')}
               onChange={(day) => setValue('start_date', day, { shouldDirty: true })}
             />
           </div>
-          <Textarea label={ar.projects.descriptionLabel} rows={4} {...register('description')} />
+          <Textarea label={t.projects.descriptionLabel} rows={4} {...register('description')} />
         </div>
 
         {serverError ? <p className="text-xs font-medium text-rose-600">{serverError}</p> : null}
@@ -174,10 +174,10 @@ export function ProjectFormPage({ tenantId }: { tenantId: string }) {
             variant="secondary"
             onClick={() => navigate(isEdit && id ? `/projects/${id}` : '/projects')}
           >
-            {ar.common.cancel}
+            {t.common.cancel}
           </Button>
           <Button type="submit" disabled={isSubmitting}>
-            {ar.common.save}
+            {t.common.save}
           </Button>
         </div>
       </form>

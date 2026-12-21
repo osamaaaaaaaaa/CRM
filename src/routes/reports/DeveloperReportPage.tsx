@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { formatMoneyEGP } from '../../lib/format';
 import { fillTemplate } from '../../lib/template';
 import { useUnitHoldsQuery } from '../../features/reservations/queries';
@@ -124,7 +124,7 @@ export function DeveloperReportPage() {
   }
 
   const projectOptions = [
-    { value: '', label: ar.reports.developer.allProjects },
+    { value: '', label: t.reports.developer.allProjects },
     ...projects.map((project) => ({
       value: project.id,
       label: project.developer ? `${project.name} — ${project.developer}` : project.name,
@@ -136,7 +136,7 @@ export function DeveloperReportPage() {
     key: 'leads' | 'visits' | 'reservations' | 'dealsWon'
   ): string {
     if (key === 'visits') {
-      return fillTemplate(ar.reports.developer.visitsValue, {
+      return fillTemplate(t.reports.developer.visitsValue, {
         done: row.visitsDone,
         total: row.visits,
       });
@@ -146,10 +146,10 @@ export function DeveloperReportPage() {
   }
 
   const steps: Array<{ key: 'leads' | 'visits' | 'reservations' | 'dealsWon'; label: string }> = [
-    { key: 'leads', label: ar.reports.developer.leads },
-    { key: 'visits', label: ar.reports.developer.visits },
-    { key: 'reservations', label: ar.reports.developer.reservations },
-    { key: 'dealsWon', label: ar.reports.developer.deals },
+    { key: 'leads', label: t.reports.developer.leads },
+    { key: 'visits', label: t.reports.developer.visits },
+    { key: 'reservations', label: t.reports.developer.reservations },
+    { key: 'dealsWon', label: t.reports.developer.deals },
   ];
 
   return (
@@ -161,20 +161,20 @@ export function DeveloperReportPage() {
             className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-2xs hover:bg-slate-50"
           >
             <ArrowBackIcon />
-            <span>{ar.reports.developer.backToReports}</span>
+            <span>{t.reports.developer.backToReports}</span>
           </Link>
-          <h2 className="mt-2 text-lg font-bold text-slate-900">{ar.reports.developer.title}</h2>
-          <p className="text-xs text-slate-500">{ar.reports.developer.subtitle}</p>
+          <h2 className="mt-2 text-lg font-bold text-slate-900">{t.reports.developer.title}</h2>
+          <p className="text-xs text-slate-500">{t.reports.developer.subtitle}</p>
         </div>
         <Button size="sm" onClick={() => window.print()}>
           <PrintIcon />
-          {ar.reports.developer.printButton}
+          {t.reports.developer.printButton}
         </Button>
       </div>
 
       <div className="print-hidden crm-card rounded-xl p-3.5 sm:p-4 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold text-slate-500">{ar.reports.rangeLabel}</span>
+          <span className="text-xs font-semibold text-slate-500">{t.reports.rangeLabel}</span>
           <div className="flex flex-wrap gap-1.5">
             {RANGE_PRESETS.map((key) => {
               const active = key === preset;
@@ -190,7 +190,7 @@ export function DeveloperReportPage() {
                       : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                   }`}
                 >
-                  {ar.reports.presets[key]}
+                  {t.reports.presets[key]}
                 </button>
               );
             })}
@@ -199,14 +199,14 @@ export function DeveloperReportPage() {
 
         {preset === 'custom' ? (
           <div className="grid max-w-sm grid-cols-1 gap-2 sm:grid-cols-2">
-            <DateField label={ar.reports.customFrom} value={customFrom} onChange={setCustomFrom} />
-            <DateField label={ar.reports.customTo} value={customTo} onChange={setCustomTo} />
+            <DateField label={t.reports.customFrom} value={customFrom} onChange={setCustomFrom} />
+            <DateField label={t.reports.customTo} value={customTo} onChange={setCustomTo} />
           </div>
         ) : null}
 
         <div className="max-w-sm">
           <SearchableSelect
-            label={ar.reports.developer.projectLabel}
+            label={t.reports.developer.projectLabel}
             value={projectId}
             onChange={setProjectId}
             options={projectOptions}
@@ -216,9 +216,9 @@ export function DeveloperReportPage() {
       </div>
 
       <div className="hidden print:block">
-        <h2 className="text-lg font-bold text-slate-900">{ar.reports.developer.printTitle}</h2>
+        <h2 className="text-lg font-bold text-slate-900">{t.reports.developer.printTitle}</h2>
         <p className="text-xs text-slate-500">
-          {fillTemplate(ar.reports.developer.rangeLine, {
+          {fillTemplate(t.reports.developer.rangeLine, {
             from: bounds.fromKey,
             to: bounds.toKey,
           })}
@@ -229,10 +229,10 @@ export function DeveloperReportPage() {
         <div className="crm-card rounded-xl p-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <p className="text-sm font-bold text-slate-900">
-              {selectedProject ? selectedProject.name : ar.reports.developer.allProjects}
+              {selectedProject ? selectedProject.name : t.reports.developer.allProjects}
             </p>
             <p className="text-xs text-slate-500 tabular-nums">
-              {fillTemplate(ar.reports.developer.rangeLine, {
+              {fillTemplate(t.reports.developer.rangeLine, {
                 from: bounds.fromKey,
                 to: bounds.toKey,
               })}
@@ -253,31 +253,31 @@ export function DeveloperReportPage() {
           </div>
           <div className="mt-3 flex flex-wrap gap-1.5">
             <span className="inline-flex items-center rounded border border-blue-100 bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700">
-              {fillTemplate(ar.reports.developer.rateChip, {
-                label: ar.reports.developer.leadsToVisits,
+              {fillTemplate(t.reports.developer.rateChip, {
+                label: t.reports.developer.leadsToVisits,
                 value: percent(report.totals.conversions.leadsToVisits),
               })}
             </span>
             <span className="inline-flex items-center rounded border border-blue-100 bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700">
-              {fillTemplate(ar.reports.developer.rateChip, {
-                label: ar.reports.developer.visitsToReservations,
+              {fillTemplate(t.reports.developer.rateChip, {
+                label: t.reports.developer.visitsToReservations,
                 value: percent(report.totals.conversions.visitsToReservations),
               })}
             </span>
             <span className="inline-flex items-center rounded border border-blue-100 bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700">
-              {fillTemplate(ar.reports.developer.rateChip, {
-                label: ar.reports.developer.reservationsToDeals,
+              {fillTemplate(t.reports.developer.rateChip, {
+                label: t.reports.developer.reservationsToDeals,
                 value: percent(report.totals.conversions.reservationsToDeals),
               })}
             </span>
             <span className="inline-flex items-center rounded border border-emerald-100 bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700">
-              {fillTemplate(ar.reports.developer.rateChip, {
-                label: ar.reports.developer.leadsToDeals,
+              {fillTemplate(t.reports.developer.rateChip, {
+                label: t.reports.developer.leadsToDeals,
                 value: percent(report.totals.conversions.leadsToDeals),
               })}
             </span>
             <span className="inline-flex items-center rounded border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-600">
-              {fillTemplate(ar.reports.developer.valueChip, {
+              {fillTemplate(t.reports.developer.valueChip, {
                 value: formatMoneyEGP(report.totals.dealsValueMinor),
               })}
             </span>
@@ -286,9 +286,7 @@ export function DeveloperReportPage() {
 
         {selectedProject ? null : (
           <div className="space-y-2">
-            <p className="text-xs font-bold text-slate-500">
-              {ar.reports.developer.byProjectTitle}
-            </p>
+            <p className="text-xs font-bold text-slate-500">{t.reports.developer.byProjectTitle}</p>
             <ul className="space-y-2">
               {report.rows.map((row) => (
                 <li
@@ -313,25 +311,25 @@ export function DeveloperReportPage() {
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     <span className="inline-flex items-center rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-xs font-medium text-slate-600">
-                      {fillTemplate(ar.reports.developer.rateChip, {
-                        label: ar.reports.developer.leadsToVisits,
+                      {fillTemplate(t.reports.developer.rateChip, {
+                        label: t.reports.developer.leadsToVisits,
                         value: percent(row.conversions.leadsToVisits),
                       })}
                     </span>
                     <span className="inline-flex items-center rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-xs font-medium text-slate-600">
-                      {fillTemplate(ar.reports.developer.rateChip, {
-                        label: ar.reports.developer.visitsToReservations,
+                      {fillTemplate(t.reports.developer.rateChip, {
+                        label: t.reports.developer.visitsToReservations,
                         value: percent(row.conversions.visitsToReservations),
                       })}
                     </span>
                     <span className="inline-flex items-center rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-xs font-medium text-slate-600">
-                      {fillTemplate(ar.reports.developer.rateChip, {
-                        label: ar.reports.developer.reservationsToDeals,
+                      {fillTemplate(t.reports.developer.rateChip, {
+                        label: t.reports.developer.reservationsToDeals,
                         value: percent(row.conversions.reservationsToDeals),
                       })}
                     </span>
                     <span className="inline-flex items-center rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-xs font-medium text-slate-600">
-                      {fillTemplate(ar.reports.developer.valueChip, {
+                      {fillTemplate(t.reports.developer.valueChip, {
                         value: formatMoneyEGP(row.dealsValueMinor),
                       })}
                     </span>
@@ -344,9 +342,9 @@ export function DeveloperReportPage() {
 
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           <div className="crm-card rounded-xl p-3.5 space-y-2">
-            <p className="text-xs font-bold text-slate-500">{ar.reports.developer.repsTitle}</p>
+            <p className="text-xs font-bold text-slate-500">{t.reports.developer.repsTitle}</p>
             {report.reps.length === 0 ? (
-              <p className="text-xs text-slate-400">{ar.reports.developer.emptyReps}</p>
+              <p className="text-xs text-slate-400">{t.reports.developer.emptyReps}</p>
             ) : (
               <ul className="divide-y divide-slate-100">
                 {report.reps.map((row) => (
@@ -355,10 +353,10 @@ export function DeveloperReportPage() {
                     className="flex flex-wrap items-center justify-between gap-2 py-2"
                   >
                     <span className="min-w-0 break-words text-xs font-semibold text-slate-800">
-                      {row.label === '' ? ar.reports.developer.unassigned : row.label}
+                      {row.label === '' ? t.reports.developer.unassigned : row.label}
                     </span>
                     <span className="text-xs text-slate-500 tabular-nums">
-                      {fillTemplate(ar.reports.developer.repLine, {
+                      {fillTemplate(t.reports.developer.repLine, {
                         visits: row.visits,
                         reservations: row.reservations,
                         deals: row.dealsWon,
@@ -371,9 +369,9 @@ export function DeveloperReportPage() {
           </div>
 
           <div className="crm-card rounded-xl p-3.5 space-y-2">
-            <p className="text-xs font-bold text-slate-500">{ar.reports.developer.brokersTitle}</p>
+            <p className="text-xs font-bold text-slate-500">{t.reports.developer.brokersTitle}</p>
             {report.brokers.length === 0 ? (
-              <p className="text-xs text-slate-400">{ar.reports.developer.emptyBrokers}</p>
+              <p className="text-xs text-slate-400">{t.reports.developer.emptyBrokers}</p>
             ) : (
               <ul className="divide-y divide-slate-100">
                 {report.brokers.map((row) => (
@@ -385,7 +383,7 @@ export function DeveloperReportPage() {
                       {row.label}
                     </span>
                     <span className="text-xs text-slate-500 tabular-nums">
-                      {fillTemplate(ar.reports.developer.brokerLine, {
+                      {fillTemplate(t.reports.developer.brokerLine, {
                         deals: row.dealsWon,
                         value: formatMoneyEGP(row.dealsValueMinor),
                       })}
@@ -397,7 +395,7 @@ export function DeveloperReportPage() {
           </div>
         </div>
 
-        <p className="text-xs leading-relaxed text-slate-400">{ar.reports.developer.footnote}</p>
+        <p className="text-xs leading-relaxed text-slate-400">{t.reports.developer.footnote}</p>
       </div>
     </section>
   );

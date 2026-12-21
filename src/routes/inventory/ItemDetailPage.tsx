@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDateTime, formatMoneyEGP } from '../../lib/format';
@@ -88,7 +88,7 @@ export function ItemDetailPage() {
     [movements, item?.on_hand_milli]
   );
 
-  const kindLabel = ar.inventory.kinds as Record<StockMovementKind, string>;
+  const kindLabel = t.inventory.kinds as Record<StockMovementKind, string>;
 
   if (itemQuery.isLoading) return <LoadingState />;
   if (itemQuery.isError) {
@@ -116,7 +116,7 @@ export function ItemDetailPage() {
           className="inline-flex items-center gap-1 text-blue-600 tabular-nums hover:underline"
         >
           <PurchaseOrderIcon className="h-3.5 w-3.5" />
-          {number ?? ar.purchaseOrders.viewButton}
+          {number ?? t.purchaseOrders.viewButton}
         </Link>
       );
     }
@@ -127,7 +127,7 @@ export function ItemDetailPage() {
           to={`/invoices/${movement.invoice_id}`}
           className="inline-flex items-center gap-1 text-blue-600 tabular-nums hover:underline"
         >
-          {number ?? ar.invoices.viewButton}
+          {number ?? t.invoices.viewButton}
         </Link>
       );
     }
@@ -138,11 +138,11 @@ export function ItemDetailPage() {
     setFormError(null);
     const parsed = parseQuantityToMilli(quantity);
     if (parsed === null) {
-      setFormError(ar.inventory.errors.invalidQuantity);
+      setFormError(t.inventory.errors.invalidQuantity);
       return;
     }
     if (reason.trim().length < 3) {
-      setFormError(ar.inventory.errors.invalidReason);
+      setFormError(t.inventory.errors.invalidReason);
       return;
     }
 
@@ -152,7 +152,7 @@ export function ItemDetailPage() {
         quantity_milli: direction === 'add' ? parsed : -parsed,
         reason,
       });
-      notify(ar.inventory.toastAdjusted);
+      notify(t.inventory.toastAdjusted);
       setAdjustOpen(false);
       setQuantity('');
       setReason('');
@@ -179,7 +179,7 @@ export function ItemDetailPage() {
           notes: currentItem.notes,
         },
       });
-      notify(currentItem.is_active ? ar.inventory.toastDeactivated : ar.inventory.toastActivated);
+      notify(currentItem.is_active ? t.inventory.toastDeactivated : t.inventory.toastActivated);
     } catch (error) {
       setActionError(mapErrorToArabic(error, 'save'));
     }
@@ -193,13 +193,13 @@ export function ItemDetailPage() {
           className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
         >
           <ArrowBackIcon />
-          <span>{ar.inventory.backToItems}</span>
+          <span>{t.inventory.backToItems}</span>
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="secondary" size="sm" onClick={() => setAdjustOpen((open) => !open)}>
             <AdjustIcon />
-            {ar.inventory.adjustButton}
+            {t.inventory.adjustButton}
           </Button>
           <Button
             variant="secondary"
@@ -207,10 +207,10 @@ export function ItemDetailPage() {
             onClick={() => navigate(`/inventory/${item.id}/edit`)}
           >
             <EditIcon />
-            {ar.common.edit}
+            {t.common.edit}
           </Button>
           <Button variant="ghost" size="sm" onClick={() => void toggleActive()}>
-            {item.is_active ? ar.inventory.deactivateButton : ar.inventory.activateButton}
+            {item.is_active ? t.inventory.deactivateButton : t.inventory.activateButton}
           </Button>
         </div>
       </div>
@@ -233,7 +233,7 @@ export function ItemDetailPage() {
                 <StockLevelBadge status={level} />
                 {!item.is_active ? (
                   <span className="rounded border border-slate-200 bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500">
-                    {ar.inventory.inactiveBadge}
+                    {t.inventory.inactiveBadge}
                   </span>
                 ) : null}
               </div>
@@ -245,7 +245,7 @@ export function ItemDetailPage() {
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-end">
-            <p className="text-[11px] text-slate-500">{ar.inventory.quantityOnHand}</p>
+            <p className="text-[11px] text-slate-500">{t.inventory.quantityOnHand}</p>
             <p className="text-2xl font-bold text-slate-900 tabular-nums">
               {formatQuantity(item.on_hand_milli)}
               <span className="ms-1 text-sm font-medium text-slate-500">{item.unit}</span>
@@ -258,31 +258,31 @@ export function ItemDetailPage() {
 
         <div className="grid grid-cols-1 gap-4 text-xs sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <p className="text-slate-400">{ar.inventory.fields.costLabel}</p>
+            <p className="text-slate-400">{t.inventory.fields.costLabel}</p>
             <p className="font-semibold text-slate-800 tabular-nums">
               {formatMoneyEGP(item.cost_price_minor)}
             </p>
           </div>
           <div>
-            <p className="text-slate-400">{ar.inventory.fields.saleLabel}</p>
+            <p className="text-slate-400">{t.inventory.fields.saleLabel}</p>
             <p className="font-semibold text-slate-800 tabular-nums">
               {formatMoneyEGP(item.sale_price_minor)}
             </p>
           </div>
           <div>
-            <p className="text-slate-400">{ar.inventory.fields.reorderLabel}</p>
+            <p className="text-slate-400">{t.inventory.fields.reorderLabel}</p>
             <p className="font-semibold text-slate-800 tabular-nums">
               {formatQuantity(item.reorder_level_milli)} {item.unit}
             </p>
           </div>
           <div>
-            <p className="text-slate-400">{ar.inventory.fields.unitLabel}</p>
+            <p className="text-slate-400">{t.inventory.fields.unitLabel}</p>
             <p className="font-semibold text-slate-800">{item.unit}</p>
           </div>
         </div>
 
         <p className="border-t border-slate-100 pt-3 text-[11px] text-slate-400">
-          {ar.inventory.quantityHint}
+          {t.inventory.quantityHint}
         </p>
         {item.notes ? <p className="text-xs text-slate-600">{item.notes}</p> : null}
       </div>
@@ -290,18 +290,18 @@ export function ItemDetailPage() {
       {adjustOpen ? (
         <div className="crm-card animate-card-rise space-y-4 rounded-xl border-blue-200 p-5">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-900">{ar.inventory.adjustTitle}</h3>
+            <h3 className="text-sm font-bold text-slate-900">{t.inventory.adjustTitle}</h3>
             <button
               type="button"
               onClick={() => setAdjustOpen(false)}
               className="text-[11px] font-medium text-slate-500 hover:text-slate-900"
             >
-              {ar.inventory.adjustClose}
+              {t.inventory.adjustClose}
             </button>
           </div>
 
           <div className="space-y-1.5">
-            <p className="text-xs font-medium text-slate-700">{ar.inventory.adjustDirection}</p>
+            <p className="text-xs font-medium text-slate-700">{t.inventory.adjustDirection}</p>
             <div className="flex items-center gap-1.5">
               {(['add', 'remove'] as Direction[]).map((value) => (
                 <button
@@ -314,7 +314,7 @@ export function ItemDetailPage() {
                       : 'border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-700'
                   }`}
                 >
-                  {value === 'add' ? ar.inventory.adjustAdd : ar.inventory.adjustRemove}
+                  {value === 'add' ? t.inventory.adjustAdd : t.inventory.adjustRemove}
                 </button>
               ))}
             </div>
@@ -322,7 +322,7 @@ export function ItemDetailPage() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <Input
-              label={ar.inventory.adjustQuantityLabel}
+              label={t.inventory.adjustQuantityLabel}
               inputMode="decimal"
               suffix={item.unit}
               value={quantity}
@@ -330,8 +330,8 @@ export function ItemDetailPage() {
             />
             <div className="sm:col-span-2">
               <Input
-                label={ar.inventory.adjustReasonLabel}
-                placeholder={ar.inventory.adjustReasonPlaceholder}
+                label={t.inventory.adjustReasonLabel}
+                placeholder={t.inventory.adjustReasonPlaceholder}
                 value={reason}
                 onChange={(event) => setReason(event.target.value)}
               />
@@ -339,22 +339,22 @@ export function ItemDetailPage() {
           </div>
 
           {formError ? <p className="text-xs text-rose-600">{formError}</p> : null}
-          <p className="text-[11px] text-slate-400">{ar.inventory.adjustHint}</p>
+          <p className="text-[11px] text-slate-400">{t.inventory.adjustHint}</p>
 
           <Button
             size="sm"
             onClick={() => void submitAdjustment()}
             disabled={adjustStock.isPending}
           >
-            {ar.inventory.adjustSubmit}
+            {t.inventory.adjustSubmit}
           </Button>
         </div>
       ) : null}
 
       <div className="crm-card animate-card-rise stagger-1 space-y-3 rounded-xl p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-bold text-slate-900">{ar.inventory.movementsTitle}</h3>
-          <p className="text-[11px] text-slate-400">{ar.inventory.movementsHint}</p>
+          <h3 className="text-sm font-bold text-slate-900">{t.inventory.movementsTitle}</h3>
+          <p className="text-[11px] text-slate-400">{t.inventory.movementsHint}</p>
         </div>
 
         {movementsQuery.isLoading ? (
@@ -369,7 +369,7 @@ export function ItemDetailPage() {
             />
           )
         ) : movements.length === 0 ? (
-          <EmptyState message={ar.inventory.movementsEmpty} />
+          <EmptyState message={t.inventory.movementsEmpty} />
         ) : (
           <>
             <div className="space-y-2.5 md:hidden">
@@ -397,7 +397,7 @@ export function ItemDetailPage() {
                   <div className="flex items-center justify-between text-[11px] text-slate-500">
                     <span>{formatCairoDateTime(movement.occurred_at)}</span>
                     <span className="tabular-nums">
-                      {ar.inventory.movementColumns.balance}: {formatQuantity(balances[index] ?? 0)}
+                      {t.inventory.movementColumns.balance}: {formatQuantity(balances[index] ?? 0)}
                     </span>
                   </div>
                   <div className="text-[11px]">{reference(movement)}</div>
@@ -410,19 +410,19 @@ export function ItemDetailPage() {
                 <thead className="border-b border-slate-200 bg-slate-50/70 text-xs text-slate-500">
                   <tr>
                     <th className="px-3 py-2.5 font-semibold text-start">
-                      {ar.inventory.movementColumns.date}
+                      {t.inventory.movementColumns.date}
                     </th>
                     <th className="px-3 py-2.5 font-semibold text-start">
-                      {ar.inventory.movementColumns.kind}
+                      {t.inventory.movementColumns.kind}
                     </th>
                     <th className="px-3 py-2.5 font-semibold text-start">
-                      {ar.inventory.movementColumns.quantity}
+                      {t.inventory.movementColumns.quantity}
                     </th>
                     <th className="px-3 py-2.5 font-semibold text-start">
-                      {ar.inventory.movementColumns.balance}
+                      {t.inventory.movementColumns.balance}
                     </th>
                     <th className="px-3 py-2.5 font-semibold text-start">
-                      {ar.inventory.movementColumns.reference}
+                      {t.inventory.movementColumns.reference}
                     </th>
                   </tr>
                 </thead>
@@ -459,8 +459,8 @@ export function ItemDetailPage() {
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">
                 <p className="text-[11px] text-slate-500">
                   {showAllMovements
-                    ? fillTemplate(ar.list.recordCount, { count: movements.length })
-                    : fillTemplate(ar.list.previewHidden, {
+                    ? fillTemplate(t.list.recordCount, { count: movements.length })
+                    : fillTemplate(t.list.previewHidden, {
                         count: movements.length - MOVEMENT_PREVIEW,
                       })}
                 </p>
@@ -469,7 +469,7 @@ export function ItemDetailPage() {
                   size="sm"
                   onClick={() => setShowAllMovements((open) => !open)}
                 >
-                  {showAllMovements ? ar.list.showLess : ar.list.showAll}
+                  {showAllMovements ? t.list.showLess : t.list.showAll}
                 </Button>
               </div>
             ) : null}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { buildWhatsAppActivity } from './log';
 import type { WhatsAppTarget } from './types';
 
@@ -26,7 +26,7 @@ describe('buildWhatsAppActivity', () => {
     const activity = buildWhatsAppActivity(TARGET, 'Hello there', NOW);
 
     expect(activity.kind).toBe('whatsapp');
-    expect(activity.subject).toBe(ar.whatsapp.activitySubject.replace('{name}', 'Test Customer'));
+    expect(activity.subject).toBe(t.whatsapp.activitySubject.replace('{name}', 'Test Customer'));
     expect(activity.description).toBe('Hello there');
     expect(activity.completed_at).toBe(NOW.toISOString());
     expect(activity.due_at).toBeNull();

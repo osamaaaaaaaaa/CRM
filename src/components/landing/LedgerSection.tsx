@@ -1,4 +1,4 @@
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 
 type Table = { heads: readonly string[]; rows: readonly (readonly string[])[] };
 
@@ -10,23 +10,23 @@ type Table = { heads: readonly string[]; rows: readonly (readonly string[])[] };
 const SHOTS: Record<number, { src: string; alt: string }> = {
   0: {
     src: '/landing/row-01-call.png',
-    alt: 'من النظام: تحليل مكالمة، نية شراء 60 من 100، اعتراضات مفتوحة، والخطوة الجاية بتاريخها.',
+    alt: t.landingAlts[0] ?? '',
   },
   1: {
     src: '/landing/row-02-reps.png',
-    alt: 'من النظام: شاشة أداء المندوبين، نسبة كلام المندوب 61% ومتوسط مدة المكالمة.',
+    alt: t.landingAlts[1] ?? '',
   },
   2: {
     src: '/landing/row-03-ai.png',
-    alt: 'من النظام: مساعد روافد بيلخّص سجل الليد ويكتب الخطوة الجاية بالعربي.',
+    alt: t.landingAlts[2] ?? '',
   },
   4: {
     src: '/landing/row-05-audit.png',
-    alt: 'من النظام: سجل التدقيق، كل تعديل بسجله والقيمة قبل وبعد.',
+    alt: t.landingAlts[3] ?? '',
   },
   6: {
     src: '/landing/row-07-invoice.png',
-    alt: 'من النظام: فاتورة بإجماليها قبل الضريبة والضريبة والإجمالي المستحق.',
+    alt: t.landingAlts[4] ?? '',
   },
 };
 
@@ -63,7 +63,7 @@ function FactTable({ table }: { table: Table }) {
 
 /** Each row of the ledger carries one piece of the product as its evidence. */
 function Fact({ index }: { index: number }) {
-  const facts = ar.landing.ledger.facts;
+  const facts = t.landing.ledger.facts;
 
   if (index === 0) {
     return (
@@ -126,7 +126,7 @@ function Fact({ index }: { index: number }) {
 }
 
 export function LedgerSection() {
-  const { ledger } = ar.landing;
+  const { ledger } = t.landing;
 
   return (
     <section id="features" className="rw-sec">

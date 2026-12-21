@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { mapErrorToArabic } from '../../lib/errors';
 import { CITY_OPTIONS, SOURCE_OPTIONS } from '../../lib/options';
 import { zodResolver } from '../../lib/zodResolver';
@@ -14,13 +14,13 @@ import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { useToast } from '../../components/ui/useToast';
 
 const schema = z.object({
-  name: z.string().trim().min(1, ar.validation.required).max(160),
-  phone: z.string().trim().refine(isPhoneInput, ar.validation.invalidPhone),
-  whatsapp: z.string().trim().refine(isPhoneInput, ar.validation.invalidPhone),
+  name: z.string().trim().min(1, t.validation.required).max(160),
+  phone: z.string().trim().refine(isPhoneInput, t.validation.invalidPhone),
+  whatsapp: z.string().trim().refine(isPhoneInput, t.validation.invalidPhone),
   email: z
     .string()
     .trim()
-    .refine((v) => v === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), ar.validation.invalidEmail),
+    .refine((v) => v === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), t.validation.invalidEmail),
   company_name: z.string().trim(),
   city: z.string(),
   source: z.string(),
@@ -82,7 +82,7 @@ export function LeadQuickAddForm({ onDone }: { onDone: () => void }) {
         lost_reason: null,
         notes: values.notes || null,
       });
-      notify(ar.leads.quickAdd.saved);
+      notify(t.leads.quickAdd.saved);
       // A new lead is the event a lead rule waits for.
       void runAutomations();
       onDone();
@@ -93,11 +93,11 @@ export function LeadQuickAddForm({ onDone }: { onDone: () => void }) {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-      <Input label={ar.leads.nameLabel} error={errors.name?.message} {...register('name')} />
+      <Input label={t.leads.nameLabel} error={errors.name?.message} {...register('name')} />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Input
-          label={ar.leads.phoneLabel}
+          label={t.leads.phoneLabel}
           type="tel"
           dir="ltr"
           placeholder="01012345678"
@@ -105,7 +105,7 @@ export function LeadQuickAddForm({ onDone }: { onDone: () => void }) {
           {...register('phone')}
         />
         <Input
-          label={ar.leads.whatsappLabel}
+          label={t.leads.whatsappLabel}
           type="tel"
           dir="ltr"
           placeholder="01012345678"
@@ -113,37 +113,37 @@ export function LeadQuickAddForm({ onDone }: { onDone: () => void }) {
           {...register('whatsapp')}
         />
         <Input
-          label={ar.leads.emailLabel}
+          label={t.leads.emailLabel}
           type="email"
           dir="ltr"
           error={errors.email?.message}
           {...register('email')}
         />
-        <Input label={ar.leads.companyNameLabel} {...register('company_name')} />
+        <Input label={t.leads.companyNameLabel} {...register('company_name')} />
         <SearchableSelect
-          label={ar.leads.cityLabel}
+          label={t.leads.cityLabel}
           value={watch('city')}
           onChange={(v) => setValue('city', v)}
-          options={[{ value: '', label: ar.common.none }, ...CITY_OPTIONS]}
+          options={[{ value: '', label: t.common.none }, ...CITY_OPTIONS]}
         />
         <SearchableSelect
-          label={ar.leads.sourceLabel}
+          label={t.leads.sourceLabel}
           value={watch('source')}
           onChange={(v) => setValue('source', v)}
-          options={[{ value: '', label: ar.common.none }, ...SOURCE_OPTIONS]}
+          options={[{ value: '', label: t.common.none }, ...SOURCE_OPTIONS]}
         />
       </div>
 
-      <Textarea label={ar.leads.notesLabel} rows={2} {...register('notes')} />
+      <Textarea label={t.leads.notesLabel} rows={2} {...register('notes')} />
 
       {serverError ? <p className="text-xs font-medium text-rose-600">{serverError}</p> : null}
 
       <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
         <Button variant="secondary" size="sm" type="button" onClick={onDone}>
-          {ar.leads.cancelButton}
+          {t.leads.cancelButton}
         </Button>
         <Button size="sm" type="submit" disabled={isSubmitting}>
-          {isSubmitting ? ar.common.saving : ar.leads.saveButton}
+          {isSubmitting ? t.common.saving : t.leads.saveButton}
         </Button>
       </div>
     </form>

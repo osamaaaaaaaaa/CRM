@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { formatMoneyEGP } from '../../lib/format';
 import { LANDING_PLANS } from '../../features/landing/plans';
 import { LandingPage } from './LandingPage';
@@ -51,10 +51,10 @@ describe('LandingPage', () => {
   it('leads with the headline and one clear call to action', () => {
     renderPage();
     const heading = screen.getByRole('heading', { level: 1 });
-    expect(heading.textContent).toContain(ar.landing.hero.titleFirst);
-    expect(heading.textContent).toContain(ar.landing.hero.titleSecond);
+    expect(heading.textContent).toContain(t.landing.hero.titleFirst);
+    expect(heading.textContent).toContain(t.landing.hero.titleSecond);
 
-    const signUpLinks = screen.getAllByRole('link', { name: ar.landing.hero.ctaPrimary });
+    const signUpLinks = screen.getAllByRole('link', { name: t.landing.hero.ctaPrimary });
     expect(signUpLinks.length).toBeGreaterThan(0);
     for (const link of signUpLinks) {
       expect(link.getAttribute('href')).toBe('/login?mode=signup');
@@ -64,7 +64,7 @@ describe('LandingPage', () => {
   it('shows the three plans with their monthly prices when the live read fails', () => {
     renderPage();
     for (const plan of LANDING_PLANS) {
-      expect(screen.getByRole('heading', { name: ar.plans.names[plan.code] })).toBeDefined();
+      expect(screen.getByRole('heading', { name: t.plans.names[plan.code] })).toBeDefined();
       expect(priceMatcher(plan.priceMonthMinor)()).not.toBeNull();
     }
   });
@@ -73,7 +73,7 @@ describe('LandingPage', () => {
     const user = userEvent.setup();
     renderPage();
 
-    await user.click(screen.getByRole('button', { name: new RegExp(ar.landing.pricing.yearly) }));
+    await user.click(screen.getByRole('button', { name: new RegExp(t.landing.pricing.yearly) }));
 
     for (const plan of LANDING_PLANS) {
       expect(priceMatcher(plan.priceYearMinor)()).not.toBeNull();
@@ -82,7 +82,7 @@ describe('LandingPage', () => {
 
   it('states the trial length without asking for a card', () => {
     renderPage();
-    expect(screen.getByText(ar.landing.pricing.trialNote)).toBeDefined();
-    expect(screen.getByText(ar.landing.hero.trustNoCard)).toBeDefined();
+    expect(screen.getByText(t.landing.pricing.trialNote)).toBeDefined();
+    expect(screen.getByText(t.landing.hero.trustNoCard)).toBeDefined();
   });
 });

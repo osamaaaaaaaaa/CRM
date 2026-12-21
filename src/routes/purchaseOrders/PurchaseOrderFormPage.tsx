@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatMoneyEGP, minorToEgpInput, parseEgpToMinor } from '../../lib/format';
 import { fillTemplate } from '../../lib/template';
@@ -35,7 +35,7 @@ import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui
 const orderSchema = z.object({
   supplier_company_id: z.string(),
   supplier_name: z.string().trim().max(200),
-  order_date: z.string().min(1, ar.validation.required),
+  order_date: z.string().min(1, t.validation.required),
   expected_date: z.string(),
   notes: z.string().trim(),
 });
@@ -100,7 +100,7 @@ export function PurchaseOrderFormPage() {
 
   const companyOptions = useMemo(
     () => [
-      { value: '', label: ar.common.none },
+      { value: '', label: t.common.none },
       ...(companiesQuery.data ?? []).map((company) => ({
         value: company.id,
         label: company.name,
@@ -112,7 +112,7 @@ export function PurchaseOrderFormPage() {
 
   const itemOptions = useMemo(
     () => [
-      { value: '', label: ar.common.selectPlaceholder },
+      { value: '', label: t.common.selectPlaceholder },
       ...items.map((item) => ({
         value: item.id,
         label: `${item.name} (${item.code})`,
@@ -187,7 +187,7 @@ export function PurchaseOrderFormPage() {
     setLineError(null);
 
     if (!values.supplier_company_id && !values.supplier_name.trim()) {
-      setServerError(ar.purchaseOrders.errors.errorSupplier);
+      setServerError(t.purchaseOrders.errors.errorSupplier);
       return;
     }
 
@@ -196,12 +196,12 @@ export function PurchaseOrderFormPage() {
       if (!line.stockItemId) continue;
       const quantity = parseQuantityToMilli(line.quantity);
       if (quantity === null) {
-        setLineError(ar.purchaseOrders.errors.errorQuantity);
+        setLineError(t.purchaseOrders.errors.errorQuantity);
         return;
       }
       const cost = parseEgpToMinor(line.unitCost);
       if (cost === null) {
-        setLineError(ar.purchaseOrders.errors.errorPrice);
+        setLineError(t.purchaseOrders.errors.errorPrice);
         return;
       }
       prepared.push({
@@ -212,7 +212,7 @@ export function PurchaseOrderFormPage() {
     }
 
     if (prepared.length === 0) {
-      setLineError(ar.purchaseOrders.errors.errorLines);
+      setLineError(t.purchaseOrders.errors.errorLines);
       return;
     }
 
@@ -228,12 +228,12 @@ export function PurchaseOrderFormPage() {
     try {
       if (isEdit && id) {
         const saved = await updateOrder.mutateAsync({ id, input: payload });
-        notify(ar.purchaseOrders.toastUpdated);
+        notify(t.purchaseOrders.toastUpdated);
         navigate(`/purchase-orders/${saved.id}`);
         return;
       }
       const created = await createOrder.mutateAsync(payload);
-      notify(ar.purchaseOrders.toastCreated);
+      notify(t.purchaseOrders.toastCreated);
       navigate(`/purchase-orders/${created.id}`);
     } catch (error) {
       setServerError(mapErrorToArabic(error, 'save'));
@@ -262,10 +262,10 @@ export function PurchaseOrderFormPage() {
           className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
         >
           <ArrowBackIcon />
-          <span>{ar.purchaseOrders.backToOrders}</span>
+          <span>{t.purchaseOrders.backToOrders}</span>
         </Link>
         <h2 className="text-lg font-bold text-slate-900">
-          {isEdit ? ar.purchaseOrders.editPageTitle : ar.purchaseOrders.newPageTitle}
+          {isEdit ? t.purchaseOrders.editPageTitle : t.purchaseOrders.newPageTitle}
         </h2>
       </div>
 
@@ -277,62 +277,62 @@ export function PurchaseOrderFormPage() {
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
         <div className="crm-card animate-card-rise space-y-4 rounded-xl p-5">
-          <h3 className="text-sm font-bold text-slate-900">{ar.purchaseOrders.sectionSupplier}</h3>
+          <h3 className="text-sm font-bold text-slate-900">{t.purchaseOrders.sectionSupplier}</h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <SearchableSelect
-              label={ar.purchaseOrders.supplierCompanyLabel}
+              label={t.purchaseOrders.supplierCompanyLabel}
               value={supplierCompanyId}
               onChange={(next) => setValue('supplier_company_id', next)}
               options={companyOptions}
             />
             <Input
-              label={ar.purchaseOrders.supplierNameLabel}
+              label={t.purchaseOrders.supplierNameLabel}
               disabled={Boolean(supplierCompanyId)}
               {...register('supplier_name')}
             />
           </div>
-          <p className="text-[11px] text-slate-400">{ar.purchaseOrders.supplierHint}</p>
+          <p className="text-[11px] text-slate-400">{t.purchaseOrders.supplierHint}</p>
         </div>
 
         <div className="crm-card animate-card-rise stagger-1 space-y-4 rounded-xl p-5">
-          <h3 className="text-sm font-bold text-slate-900">{ar.purchaseOrders.sectionDetails}</h3>
+          <h3 className="text-sm font-bold text-slate-900">{t.purchaseOrders.sectionDetails}</h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <DateField
-              label={ar.purchaseOrders.orderDateLabel}
+              label={t.purchaseOrders.orderDateLabel}
               value={orderDate}
               onChange={(day) => setValue('order_date', day, { shouldDirty: true })}
               error={errors.order_date?.message}
             />
             <DateField
-              label={ar.purchaseOrders.expectedDateLabel}
+              label={t.purchaseOrders.expectedDateLabel}
               value={expectedDate}
               onChange={(day) => setValue('expected_date', day, { shouldDirty: true })}
               error={
                 errors.expected_date?.message ??
                 (expectedDate && orderDate && expectedDate < orderDate
-                  ? ar.purchaseOrders.errors.errorDate
+                  ? t.purchaseOrders.errors.errorDate
                   : undefined)
               }
             />
           </div>
-          <Textarea label={ar.purchaseOrders.notesLabel} rows={2} {...register('notes')} />
+          <Textarea label={t.purchaseOrders.notesLabel} rows={2} {...register('notes')} />
         </div>
 
         <div className="crm-card animate-card-rise stagger-2 space-y-4 rounded-xl p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-slate-900">{ar.purchaseOrders.sectionLines}</h3>
+            <h3 className="text-sm font-bold text-slate-900">{t.purchaseOrders.sectionLines}</h3>
             <Button
               variant="secondary"
               size="sm"
               onClick={() => setLines((current) => [...current, emptyLine(nextKey.current++)])}
             >
               <PlusIcon />
-              {ar.purchaseOrders.addLineButton}
+              {t.purchaseOrders.addLineButton}
             </Button>
           </div>
 
           {lines.length === 0 ? (
-            <p className="py-4 text-xs text-slate-400">{ar.purchaseOrders.emptyLines}</p>
+            <p className="py-4 text-xs text-slate-400">{t.purchaseOrders.emptyLines}</p>
           ) : (
             <div className="space-y-3">
               {lines.map((line, index) => {
@@ -345,12 +345,12 @@ export function PurchaseOrderFormPage() {
                   >
                     <div className="flex items-center justify-between">
                       <p className="text-[11px] font-semibold text-slate-500">
-                        {fillTemplate(ar.purchaseOrders.lineNumber, { index: index + 1 })}
+                        {fillTemplate(t.purchaseOrders.lineNumber, { index: index + 1 })}
                       </p>
                       <button
                         type="button"
                         onClick={() => removeLine(line.key)}
-                        aria-label={ar.purchaseOrders.removeLineAria}
+                        aria-label={t.purchaseOrders.removeLineAria}
                         disabled={lines.length === 1}
                         className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-400 hover:border-rose-300 hover:text-rose-600 disabled:opacity-40"
                       >
@@ -360,7 +360,7 @@ export function PurchaseOrderFormPage() {
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
                       <div className="sm:col-span-6">
                         <SearchableSelect
-                          label={ar.purchaseOrders.lineItemLabel}
+                          label={t.purchaseOrders.lineItemLabel}
                           value={line.stockItemId}
                           onChange={(next) => handleItemChange(line.key, next)}
                           options={itemOptions}
@@ -369,7 +369,7 @@ export function PurchaseOrderFormPage() {
                       <div className="sm:col-span-3">
                         <Input
                           id={`po-line-quantity-${line.key}`}
-                          label={ar.purchaseOrders.lineQuantityLabel}
+                          label={t.purchaseOrders.lineQuantityLabel}
                           inputMode="decimal"
                           value={line.quantity}
                           onChange={(event) =>
@@ -380,9 +380,9 @@ export function PurchaseOrderFormPage() {
                       <div className="sm:col-span-3">
                         <Input
                           id={`po-line-cost-${line.key}`}
-                          label={ar.purchaseOrders.lineUnitCostLabel}
+                          label={t.purchaseOrders.lineUnitCostLabel}
                           inputMode="decimal"
-                          suffix={ar.common.egpUnit}
+                          suffix={t.common.egpUnit}
                           value={line.unitCost}
                           onChange={(event) =>
                             updateLine(line.key, { unitCost: event.target.value })
@@ -391,7 +391,7 @@ export function PurchaseOrderFormPage() {
                       </div>
                     </div>
                     <div className="flex items-center justify-between border-t border-slate-200 pt-2 text-xs">
-                      <span className="text-slate-500">{ar.purchaseOrders.lineTotalLabel}</span>
+                      <span className="text-slate-500">{t.purchaseOrders.lineTotalLabel}</span>
                       <span className="font-bold text-slate-900 tabular-nums">
                         {formatMoneyEGP(lineTotalMinor(cost, quantity))}
                       </span>
@@ -408,17 +408,17 @@ export function PurchaseOrderFormPage() {
         <div className="crm-card animate-card-rise stagger-3 space-y-3 rounded-xl p-5">
           <div className="flex items-center justify-between">
             <span className="text-sm font-bold text-slate-900">
-              {ar.purchaseOrders.subtotalLabel}
+              {t.purchaseOrders.subtotalLabel}
             </span>
             <span className="text-base font-bold text-blue-600 tabular-nums">
               {formatMoneyEGP(subtotalMinor)}
             </span>
           </div>
-          <p className="text-[11px] text-slate-400">{ar.purchaseOrders.totalHint}</p>
+          <p className="text-[11px] text-slate-400">{t.purchaseOrders.totalHint}</p>
           <Button type="submit" disabled={isSubmitting}>
-            {ar.purchaseOrders.saveButton}
+            {t.purchaseOrders.saveButton}
           </Button>
-          <p className="text-[11px] text-slate-400">{ar.purchaseOrders.saveHint}</p>
+          <p className="text-[11px] text-slate-400">{t.purchaseOrders.saveHint}</p>
         </div>
       </form>
     </section>

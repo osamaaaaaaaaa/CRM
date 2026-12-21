@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { formatCairoDate, formatMoneyEGP } from '../../lib/format';
 import {
   buildTemplateContext,
@@ -56,7 +56,7 @@ describe('buildTemplateContext', () => {
 
   it('greets with a polite fallback when the record has no customer name', () => {
     const context = buildTemplateContext({ ...LEAD_TARGET, customerName: '   ' }, null);
-    expect(context.customerName).toBe(ar.whatsapp.fallbackCustomerName);
+    expect(context.customerName).toBe(t.whatsapp.fallbackCustomerName);
   });
 });
 
@@ -69,7 +69,7 @@ describe('templateBody', () => {
       'thanksPayment',
     ]);
     for (const key of WHATSAPP_TEMPLATE_KEYS) {
-      expect(templateLabel(key)).toBe(ar.whatsapp.templates[key].label);
+      expect(templateLabel(key)).toBe(t.whatsapp.templates[key].label);
     }
   });
 
@@ -97,7 +97,7 @@ describe('templateBody', () => {
     const withoutAmount = buildTemplateContext({ ...LEAD_TARGET, amountMinor: null }, null);
     const body = templateBody('afterQuote', withoutAmount);
     expect(body).not.toContain(formatMoneyEGP(2_500_000));
-    expect(body).toBe(ar.whatsapp.templates.afterQuote.plain.replace('{name}', 'Test Customer'));
+    expect(body).toBe(t.whatsapp.templates.afterQuote.plain.replace('{name}', 'Test Customer'));
   });
 
   it('names the invoice number and its due date in a payment reminder', () => {
@@ -112,7 +112,7 @@ describe('templateBody', () => {
       null
     );
     expect(templateBody('reminder', context)).toBe(
-      ar.whatsapp.templates.reminder.plain.replace('{name}', 'Test Customer')
+      t.whatsapp.templates.reminder.plain.replace('{name}', 'Test Customer')
     );
   });
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import { formatCairoDateTime } from '../../lib/format';
 import { callAudioUrl } from '../../features/calls/api';
@@ -15,11 +15,11 @@ import { ArrowBackIcon, ClockIcon } from '../../components/ui/Icons';
 import { ErrorState, LoadingState } from '../../components/ui/StateView';
 
 function durationLabel(seconds: number | null): string {
-  if (seconds === null) return ar.calls.durationUnknown;
+  if (seconds === null) return t.calls.durationUnknown;
   const minutes = Math.floor(seconds / 60);
   const rest = seconds % 60;
-  if (minutes === 0) return fillTemplate(ar.calls.durationSeconds, { seconds: String(rest) });
-  return fillTemplate(ar.calls.durationMinutes, {
+  if (minutes === 0) return fillTemplate(t.calls.durationSeconds, { seconds: String(rest) });
+  return fillTemplate(t.calls.durationMinutes, {
     minutes: String(minutes),
     seconds: String(rest),
   });
@@ -52,21 +52,19 @@ export function CallDetailPage() {
 
   if (callQuery.isLoading) return <LoadingState />;
   if (callQuery.isError) {
-    return (
-      <ErrorState message={ar.calls.errors.generic} onRetry={() => void callQuery.refetch()} />
-    );
+    return <ErrorState message={t.calls.errors.generic} onRetry={() => void callQuery.refetch()} />;
   }
   if (!call) {
-    return <ErrorState message={ar.calls.notFound} />;
+    return <ErrorState message={t.calls.notFound} />;
   }
 
   const recordName = call.lead_id
     ? ((leadsQuery.data ?? []).find((lead) => lead.id === call.lead_id)?.name ??
-      ar.calls.leadFallback)
+      t.calls.leadFallback)
     : call.deal_id
       ? ((dealsQuery.data ?? []).find((deal) => deal.id === call.deal_id)?.title ??
-        ar.calls.dealFallback)
-      : ar.calls.recordMissing;
+        t.calls.dealFallback)
+      : t.calls.recordMissing;
   const recordLink = call.lead_id
     ? `/leads/${call.lead_id}`
     : call.deal_id
@@ -85,7 +83,7 @@ export function CallDetailPage() {
           className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
         >
           <ArrowBackIcon />
-          <span>{ar.calls.backToList}</span>
+          <span>{t.calls.backToList}</span>
         </Link>
         <CallStatusBadge status={call.status} />
       </div>
@@ -94,7 +92,7 @@ export function CallDetailPage() {
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <h1 className="text-base font-bold text-slate-900">
-              {call.title ?? call.file_name ?? ar.calls.untitled}
+              {call.title ?? call.file_name ?? t.calls.untitled}
             </h1>
             <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
               {recordLink ? (
@@ -119,29 +117,29 @@ export function CallDetailPage() {
         {audioUrl ? (
           <audio controls src={audioUrl} className="w-full" />
         ) : (
-          <p className="text-[11px] text-slate-400">{ar.calls.loadingAudio}</p>
+          <p className="text-[11px] text-slate-400">{t.calls.loadingAudio}</p>
         )}
 
-        <p className="text-[11px] leading-relaxed text-slate-400">{ar.calls.audioPrivateNote}</p>
+        <p className="text-[11px] leading-relaxed text-slate-400">{t.calls.audioPrivateNote}</p>
       </div>
 
       {call.transcription_error ? (
         <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs leading-relaxed text-rose-700">
-          {ar.calls.transcriptionFailed}: {call.transcription_error}
+          {t.calls.transcriptionFailed}: {call.transcription_error}
         </div>
       ) : null}
 
       {call.status === 'analysed' ? <CallAnalysisCard call={call} /> : null}
 
       <div className="crm-card rounded-xl p-5 space-y-2">
-        <h2 className="text-xs font-bold text-slate-800">{ar.calls.transcript}</h2>
+        <h2 className="text-xs font-bold text-slate-800">{t.calls.transcript}</h2>
         <p className="max-h-[420px] overflow-auto whitespace-pre-wrap rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs leading-loose text-slate-700">
-          {call.transcript ?? ar.calls.noTranscript}
+          {call.transcript ?? t.calls.noTranscript}
         </p>
         {call.talk_ratio !== null ? (
           <p className="text-[11px] text-slate-500">
-            {ar.calls.talkRatioLine}: {Math.round(Number(call.talk_ratio) * 100)}% ·{' '}
-            {fillTemplate(ar.calls.questionsLine, { count: String(call.rep_questions ?? 0) })}
+            {t.calls.talkRatioLine}: {Math.round(Number(call.talk_ratio) * 100)}% ·{' '}
+            {fillTemplate(t.calls.questionsLine, { count: String(call.rep_questions ?? 0) })}
           </p>
         ) : null}
       </div>

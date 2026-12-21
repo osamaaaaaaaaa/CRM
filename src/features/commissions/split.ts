@@ -1,4 +1,5 @@
 import { roundHalfUp } from '../invoices/totals';
+import { t } from '../../i18n';
 
 /** A share is a percentage in basis points: 60% is 6000, and 100% is 10000. */
 export const SHARE_BPS = 10000;
@@ -73,5 +74,5 @@ export function bpToPercent(bp: number | null | undefined): string {
 /** 250 -> "2.5%". */
 export function formatRateBp(bp: number | null | undefined): string {
   if (bp === null || bp === undefined) return '—';
-  return `${bpToPercent(bp)}٪`;
+  return `${bpToPercent(bp)}${t.common.percentSuffix}`;
 }

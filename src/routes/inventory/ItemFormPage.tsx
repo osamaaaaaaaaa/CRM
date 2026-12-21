@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { minorToEgpInput, parseEgpToMinor } from '../../lib/format';
 import { zodResolver } from '../../lib/zodResolver';
@@ -21,27 +21,27 @@ import { ArrowBackIcon } from '../../components/ui/Icons';
 import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui/StateView';
 
 const itemSchema = z.object({
-  code: z.string().trim().min(1, ar.validation.required).max(40),
-  name: z.string().trim().min(1, ar.validation.required).max(200),
-  unit: z.string().trim().min(1, ar.validation.required),
+  code: z.string().trim().min(1, t.validation.required).max(40),
+  name: z.string().trim().min(1, t.validation.required).max(200),
+  unit: z.string().trim().min(1, t.validation.required),
   category: z.string().trim().max(80),
   cost_egp: z
     .string()
     .trim()
     .refine((value) => value === '' || parseEgpToMinor(value) !== null, {
-      message: ar.validation.invalidAmount,
+      message: t.validation.invalidAmount,
     }),
   sale_egp: z
     .string()
     .trim()
     .refine((value) => value === '' || parseEgpToMinor(value) !== null, {
-      message: ar.validation.invalidAmount,
+      message: t.validation.invalidAmount,
     }),
   reorder: z
     .string()
     .trim()
     .refine((value) => value === '' || value === '0' || parseQuantityToMilli(value) !== null, {
-      message: ar.inventory.errors.invalidQuantity,
+      message: t.inventory.errors.invalidQuantity,
     }),
   is_active: z.boolean(),
   notes: z.string().trim(),
@@ -66,7 +66,7 @@ export function ItemFormPage() {
   const [serverError, setServerError] = useState<string | null>(null);
 
   const unitOptions = useMemo(
-    () => Object.values(ar.inventory.units).map((label) => ({ value: label, label })),
+    () => Object.values(t.inventory.units).map((label) => ({ value: label, label })),
     []
   );
 
@@ -82,7 +82,7 @@ export function ItemFormPage() {
     defaultValues: {
       code: '',
       name: '',
-      unit: ar.inventory.units.piece,
+      unit: t.inventory.units.piece,
       category: '',
       cost_egp: '',
       sale_egp: '',
@@ -129,16 +129,16 @@ export function ItemFormPage() {
     try {
       if (isEdit && id) {
         const saved = await updateItem.mutateAsync({ id, input: payload });
-        notify(ar.inventory.toastUpdated);
+        notify(t.inventory.toastUpdated);
         navigate(`/inventory/${saved.id}`);
         return;
       }
       const created = await createItem.mutateAsync(payload);
-      notify(ar.inventory.toastCreated);
+      notify(t.inventory.toastCreated);
       navigate(`/inventory/${created.id}`);
     } catch (error) {
       setServerError(
-        isDuplicateCode(error) ? ar.inventory.errors.codeTaken : ar.inventory.errors.save
+        isDuplicateCode(error) ? t.inventory.errors.codeTaken : t.inventory.errors.save
       );
     }
   }
@@ -165,10 +165,10 @@ export function ItemFormPage() {
           className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
         >
           <ArrowBackIcon />
-          <span>{ar.inventory.backToItems}</span>
+          <span>{t.inventory.backToItems}</span>
         </Link>
         <h2 className="text-lg font-bold text-slate-900">
-          {isEdit ? ar.inventory.editPageTitle : ar.inventory.newPageTitle}
+          {isEdit ? t.inventory.editPageTitle : t.inventory.newPageTitle}
         </h2>
       </div>
 
@@ -182,53 +182,53 @@ export function ItemFormPage() {
         <div className="crm-card animate-card-rise space-y-4 rounded-xl p-5">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Input
-              label={ar.inventory.fields.codeLabel}
+              label={t.inventory.fields.codeLabel}
               dir="ltr"
               error={errors.code?.message}
               {...register('code')}
             />
             <Input
-              label={ar.inventory.fields.nameLabel}
+              label={t.inventory.fields.nameLabel}
               error={errors.name?.message}
               {...register('name')}
             />
             <SearchableSelect
-              label={ar.inventory.fields.unitLabel}
+              label={t.inventory.fields.unitLabel}
               value={unit}
               onChange={(next) => setValue('unit', next)}
               options={unitOptions}
             />
-            <Input label={ar.inventory.fields.categoryLabel} {...register('category')} />
+            <Input label={t.inventory.fields.categoryLabel} {...register('category')} />
           </div>
-          <p className="text-[11px] text-slate-400">{ar.inventory.hints.code}</p>
+          <p className="text-[11px] text-slate-400">{t.inventory.hints.code}</p>
         </div>
 
         <div className="crm-card animate-card-rise stagger-1 space-y-4 rounded-xl p-5">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <Input
-              label={ar.inventory.fields.costLabel}
+              label={t.inventory.fields.costLabel}
               inputMode="decimal"
-              suffix={ar.common.egpUnit}
+              suffix={t.common.egpUnit}
               error={errors.cost_egp?.message}
               {...register('cost_egp')}
             />
             <Input
-              label={ar.inventory.fields.saleLabel}
+              label={t.inventory.fields.saleLabel}
               inputMode="decimal"
-              suffix={ar.common.egpUnit}
+              suffix={t.common.egpUnit}
               error={errors.sale_egp?.message}
               {...register('sale_egp')}
             />
             <Input
-              label={ar.inventory.fields.reorderLabel}
+              label={t.inventory.fields.reorderLabel}
               inputMode="decimal"
               suffix={unit}
               error={errors.reorder?.message}
               {...register('reorder')}
             />
           </div>
-          <p className="text-[11px] text-slate-400">{ar.inventory.hints.prices}</p>
-          <p className="text-[11px] text-slate-400">{ar.inventory.hints.reorder}</p>
+          <p className="text-[11px] text-slate-400">{t.inventory.hints.prices}</p>
+          <p className="text-[11px] text-slate-400">{t.inventory.hints.reorder}</p>
         </div>
 
         <div className="crm-card animate-card-rise stagger-2 space-y-4 rounded-xl p-5">
@@ -239,11 +239,11 @@ export function ItemFormPage() {
               onChange={(event) => setValue('is_active', event.target.checked)}
               className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500/30"
             />
-            {ar.inventory.fields.activeLabel}
+            {t.inventory.fields.activeLabel}
           </label>
-          <Textarea label={ar.inventory.fields.notesLabel} rows={3} {...register('notes')} />
+          <Textarea label={t.inventory.fields.notesLabel} rows={3} {...register('notes')} />
           <Button type="submit" disabled={isSubmitting} className="w-full sm:w-auto">
-            {ar.common.save}
+            {t.common.save}
           </Button>
         </div>
       </form>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import {
   lastActivityText,
   matrixToCsv,
@@ -51,14 +51,14 @@ describe('reportMatrix', () => {
 
   it('prints the role in his words, not the code', () => {
     const matrix = reportMatrix([ranked({ role: 'owner' })], NOW);
-    expect(matrix.rows[0]?.[2]).toBe(ar.team.roles.owner);
+    expect(matrix.rows[0]?.[2]).toBe(t.team.roles.owner);
   });
 
   it('reads the last movement as a person would say it', () => {
     expect(lastActivityText(ranked({ lastActivityAt: '2026-12-19T08:00:00Z' }), NOW)).toBe(
-      ar.performance.lastToday
+      t.performance.lastToday
     );
-    expect(lastActivityText(ranked({ lastActivityAt: null }), NOW)).toBe(ar.performance.lastNever);
+    expect(lastActivityText(ranked({ lastActivityAt: null }), NOW)).toBe(t.performance.lastNever);
   });
 });
 
@@ -102,7 +102,7 @@ describe('memberHistoryMatrix', () => {
 describe('reportFileName', () => {
   it('names the month, or the range when it is longer than a month', () => {
     expect(reportFileName('2026-12-01', '2026-12-31', 'csv')).toBe(
-      `${ar.performance.report.fileBase}-2026-12-01_2026-12-31.csv`
+      `${t.performance.report.fileBase}-2026-12-01_2026-12-31.csv`
     );
   });
 });

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import { formatMoneyEGP } from '../../lib/format';
 import type { LandingPlan } from '../../features/landing/plans';
@@ -29,7 +29,7 @@ function Amount({ text }: { text: string }) {
 export function PriceTable() {
   const [interval, setInterval] = useState<BillingInterval>('month');
   const { plans } = useLandingPlans();
-  const t = ar.landing.pricing;
+  const pricing = t.landing.pricing;
 
   return (
     <section id="pricing" className="rw-sec rw-sec--rules">
@@ -38,31 +38,31 @@ export function PriceTable() {
           <div>
             <p className="rw-eyebrow" data-reveal>
               <i className="rw-eyebrow__mark" aria-hidden="true" />
-              {t.eyebrow}
+              {pricing.eyebrow}
             </p>
             <h2 className="rw-h2" data-reveal data-d="1">
-              {t.title}
+              {pricing.title}
             </h2>
           </div>
           <div>
             <p className="rw-body" data-reveal data-d="2">
-              {t.subtitle}
+              {pricing.subtitle}
             </p>
-            <div className="rw-toggle" role="group" aria-label={t.colPrice}>
+            <div className="rw-toggle" role="group" aria-label={pricing.colPrice}>
               <button
                 type="button"
                 onClick={() => setInterval('month')}
                 aria-pressed={interval === 'month'}
               >
-                {t.monthly}
+                {pricing.monthly}
               </button>
               <button
                 type="button"
                 onClick={() => setInterval('year')}
                 aria-pressed={interval === 'year'}
               >
-                {t.yearly}
-                <span className="rw-toggle__hint"> · {t.yearlyHint}</span>
+                {pricing.yearly}
+                <span className="rw-toggle__hint"> · {pricing.yearlyHint}</span>
               </button>
             </div>
           </div>
@@ -70,11 +70,11 @@ export function PriceTable() {
 
         <div className="rw-price">
           <div className="rw-price__head">
-            <span>{t.colPlan}</span>
-            <span>{t.colPrice}</span>
-            <span>{t.colUsers}</span>
-            <span>{t.colLeads}</span>
-            <span>{t.colModules}</span>
+            <span>{pricing.colPlan}</span>
+            <span>{pricing.colPrice}</span>
+            <span>{pricing.colUsers}</span>
+            <span>{pricing.colLeads}</span>
+            <span>{pricing.colModules}</span>
             <span />
           </div>
 
@@ -89,7 +89,7 @@ export function PriceTable() {
                 <div>
                   <div className="rw-price__name">
                     <h3>{planName(plan.code)}</h3>
-                    {pick ? <span className="rw-price__tag">{t.pick}</span> : null}
+                    {pick ? <span className="rw-price__tag">{pricing.pick}</span> : null}
                   </div>
                   <p className="rw-price__line">{planTagline(plan.code)}</p>
                 </div>
@@ -100,44 +100,44 @@ export function PriceTable() {
                   </div>
                   <p className="rw-price__per">
                     {interval === 'year'
-                      ? fillTemplate(t.yearlySaving, {
+                      ? fillTemplate(pricing.yearlySaving, {
                           amount: formatMoneyEGP(plan.priceMonthMinor * 2),
                         })
-                      : t.perMonth}
+                      : pricing.perMonth}
                   </p>
                 </div>
 
                 <div className="rw-price__cell">
                   {plan.maxUsers === null ? (
-                    t.unlimited
+                    pricing.unlimited
                   ) : (
                     <span className="rw-num">{plan.maxUsers}</span>
                   )}
-                  <small>{t.colUsers}</small>
+                  <small>{pricing.colUsers}</small>
                 </div>
 
                 <div className="rw-price__cell">
                   {plan.maxLeads === null ? (
-                    t.unlimited
+                    pricing.unlimited
                   ) : (
                     <span className="rw-num">{plan.maxLeads.toLocaleString('en-US')}</span>
                   )}
-                  <small>{t.colLeads}</small>
+                  <small>{pricing.colLeads}</small>
                 </div>
 
                 <div className="rw-price__cell">
                   <span className="rw-num">{plan.moduleCount}</span>
-                  <small>{t.colModules}</small>
+                  <small>{pricing.colModules}</small>
                 </div>
 
                 <div className="rw-price__cta">
                   {pick ? (
                     <Link to="/login?mode=signup" className="rw-btn rw-btn--accent rw-btn--sm">
-                      {t.cta}
+                      {pricing.cta}
                     </Link>
                   ) : (
                     <Link to="/login?mode=signup" className="rw-link">
-                      {t.cta}
+                      {pricing.cta}
                     </Link>
                   )}
                 </div>
@@ -147,8 +147,8 @@ export function PriceTable() {
         </div>
 
         <div className="rw-price__foot">
-          <span>{t.trialNote}</span>
-          <span>{t.paymentNote}</span>
+          <span>{pricing.trialNote}</span>
+          <span>{pricing.paymentNote}</span>
         </div>
       </div>
     </section>

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDate, toWhatsAppUrl } from '../../lib/format';
 import { formatCityLabel } from '../../lib/options';
@@ -54,7 +54,7 @@ export function ContactsPage() {
   const columns: Array<Column<Contact>> = [
     {
       key: 'name',
-      header: ar.contacts.nameLabel,
+      header: t.contacts.nameLabel,
       sortKey: 'name',
       cell: (contact) => (
         <Link to={`/contacts/${contact.id}`} className="group flex items-center gap-2.5">
@@ -74,7 +74,7 @@ export function ContactsPage() {
     },
     {
       key: 'company',
-      header: ar.contacts.companyLabel,
+      header: t.contacts.companyLabel,
       hideBelow: 'md',
       cell: (contact) => {
         const company = contact.company_id ? companyById.get(contact.company_id) : null;
@@ -92,7 +92,7 @@ export function ContactsPage() {
     },
     {
       key: 'phone',
-      header: ar.contacts.phoneLabel,
+      header: t.contacts.phoneLabel,
       cell: (contact) => (
         <span
           className="whitespace-nowrap text-xs font-medium text-slate-700 tabular-nums"
@@ -104,7 +104,7 @@ export function ContactsPage() {
     },
     {
       key: 'city',
-      header: ar.contacts.cityLabel,
+      header: t.contacts.cityLabel,
       sortKey: 'city',
       hideBelow: 'sm',
       cell: (contact) => (
@@ -113,7 +113,7 @@ export function ContactsPage() {
     },
     {
       key: 'created',
-      header: ar.common.createdAt,
+      header: t.common.createdAt,
       sortKey: 'created_at',
       hideBelow: 'lg',
       cell: (contact) => (
@@ -124,7 +124,7 @@ export function ContactsPage() {
     },
     {
       key: 'actions',
-      header: ar.common.actions,
+      header: t.common.actions,
       align: 'end',
       cell: (contact) => {
         const waUrl = toWhatsAppUrl(contact.whatsapp ?? contact.phone);
@@ -133,7 +133,7 @@ export function ContactsPage() {
             {contact.phone ? (
               <a
                 href={`tel:${contact.phone}`}
-                title={ar.common.call}
+                title={t.common.call}
                 className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 hover:border-blue-300 hover:text-blue-600"
               >
                 <PhoneIcon />
@@ -144,7 +144,7 @@ export function ContactsPage() {
                 href={waUrl}
                 target="_blank"
                 rel="noreferrer"
-                title={ar.common.whatsapp}
+                title={t.common.whatsapp}
                 className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-emerald-200 bg-emerald-50 text-emerald-600 hover:bg-emerald-100"
               >
                 <WhatsAppIcon />
@@ -153,7 +153,7 @@ export function ContactsPage() {
             {contact.email ? (
               <a
                 href={`mailto:${contact.email}`}
-                title={ar.common.email}
+                title={t.common.email}
                 className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-900"
               >
                 <MailIcon />
@@ -161,7 +161,7 @@ export function ContactsPage() {
             ) : null}
             <Link
               to={`/contacts/${contact.id}/edit`}
-              title={ar.common.edit}
+              title={t.common.edit}
               className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-900"
             >
               <EditIcon />
@@ -178,12 +178,12 @@ export function ContactsPage() {
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">{ar.contacts.title}</h2>
-          <p className="text-xs text-slate-500">{ar.contacts.subtitle}</p>
+          <h2 className="text-lg font-bold text-slate-900">{t.contacts.title}</h2>
+          <p className="text-xs text-slate-500">{t.contacts.subtitle}</p>
         </div>
         <Button onClick={() => navigate('/contacts/new')}>
           <PlusIcon />
-          {ar.contacts.addButton}
+          {t.contacts.addButton}
         </Button>
       </div>
 
@@ -191,20 +191,20 @@ export function ContactsPage() {
         <SearchField
           value={state.searchInput}
           onChange={state.setSearchInput}
-          placeholder={ar.contacts.searchPlaceholder}
+          placeholder={t.contacts.searchPlaceholder}
         />
         <SearchableSelect
           size="sm"
           value={state.filters.company ?? ''}
           onChange={(value) => state.setFilter('company', value)}
           options={[
-            { value: '', label: ar.common.all },
+            { value: '', label: t.common.all },
             ...(companiesQuery.data ?? []).map((company) => ({
               value: company.id,
               label: company.name,
             })),
           ]}
-          placeholder={ar.contacts.filterCompanyPlaceholder}
+          placeholder={t.contacts.filterCompanyPlaceholder}
         />
       </div>
 
@@ -215,8 +215,8 @@ export function ContactsPage() {
         />
       ) : contactsQuery.isSuccess && total === 0 && !state.isFiltered ? (
         <EmptyState
-          message={ar.contacts.empty}
-          actionLabel={ar.contacts.addButton}
+          message={t.contacts.empty}
+          actionLabel={t.contacts.addButton}
           onAction={() => navigate('/contacts/new')}
         />
       ) : (
@@ -227,7 +227,7 @@ export function ContactsPage() {
           isLoading={contactsQuery.isPending}
           isFetching={contactsQuery.isFetching}
           isFiltered={state.isFiltered}
-          emptyMessage={ar.contacts.empty}
+          emptyMessage={t.contacts.empty}
           rowKey={(contact) => contact.id}
           sort={state.sort}
           dir={state.dir}

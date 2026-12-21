@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { mapErrorToArabic } from '../../lib/errors';
 import { useCreateReminderMutation } from '../../features/reminders/mutations';
 import {
@@ -54,7 +54,7 @@ export function ReminderForm({
 
   const leadOptions = useMemo(
     () => [
-      { value: '', label: ar.common.none },
+      { value: '', label: t.common.none },
       ...(leadsQuery.data ?? []).map((lead) => ({ value: lead.id, label: lead.name })),
     ],
     [leadsQuery.data]
@@ -62,7 +62,7 @@ export function ReminderForm({
 
   const dealOptions = useMemo(
     () => [
-      { value: '', label: ar.common.none },
+      { value: '', label: t.common.none },
       ...(dealsQuery.data ?? []).map((deal) => ({ value: deal.id, label: deal.title })),
     ],
     [dealsQuery.data]
@@ -77,12 +77,12 @@ export function ReminderForm({
   async function handleSubmit() {
     const trimmed = subject.trim();
     if (!trimmed) {
-      setError(ar.reminders.errorSubject);
+      setError(t.reminders.errorSubject);
       return;
     }
     const due = dueValue ? new Date(dueValue) : null;
     if (!due || Number.isNaN(due.getTime())) {
-      setError(ar.reminders.errorDue);
+      setError(t.reminders.errorDue);
       return;
     }
 
@@ -96,10 +96,10 @@ export function ReminderForm({
         contactId,
         companyId,
       });
-      notify(ar.reminders.toastCreated);
+      notify(t.reminders.toastCreated);
       onCreated?.();
     } catch (cause) {
-      setError(mapErrorToArabic(cause, 'save') || ar.reminders.errorCreate);
+      setError(mapErrorToArabic(cause, 'save') || t.reminders.errorCreate);
     }
   }
 
@@ -108,14 +108,14 @@ export function ReminderForm({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Input
           name="reminder_subject"
-          label={ar.reminders.subjectLabel}
-          placeholder={ar.reminders.subjectPlaceholder}
+          label={t.reminders.subjectLabel}
+          placeholder={t.reminders.subjectPlaceholder}
           value={subject}
           maxLength={200}
           onChange={(event) => setSubject(event.target.value)}
         />
         <MomentField
-          label={ar.reminders.dueLabel}
+          label={t.reminders.dueLabel}
           value={dueValue}
           onChange={(iso) => {
             setDueValue(iso);
@@ -126,7 +126,7 @@ export function ReminderForm({
       </div>
 
       <div className="space-y-2">
-        <p className="text-[11px] font-semibold text-slate-500">{ar.reminders.presetsTitle}</p>
+        <p className="text-[11px] font-semibold text-slate-500">{t.reminders.presetsTitle}</p>
         <div className="flex flex-wrap gap-1.5">
           {REMINDER_PRESETS.map((option) => (
             <button
@@ -139,7 +139,7 @@ export function ReminderForm({
                   : 'border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700'
               }`}
             >
-              {ar.reminders.presets[option]}
+              {t.reminders.presets[option]}
             </button>
           ))}
         </div>
@@ -148,13 +148,13 @@ export function ReminderForm({
       {showLinkSelects ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <SearchableSelect
-            label={ar.reminders.linkLeadLabel}
+            label={t.reminders.linkLeadLabel}
             value={linkedLeadId}
             onChange={setLinkedLeadId}
             options={leadOptions}
           />
           <SearchableSelect
-            label={ar.reminders.linkDealLabel}
+            label={t.reminders.linkDealLabel}
             value={linkedDealId}
             onChange={setLinkedDealId}
             options={dealOptions}
@@ -167,11 +167,11 @@ export function ReminderForm({
       <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
         {onCancel ? (
           <Button variant="secondary" size="sm" onClick={onCancel}>
-            {ar.reminders.cancelButton}
+            {t.reminders.cancelButton}
           </Button>
         ) : null}
         <Button size="sm" disabled={createReminder.isPending} onClick={() => void handleSubmit()}>
-          {ar.reminders.saveButton}
+          {t.reminders.saveButton}
         </Button>
       </div>
     </div>

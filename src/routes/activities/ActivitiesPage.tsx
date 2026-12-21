@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { canWriteBusiness } from '../../features/auth/permissions';
 import { fillTemplate } from '../../lib/template';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
@@ -27,11 +27,11 @@ import { usePageClamp, useTableState } from '../../components/ui/table/useTableS
 import { EmptyState, ErrorState, NoPermissionState } from '../../components/ui/StateView';
 
 const TABS: Array<{ key: ActivityTab; label: string }> = [
-  { key: 'all', label: ar.activities.tabAll },
-  { key: 'pending', label: ar.activities.tabPending },
-  { key: 'today', label: ar.activities.tabToday },
-  { key: 'overdue', label: ar.activities.tabOverdue },
-  { key: 'completed', label: ar.activities.tabCompleted },
+  { key: 'all', label: t.activities.tabAll },
+  { key: 'pending', label: t.activities.tabPending },
+  { key: 'today', label: t.activities.tabToday },
+  { key: 'overdue', label: t.activities.tabOverdue },
+  { key: 'completed', label: t.activities.tabCompleted },
 ];
 
 export function ActivitiesPage({ tenantRole }: { tenantRole: string | null }) {
@@ -88,7 +88,7 @@ export function ActivitiesPage({ tenantRole }: { tenantRole: string | null }) {
     if (!deleteTargetId) return;
     await deleteActivity.mutateAsync(deleteTargetId);
     setDeleteTargetId(null);
-    notify(ar.common.toastDeleted);
+    notify(t.common.toastDeleted);
   }
 
   if (activitiesQuery.isError && isPermissionError(activitiesQuery.error))
@@ -98,13 +98,13 @@ export function ActivitiesPage({ tenantRole }: { tenantRole: string | null }) {
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">{ar.activities.title}</h2>
-          <p className="text-xs text-slate-500">{ar.activities.subtitle}</p>
+          <h2 className="text-lg font-bold text-slate-900">{t.activities.title}</h2>
+          <p className="text-xs text-slate-500">{t.activities.subtitle}</p>
         </div>
         {canWrite ? (
           <Button onClick={() => navigate('/activities/new')}>
             <PlusIcon />
-            {ar.activities.addButton}
+            {t.activities.addButton}
           </Button>
         ) : null}
       </div>
@@ -112,7 +112,7 @@ export function ActivitiesPage({ tenantRole }: { tenantRole: string | null }) {
       <div className="crm-card space-y-3 rounded-xl p-3.5">
         <div
           role="tablist"
-          aria-label={ar.activities.title}
+          aria-label={t.activities.title}
           className="flex flex-wrap items-center gap-1.5"
         >
           {TABS.map((entry) => {
@@ -148,14 +148,14 @@ export function ActivitiesPage({ tenantRole }: { tenantRole: string | null }) {
           <SearchField
             value={state.searchInput}
             onChange={state.setSearchInput}
-            placeholder={ar.activities.searchPlaceholder}
+            placeholder={t.activities.searchPlaceholder}
           />
           <SearchableSelect
             size="sm"
             value={state.filters.kind ?? ''}
             onChange={(value) => state.setFilter('kind', value)}
-            options={[{ value: '', label: ar.common.all }, ...ACTIVITY_KIND_OPTIONS]}
-            placeholder={ar.activities.filterKindPlaceholder}
+            options={[{ value: '', label: t.common.all }, ...ACTIVITY_KIND_OPTIONS]}
+            placeholder={t.activities.filterKindPlaceholder}
           />
         </div>
       </div>
@@ -167,8 +167,8 @@ export function ActivitiesPage({ tenantRole }: { tenantRole: string | null }) {
         />
       ) : activitiesQuery.isSuccess && total === 0 && !state.isFiltered ? (
         <EmptyState
-          message={ar.activities.empty}
-          actionLabel={canWrite ? ar.activities.addButton : undefined}
+          message={t.activities.empty}
+          actionLabel={canWrite ? t.activities.addButton : undefined}
           onAction={canWrite ? () => navigate('/activities/new') : undefined}
         />
       ) : (
@@ -180,7 +180,7 @@ export function ActivitiesPage({ tenantRole }: { tenantRole: string | null }) {
               ))}
             </div>
           ) : rows.length === 0 ? (
-            <p className="px-4 py-10 text-center text-xs text-slate-400">{ar.list.emptyFiltered}</p>
+            <p className="px-4 py-10 text-center text-xs text-slate-400">{t.list.emptyFiltered}</p>
           ) : (
             <ul className="divide-y divide-slate-100">
               {rows.map((act) => {
@@ -204,13 +204,13 @@ export function ActivitiesPage({ tenantRole }: { tenantRole: string | null }) {
                     <div className="flex min-w-0 flex-1 items-start gap-3">
                       <button
                         type="button"
-                        aria-label={ar.activities.toggleCompleteAria}
+                        aria-label={t.activities.toggleCompleteAria}
                         onClick={() => {
                           updateActivity.mutate({
                             id: act.id,
                             patch: { completed_at: done ? null : new Date().toISOString() },
                           });
-                          if (!done) notify(ar.common.toastTaskCompleted);
+                          if (!done) notify(t.common.toastTaskCompleted);
                         }}
                         className={`mt-0.5 flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-md border transition-all active:scale-90 ${
                           done
@@ -238,7 +238,7 @@ export function ActivitiesPage({ tenantRole }: { tenantRole: string | null }) {
                         <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
                           {act.due_at ? (
                             <span className={overdue ? 'font-semibold text-rose-600' : ''}>
-                              {fillTemplate(ar.activities.duePrefix, {
+                              {fillTemplate(t.activities.duePrefix, {
                                 date: formatCairoDateTime(act.due_at),
                               })}
                             </span>
@@ -258,7 +258,7 @@ export function ActivitiesPage({ tenantRole }: { tenantRole: string | null }) {
                     <div className="flex shrink-0 items-center gap-1">
                       <Link
                         to={`/activities/${act.id}/edit`}
-                        title={ar.common.edit}
+                        title={t.common.edit}
                         className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-900"
                       >
                         <EditIcon />
@@ -266,7 +266,7 @@ export function ActivitiesPage({ tenantRole }: { tenantRole: string | null }) {
                       <button
                         type="button"
                         onClick={() => setDeleteTargetId(act.id)}
-                        title={ar.common.delete}
+                        title={t.common.delete}
                         className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100"
                       >
                         <TrashIcon />
@@ -291,9 +291,9 @@ export function ActivitiesPage({ tenantRole }: { tenantRole: string | null }) {
 
       <ConfirmDialog
         open={deleteTargetId !== null}
-        title={ar.activities.deleteConfirmTitle}
-        message={ar.activities.deleteConfirmMessage}
-        confirmLabel={ar.common.delete}
+        title={t.activities.deleteConfirmTitle}
+        message={t.activities.deleteConfirmMessage}
+        confirmLabel={t.common.delete}
         onCancel={() => setDeleteTargetId(null)}
         onConfirm={() => {
           void handleConfirmDelete();

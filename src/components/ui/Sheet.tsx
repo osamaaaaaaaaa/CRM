@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 
 interface SheetProps {
   open: boolean;
@@ -69,7 +69,7 @@ export function Sheet({
           <button
             type="button"
             onClick={onClose}
-            aria-label={ar.common.close}
+            aria-label={t.common.close}
             className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 md:h-7 md:w-7"
           >
             <svg

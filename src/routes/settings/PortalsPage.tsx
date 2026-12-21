@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import { formatCairoDateTime } from '../../lib/format';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
@@ -72,7 +72,7 @@ export function PortalsPage({ tenantRole }: { tenantRole: string | null }) {
     setRowError(null);
     const draft = draftFor(portal);
     if (draft.apiKey.trim() === '') {
-      setRowError(ar.portals.errorKeyRequired);
+      setRowError(t.portals.errorKeyRequired);
       return;
     }
     try {
@@ -83,9 +83,9 @@ export function PortalsPage({ tenantRole }: { tenantRole: string | null }) {
         accountRef: draft.accountRef.trim() === '' ? null : draft.accountRef.trim(),
       });
       setDraft(portal, EMPTY_DRAFT);
-      notify(ar.portals.toastConnected);
+      notify(t.portals.toastConnected);
     } catch {
-      setRowError(ar.portals.errorConnect);
+      setRowError(t.portals.errorConnect);
     }
   }
 
@@ -93,9 +93,9 @@ export function PortalsPage({ tenantRole }: { tenantRole: string | null }) {
     setRowError(null);
     try {
       await disconnectPortal.mutateAsync(portal);
-      notify(ar.portals.toastDisconnected);
+      notify(t.portals.toastDisconnected);
     } catch {
-      setRowError(ar.portals.errorDisconnect);
+      setRowError(t.portals.errorDisconnect);
     }
   }
 
@@ -107,18 +107,18 @@ export function PortalsPage({ tenantRole }: { tenantRole: string | null }) {
           className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-2xs hover:bg-slate-50"
         >
           <ArrowBackIcon />
-          <span>{ar.portals.backToSettings}</span>
+          <span>{t.portals.backToSettings}</span>
         </Link>
       </div>
 
       <div>
-        <h2 className="text-lg font-bold text-slate-900">{ar.portals.title}</h2>
-        <p className="text-xs text-slate-500">{ar.portals.subtitle}</p>
+        <h2 className="text-lg font-bold text-slate-900">{t.portals.title}</h2>
+        <p className="text-xs text-slate-500">{t.portals.subtitle}</p>
       </div>
 
       {!canManage ? (
         <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-800">
-          {ar.portals.adminOnly}
+          {t.portals.adminOnly}
         </p>
       ) : null}
 
@@ -136,20 +136,20 @@ export function PortalsPage({ tenantRole }: { tenantRole: string | null }) {
           const draft = draftFor(portal);
           const stateLabel =
             state === 'connected'
-              ? ar.portals.states.connected
+              ? t.portals.states.connected
               : state === 'error'
-                ? ar.portals.states.error
-                : ar.portals.states.notConnected;
+                ? t.portals.states.error
+                : t.portals.states.notConnected;
 
           return (
             <li key={portal} className="crm-card min-w-0 rounded-xl p-4 space-y-3">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0 space-y-0.5">
                   <p className="break-words text-sm font-bold text-slate-900">
-                    {ar.portals.names[portal]}
+                    {t.portals.names[portal]}
                   </p>
                   <p className="break-words text-xs text-slate-500">
-                    {ar.portals.authLines[requirement.auth]}
+                    {t.portals.authLines[requirement.auth]}
                   </p>
                 </div>
                 <span
@@ -167,17 +167,17 @@ export function PortalsPage({ tenantRole }: { tenantRole: string | null }) {
 
               <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
                 <div className="min-w-0">
-                  <dt className="text-slate-400">{ar.portals.accountLabel}</dt>
+                  <dt className="text-slate-400">{t.portals.accountLabel}</dt>
                   <dd className="break-words font-medium text-slate-800">
-                    {connection?.account_ref ?? ar.portals.none}
+                    {connection?.account_ref ?? t.portals.none}
                   </dd>
                 </div>
                 <div className="min-w-0">
-                  <dt className="text-slate-400">{ar.portals.lastSyncLabel}</dt>
+                  <dt className="text-slate-400">{t.portals.lastSyncLabel}</dt>
                   <dd className="font-medium text-slate-800">
                     {connection?.last_synced_at
                       ? formatCairoDateTime(connection.last_synced_at)
-                      : ar.portals.never}
+                      : t.portals.never}
                   </dd>
                 </div>
               </dl>
@@ -189,19 +189,19 @@ export function PortalsPage({ tenantRole }: { tenantRole: string | null }) {
               ) : null}
 
               <p className="text-xs leading-relaxed text-slate-500">
-                {fillTemplate(ar.portals.whereFrom, { source: requirement.source })}
+                {fillTemplate(t.portals.whereFrom, { source: requirement.source })}
               </p>
 
               {!requirement.selfServe ? (
                 <p className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-600">
-                  {ar.portals.needsPartner}
+                  {t.portals.needsPartner}
                 </p>
               ) : null}
 
               {canManage ? (
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                   <Input
-                    label={ar.portals.keyLabel}
+                    label={t.portals.keyLabel}
                     name={`${portal}-key`}
                     dir="ltr"
                     autoComplete="off"
@@ -209,7 +209,7 @@ export function PortalsPage({ tenantRole }: { tenantRole: string | null }) {
                     onChange={(event) => setDraft(portal, { apiKey: event.target.value })}
                   />
                   <Input
-                    label={ar.portals.secretLabel}
+                    label={t.portals.secretLabel}
                     name={`${portal}-secret`}
                     dir="ltr"
                     type="password"
@@ -218,7 +218,7 @@ export function PortalsPage({ tenantRole }: { tenantRole: string | null }) {
                     onChange={(event) => setDraft(portal, { apiSecret: event.target.value })}
                   />
                   <Input
-                    label={ar.portals.accountInputLabel}
+                    label={t.portals.accountInputLabel}
                     name={`${portal}-account`}
                     value={draft.accountRef}
                     onChange={(event) => setDraft(portal, { accountRef: event.target.value })}
@@ -234,7 +234,7 @@ export function PortalsPage({ tenantRole }: { tenantRole: string | null }) {
                     onClick={() => void handleConnect(portal)}
                   >
                     <CheckIcon />
-                    {state === 'connected' ? ar.portals.reconnectButton : ar.portals.connectButton}
+                    {state === 'connected' ? t.portals.reconnectButton : t.portals.connectButton}
                   </Button>
                 ) : null}
                 {canManage && connection && state !== 'not_connected' ? (
@@ -245,7 +245,7 @@ export function PortalsPage({ tenantRole }: { tenantRole: string | null }) {
                     onClick={() => void handleDisconnect(portal)}
                   >
                     <TrashIcon />
-                    {ar.portals.disconnectButton}
+                    {t.portals.disconnectButton}
                   </Button>
                 ) : null}
               </div>
@@ -254,7 +254,7 @@ export function PortalsPage({ tenantRole }: { tenantRole: string | null }) {
         })}
       </ul>
 
-      <p className="text-xs leading-relaxed text-slate-400">{ar.portals.secretNote}</p>
+      <p className="text-xs leading-relaxed text-slate-400">{t.portals.secretNote}</p>
     </section>
   );
 }

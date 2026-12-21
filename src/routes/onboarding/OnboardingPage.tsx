@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import { formatMoneyEGP } from '../../lib/format';
 import { mapErrorToArabic } from '../../lib/errors';
@@ -20,10 +20,10 @@ const onboardingSchema = z.object({
   name: z
     .string()
     .trim()
-    .min(2, ar.validation.companyNameLength)
-    .max(120, ar.validation.companyNameLength),
-  businessType: z.string().min(1, ar.validation.businessTypeRequired),
-  planCode: z.string().refine((value) => isPlanCode(value), ar.onboarding.planRequired),
+    .min(2, t.validation.companyNameLength)
+    .max(120, t.validation.companyNameLength),
+  businessType: z.string().min(1, t.validation.businessTypeRequired),
+  planCode: z.string().refine((value) => isPlanCode(value), t.onboarding.planRequired),
 });
 
 type OnboardingFormValues = z.infer<typeof onboardingSchema>;
@@ -51,7 +51,7 @@ export function OnboardingPage() {
     setServerError(null);
     try {
       await createTenant(values.name, values.businessType, values.planCode);
-      navigate('/overview', { replace: true });
+      navigate('/today', { replace: true });
     } catch (error) {
       setServerError(mapErrorToArabic(error, 'save'));
     }
@@ -61,22 +61,22 @@ export function OnboardingPage() {
     <main className="min-h-screen bg-[#F6F8FB] flex items-center justify-center p-4">
       <div className="animate-page-enter w-full max-w-3xl space-y-6">
         <div className="flex items-center gap-3.5">
-          <img src="/logo.png" alt={ar.app.title} className="h-10 w-10 rounded-xl shadow-xs" />
+          <img src="/logo.png" alt={t.app.title} className="h-10 w-10 rounded-xl shadow-xs" />
           <div>
-            <h1 className="text-lg font-bold text-slate-900">{ar.onboarding.title}</h1>
-            <p className="text-xs text-slate-500">{ar.onboarding.subtitle}</p>
+            <h1 className="text-lg font-bold text-slate-900">{t.onboarding.title}</h1>
+            <p className="text-xs text-slate-500">{t.onboarding.subtitle}</p>
           </div>
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
           <div className="crm-card rounded-xl p-6 space-y-5">
             <h2 className="text-sm font-semibold text-blue-600 border-b border-slate-100 pb-3 text-start">
-              {ar.onboarding.sectionTitle}
+              {t.onboarding.sectionTitle}
             </h2>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Input
-                label={ar.onboarding.companyNameLabel}
+                label={t.onboarding.companyNameLabel}
                 type="text"
                 error={errors.name?.message}
                 {...register('name')}
@@ -84,15 +84,15 @@ export function OnboardingPage() {
 
               <div className="space-y-1.5">
                 <SearchableSelect
-                  label={ar.modules.businessTypeLabel}
+                  label={t.modules.businessTypeLabel}
                   value={watch('businessType')}
                   onChange={(next) => setValue('businessType', next, { shouldValidate: true })}
                   options={BUSINESS_TYPE_OPTIONS}
-                  placeholder={ar.modules.businessTypePlaceholder}
+                  placeholder={t.modules.businessTypePlaceholder}
                   error={errors.businessType?.message}
                 />
                 <p className="text-[11px] leading-relaxed text-slate-500">
-                  {ar.onboarding.businessTypeHint}
+                  {t.onboarding.businessTypeHint}
                 </p>
               </div>
             </div>
@@ -101,15 +101,15 @@ export function OnboardingPage() {
           <div className="crm-card rounded-xl p-6 space-y-4">
             <div className="space-y-1 border-b border-slate-100 pb-3">
               <h2 className="text-sm font-semibold text-blue-600 text-start">
-                {ar.onboarding.plansTitle}
+                {t.onboarding.plansTitle}
               </h2>
               <p className="text-[11px] leading-relaxed text-slate-500">
-                {fillTemplate(ar.onboarding.plansHint, { days: selectedPlan?.trial_days ?? 14 })}
+                {fillTemplate(t.onboarding.plansHint, { days: selectedPlan?.trial_days ?? 14 })}
               </p>
             </div>
 
             {plansQuery.isLoading ? (
-              <p className="text-xs text-slate-400">{ar.app.loading}</p>
+              <p className="text-xs text-slate-400">{t.app.loading}</p>
             ) : plansQuery.isError ? (
               <p className="text-xs font-medium text-rose-600">
                 {mapErrorToArabic(plansQuery.error)}
@@ -140,13 +140,13 @@ export function OnboardingPage() {
                       <p className="mt-2 text-sm font-bold tabular-nums text-slate-900">
                         {formatMoneyEGP(plan.price_month_minor)}
                         <span className="ms-1 text-[11px] font-medium text-slate-500">
-                          / {ar.subscription.perMonth}
+                          / {t.subscription.perMonth}
                         </span>
                       </p>
                       <p className="mt-1 text-[11px] text-slate-500">
                         {plan.max_users === null
-                          ? ar.plans.usersUnlimited
-                          : fillTemplate(ar.plans.usersLimit, { count: plan.max_users })}
+                          ? t.plans.usersUnlimited
+                          : fillTemplate(t.plans.usersLimit, { count: plan.max_users })}
                       </p>
                     </button>
                   );
@@ -164,7 +164,7 @@ export function OnboardingPage() {
           ) : null}
 
           <Button type="submit" className="w-full" disabled={isSubmitting || plans.length === 0}>
-            {ar.onboarding.createButton}
+            {t.onboarding.createButton}
           </Button>
         </form>
       </div>

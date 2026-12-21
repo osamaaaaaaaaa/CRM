@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ar } from '../../../i18n/ar';
+import { t } from '../../../i18n';
 import { fillTemplate } from '../../../lib/template';
 import type { SortDir } from '../../../lib/paging';
 import { EmptyState, ErrorState } from '../StateView';
@@ -93,7 +93,7 @@ export function DataTable<T>({
   if (rows.length === 0) {
     return (
       <div className="crm-card rounded-xl">
-        <EmptyState message={isFiltered ? ar.list.emptyFiltered : emptyMessage} />
+        <EmptyState message={isFiltered ? t.list.emptyFiltered : emptyMessage} />
       </div>
     );
   }
@@ -150,7 +150,7 @@ export function DataTable<T>({
                       type="button"
                       onClick={() => onSort(column.sortKey as string)}
                       title={fillTemplate(
-                        active && dir === 'asc' ? ar.list.sortDescending : ar.list.sortAscending,
+                        active && dir === 'asc' ? t.list.sortDescending : t.list.sortAscending,
                         { column: column.header }
                       )}
                       className={`inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-sm transition-colors hover:text-slate-800 focus-visible:ring-2 focus-visible:ring-blue-500/30 focus-visible:outline-none ${
@@ -201,7 +201,7 @@ export function DataTable<T>({
         </tbody>
       </table>
 
-      <p className="sr-only">{fillTemplate(ar.list.recordCount, { count: total })}</p>
+      <p className="sr-only">{fillTemplate(t.list.recordCount, { count: total })}</p>
       {footer}
     </div>
   );
@@ -243,7 +243,7 @@ function TableSkeleton({ columns, rows }: { columns: number; rows: number }) {
           </div>
         ))}
       </div>
-      <p className="px-4 pb-3 text-xs text-slate-400">{ar.list.loadingRows}</p>
+      <p className="px-4 pb-3 text-xs text-slate-400">{t.list.loadingRows}</p>
     </div>
   );
 }

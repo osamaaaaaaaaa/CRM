@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import '../../styles/landing.css';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { Brand } from '../../components/landing/Mark';
+import { LanguageSwitch } from '../../components/ui/LanguageSwitch';
 import { HeroWindow } from '../../components/landing/HeroWindow';
 import { CloseWires, FlowWires } from '../../components/landing/Wires';
 import { LedgerSection } from '../../components/landing/LedgerSection';
@@ -11,10 +12,10 @@ import { useLandingMotion } from '../../components/landing/motion';
 import { CountText } from '../../components/landing/motion-figures';
 
 const NAV_LINKS = [
-  { href: '#features', label: ar.landing.nav.features },
-  { href: '#how', label: ar.landing.nav.how },
-  { href: '#pricing', label: ar.landing.nav.pricing },
-  { href: '#faq', label: ar.landing.nav.faq },
+  { href: '#features', label: t.landing.nav.features },
+  { href: '#how', label: t.landing.nav.how },
+  { href: '#pricing', label: t.landing.nav.pricing },
+  { href: '#faq', label: t.landing.nav.faq },
 ];
 
 function Header() {
@@ -22,7 +23,7 @@ function Header() {
     <header className="rw-head">
       <div className="rw-head__bar" />
       <div className="rw-wrap rw-head__in">
-        <Link to="/" aria-label={ar.app.title}>
+        <Link to="/" aria-label={t.app.title}>
           <Brand />
         </Link>
 
@@ -36,7 +37,7 @@ function Header() {
 
         <div className="rw-head__actions">
           <details className="rw-menu">
-            <summary aria-label={ar.landing.nav.menu}>
+            <summary aria-label={t.landing.nav.menu}>
               <span />
               <span />
               <span />
@@ -47,13 +48,15 @@ function Header() {
                   {link.label}
                 </a>
               ))}
+              <LanguageSwitch plain className="rw-lang rw-lang--menu" />
             </div>
           </details>
+          <LanguageSwitch plain className="rw-lang rw-lang--bar" />
           <Link to="/login" className="rw-head__signin">
-            {ar.landing.nav.signIn}
+            {t.landing.nav.signIn}
           </Link>
           <Link to="/login?mode=signup" className="rw-btn rw-btn--accent rw-btn--sm">
-            {ar.landing.hero.ctaPrimary}
+            {t.landing.hero.ctaPrimary}
           </Link>
         </div>
       </div>
@@ -62,7 +65,7 @@ function Header() {
 }
 
 function Hero() {
-  const { hero } = ar.landing;
+  const { hero } = t.landing;
 
   return (
     <section className="rw-hero">
@@ -125,7 +128,7 @@ function Hero() {
 }
 
 function FlowSection() {
-  const { flow } = ar.landing;
+  const { flow } = t.landing;
   const [hot, setHot] = useState<number | null>(null);
 
   return (
@@ -183,7 +186,7 @@ function FlowSection() {
 }
 
 function HowSection() {
-  const { how } = ar.landing;
+  const { how } = t.landing;
 
   return (
     <section id="how" className="rw-sec">
@@ -220,7 +223,7 @@ function HowSection() {
 }
 
 function FaqSection() {
-  const { faq } = ar.landing;
+  const { faq } = t.landing;
 
   return (
     <section id="faq" className="rw-sec rw-sec--rules">
@@ -256,7 +259,7 @@ function FaqSection() {
 }
 
 function ClosingSection() {
-  const { finalCta } = ar.landing;
+  const { finalCta } = t.landing;
 
   return (
     <section className="rw-close">
@@ -282,7 +285,7 @@ function ClosingSection() {
 }
 
 function Footer() {
-  const { footer } = ar.landing;
+  const { footer } = t.landing;
 
   return (
     <footer className="rw-foot">

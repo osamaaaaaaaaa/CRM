@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDate, formatMoneyEGP } from '../../lib/format';
 import { DEFAULT_PAGE_SIZE, type PageSize } from '../../lib/paging';
@@ -45,7 +45,7 @@ function CommissionStatusBadge({ status }: { status: CommissionRow['status'] }) 
     <span
       className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap ${tone}`}
     >
-      {ar.commissions.statuses[status]}
+      {t.commissions.statuses[status]}
     </span>
   );
 }
@@ -107,19 +107,19 @@ export function CommissionsPage({ tenantRole }: { tenantRole: string | null }) {
   const names = useMemo(() => nameIndex(teamQuery.data ?? []), [teamQuery.data]);
   const agentOptions: SelectOption[] = useMemo(
     () => [
-      { value: '', label: ar.commissions.allAgents },
+      { value: '', label: t.commissions.allAgents },
       ...(teamQuery.data ?? [])
         .filter((member) => member.status === 'active')
         .map((member) => ({
           value: member.user_id,
-          label: names.get(member.user_id) ?? ar.commissions.agentLabel,
+          label: names.get(member.user_id) ?? t.commissions.agentLabel,
         })),
     ],
     [teamQuery.data, names]
   );
   const projectOptions: SelectOption[] = useMemo(
     () => [
-      { value: '', label: ar.commissions.allProjects },
+      { value: '', label: t.commissions.allProjects },
       ...(projectsQuery.data ?? []).map((project) => ({ value: project.id, label: project.name })),
     ],
     [projectsQuery.data]
@@ -162,8 +162,8 @@ export function CommissionsPage({ tenantRole }: { tenantRole: string | null }) {
   const header = (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h2 className="text-lg font-bold text-slate-900">{ar.commissions.title}</h2>
-        <p className="text-xs text-slate-500">{ar.commissions.subtitle}</p>
+        <h2 className="text-lg font-bold text-slate-900">{t.commissions.title}</h2>
+        <p className="text-xs text-slate-500">{t.commissions.subtitle}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {hasFilters ? (
@@ -172,7 +172,7 @@ export function CommissionsPage({ tenantRole }: { tenantRole: string | null }) {
             size="sm"
             onClick={() => updateFilters({ month: '', agentId: '', projectId: '' })}
           >
-            {ar.commissions.clearFilters}
+            {t.commissions.clearFilters}
           </Button>
         ) : null}
         {canManage ? (
@@ -184,7 +184,7 @@ export function CommissionsPage({ tenantRole }: { tenantRole: string | null }) {
             }}
           >
             <PlusIcon />
-            {ar.commissions.newButton}
+            {t.commissions.newButton}
           </Button>
         ) : null}
       </div>
@@ -223,8 +223,8 @@ export function CommissionsPage({ tenantRole }: { tenantRole: string | null }) {
       <section className="space-y-5">
         {header}
         <EmptyState
-          message={ar.commissions.empty}
-          actionLabel={canManage ? ar.commissions.newButton : undefined}
+          message={t.commissions.empty}
+          actionLabel={canManage ? t.commissions.newButton : undefined}
           onAction={
             canManage
               ? () => {
@@ -251,28 +251,28 @@ export function CommissionsPage({ tenantRole }: { tenantRole: string | null }) {
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="crm-card animate-card-rise rounded-xl p-4">
-          <p className="text-xs font-medium text-slate-500">{ar.commissions.kpiExpected}</p>
+          <p className="text-xs font-medium text-slate-500">{t.commissions.kpiExpected}</p>
           <p className="mt-1 text-2xl font-bold text-slate-900">
             <AnimatedCurrency amountMinor={totals?.expected_minor ?? 0} />
           </p>
           <p className="mt-0.5 text-[11px] text-slate-400">
-            {fillTemplate(ar.commissions.kpiDeals, { count: totals?.deals_count ?? 0 })}
+            {fillTemplate(t.commissions.kpiDeals, { count: totals?.deals_count ?? 0 })}
           </p>
         </div>
         <div className="crm-card animate-card-rise stagger-1 rounded-xl p-4">
-          <p className="text-xs font-medium text-amber-700">{ar.commissions.kpiDue}</p>
+          <p className="text-xs font-medium text-amber-700">{t.commissions.kpiDue}</p>
           <p className="mt-1 text-2xl font-bold text-amber-700">
             <AnimatedCurrency amountMinor={totals?.due_minor ?? 0} />
           </p>
         </div>
         <div className="crm-card animate-card-rise stagger-2 rounded-xl p-4">
-          <p className="text-xs font-medium text-emerald-700">{ar.commissions.kpiPaid}</p>
+          <p className="text-xs font-medium text-emerald-700">{t.commissions.kpiPaid}</p>
           <p className="mt-1 text-2xl font-bold text-emerald-700">
             <AnimatedCurrency amountMinor={totals?.paid_minor ?? 0} />
           </p>
         </div>
         <div className="crm-card animate-card-rise stagger-3 rounded-xl p-4">
-          <p className="text-xs font-medium text-slate-500">{ar.commissions.colDeals}</p>
+          <p className="text-xs font-medium text-slate-500">{t.commissions.colDeals}</p>
           <p className="mt-1 text-2xl font-bold text-slate-900 tabular-nums">
             {totals?.deals_count ?? 0}
           </p>
@@ -283,7 +283,7 @@ export function CommissionsPage({ tenantRole }: { tenantRole: string | null }) {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="space-y-1.5">
             <label htmlFor="commission-month" className="block text-xs font-medium text-slate-700">
-              {ar.commissions.filterMonth}
+              {t.commissions.filterMonth}
             </label>
             <input
               id="commission-month"
@@ -294,14 +294,14 @@ export function CommissionsPage({ tenantRole }: { tenantRole: string | null }) {
             />
           </div>
           <SearchableSelect
-            label={ar.commissions.filterAgent}
+            label={t.commissions.filterAgent}
             value={filters.agentId}
             onChange={(value) => updateFilters({ agentId: value })}
             options={agentOptions}
             size="sm"
           />
           <SearchableSelect
-            label={ar.commissions.filterProject}
+            label={t.commissions.filterProject}
             value={filters.projectId}
             onChange={(value) => updateFilters({ projectId: value })}
             options={projectOptions}
@@ -311,7 +311,7 @@ export function CommissionsPage({ tenantRole }: { tenantRole: string | null }) {
       </div>
 
       {rows.length === 0 ? (
-        <EmptyState message={ar.commissions.emptyFiltered} />
+        <EmptyState message={t.commissions.emptyFiltered} />
       ) : (
         <div className="crm-card overflow-hidden rounded-xl">
           <ul className="divide-y divide-slate-100">
@@ -326,15 +326,13 @@ export function CommissionsPage({ tenantRole }: { tenantRole: string | null }) {
                       {row.deal_title}
                     </Link>
                     <p className="text-[11px] text-slate-500">
-                      {row.project_name ?? ar.commissions.noProject}
+                      {row.project_name ?? t.commissions.noProject}
                       {' · '}
-                      {ar.commissions.rateLabel}: {formatRateBp(row.rate_bp)}
+                      {t.commissions.rateLabel}: {formatRateBp(row.rate_bp)}
                     </p>
                     <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                       {row.shares.length === 0 ? (
-                        <span className="text-[11px] text-slate-400">
-                          {ar.commissions.noShares}
-                        </span>
+                        <span className="text-[11px] text-slate-400">{t.commissions.noShares}</span>
                       ) : (
                         row.shares.map((share) => (
                           <span
@@ -342,7 +340,7 @@ export function CommissionsPage({ tenantRole }: { tenantRole: string | null }) {
                             className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] text-slate-600"
                           >
                             <span className="font-medium text-slate-800">
-                              {names.get(share.agent_id) ?? ar.commissions.agentLabel}
+                              {names.get(share.agent_id) ?? t.commissions.agentLabel}
                             </span>
                             <span className="tabular-nums">{bpToPercent(share.share_bp)}%</span>
                             <span className="tabular-nums text-slate-500">
@@ -361,8 +359,8 @@ export function CommissionsPage({ tenantRole }: { tenantRole: string | null }) {
                     <CommissionStatusBadge status={row.status} />
                     <p className="text-[11px] text-slate-500 tabular-nums">
                       {row.status === 'paid'
-                        ? `${ar.commissions.paidDateLabel}: ${formatCairoDate(row.paid_date)}`
-                        : `${ar.commissions.dueDateLabel}: ${formatCairoDate(row.due_date)}`}
+                        ? `${t.commissions.paidDateLabel}: ${formatCairoDate(row.paid_date)}`
+                        : `${t.commissions.dueDateLabel}: ${formatCairoDate(row.due_date)}`}
                     </p>
                     {row.reference ? (
                       <p className="text-[11px] text-slate-400">{row.reference}</p>
@@ -381,7 +379,7 @@ export function CommissionsPage({ tenantRole }: { tenantRole: string | null }) {
                       }}
                     >
                       <EditIcon />
-                      {ar.common.edit}
+                      {t.common.edit}
                     </Button>
                     {row.status === 'expected' ? (
                       <Button
@@ -390,7 +388,7 @@ export function CommissionsPage({ tenantRole }: { tenantRole: string | null }) {
                         onClick={() => setStatusTarget({ row, next: 'due' })}
                       >
                         <CheckIcon />
-                        {ar.commissions.markDue}
+                        {t.commissions.markDue}
                       </Button>
                     ) : null}
                     {row.status !== 'paid' ? (
@@ -400,7 +398,7 @@ export function CommissionsPage({ tenantRole }: { tenantRole: string | null }) {
                         onClick={() => setStatusTarget({ row, next: 'paid' })}
                       >
                         <CommissionsIcon />
-                        {ar.commissions.markPaid}
+                        {t.commissions.markPaid}
                       </Button>
                     ) : null}
                   </div>
@@ -425,11 +423,11 @@ export function CommissionsPage({ tenantRole }: { tenantRole: string | null }) {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="crm-card overflow-hidden rounded-xl">
           <div className="border-b border-slate-100 px-4 py-3">
-            <h3 className="text-sm font-bold text-slate-900">{ar.commissions.byAgentTitle}</h3>
+            <h3 className="text-sm font-bold text-slate-900">{t.commissions.byAgentTitle}</h3>
           </div>
           {(byAgentQuery.data ?? []).length === 0 ? (
             <p className="px-4 py-6 text-center text-xs text-slate-400">
-              {ar.commissions.emptyFiltered}
+              {t.commissions.emptyFiltered}
             </p>
           ) : (
             <>
@@ -438,27 +436,27 @@ export function CommissionsPage({ tenantRole }: { tenantRole: string | null }) {
                   <li key={summary.agent_id} className="px-4 py-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-semibold text-slate-800">
-                        {names.get(summary.agent_id) ?? ar.commissions.agentLabel}
+                        {names.get(summary.agent_id) ?? t.commissions.agentLabel}
                       </span>
                       <span className="text-[11px] text-slate-400">
-                        {summary.deals_count} {ar.commissions.colDeals}
+                        {summary.deals_count} {t.commissions.colDeals}
                       </span>
                     </div>
                     <div className="mt-1.5 grid grid-cols-3 gap-2 text-[11px]">
                       <div>
-                        <span className="block text-slate-400">{ar.commissions.colExpected}</span>
+                        <span className="block text-slate-400">{t.commissions.colExpected}</span>
                         <span className="font-semibold text-slate-800 tabular-nums">
                           {formatMoneyEGP(summary.expected_minor)}
                         </span>
                       </div>
                       <div>
-                        <span className="block text-slate-400">{ar.commissions.colDue}</span>
+                        <span className="block text-slate-400">{t.commissions.colDue}</span>
                         <span className="font-semibold text-amber-700 tabular-nums">
                           {formatMoneyEGP(summary.due_minor)}
                         </span>
                       </div>
                       <div>
-                        <span className="block text-slate-400">{ar.commissions.colPaid}</span>
+                        <span className="block text-slate-400">{t.commissions.colPaid}</span>
                         <span className="font-semibold text-emerald-700 tabular-nums">
                           {formatMoneyEGP(summary.paid_minor)}
                         </span>
@@ -471,16 +469,14 @@ export function CommissionsPage({ tenantRole }: { tenantRole: string | null }) {
                 <table className="w-full text-start text-xs">
                   <thead className="bg-slate-50/70 text-slate-500">
                     <tr>
-                      <th className="px-4 py-2 text-start font-medium">
-                        {ar.commissions.colAgent}
-                      </th>
+                      <th className="px-4 py-2 text-start font-medium">{t.commissions.colAgent}</th>
                       <th className="px-3 py-2 text-start font-medium">
-                        {ar.commissions.colExpected}
+                        {t.commissions.colExpected}
                       </th>
-                      <th className="px-3 py-2 text-start font-medium">{ar.commissions.colDue}</th>
-                      <th className="px-3 py-2 text-start font-medium">{ar.commissions.colPaid}</th>
+                      <th className="px-3 py-2 text-start font-medium">{t.commissions.colDue}</th>
+                      <th className="px-3 py-2 text-start font-medium">{t.commissions.colPaid}</th>
                       <th className="hidden px-3 py-2 text-start font-medium sm:table-cell">
-                        {ar.commissions.colDeals}
+                        {t.commissions.colDeals}
                       </th>
                     </tr>
                   </thead>
@@ -488,7 +484,7 @@ export function CommissionsPage({ tenantRole }: { tenantRole: string | null }) {
                     {(byAgentQuery.data ?? []).map((summary) => (
                       <tr key={summary.agent_id}>
                         <td className="px-4 py-2 font-medium text-slate-800">
-                          {names.get(summary.agent_id) ?? ar.commissions.agentLabel}
+                          {names.get(summary.agent_id) ?? t.commissions.agentLabel}
                         </td>
                         <td className="whitespace-nowrap px-3 py-2 tabular-nums text-slate-700">
                           {formatMoneyEGP(summary.expected_minor)}
@@ -513,11 +509,11 @@ export function CommissionsPage({ tenantRole }: { tenantRole: string | null }) {
 
         <div className="crm-card overflow-hidden rounded-xl">
           <div className="border-b border-slate-100 px-4 py-3">
-            <h3 className="text-sm font-bold text-slate-900">{ar.commissions.byProjectTitle}</h3>
+            <h3 className="text-sm font-bold text-slate-900">{t.commissions.byProjectTitle}</h3>
           </div>
           {(byProjectQuery.data ?? []).length === 0 ? (
             <p className="px-4 py-6 text-center text-xs text-slate-400">
-              {ar.commissions.emptyFiltered}
+              {t.commissions.emptyFiltered}
             </p>
           ) : (
             <>
@@ -526,27 +522,27 @@ export function CommissionsPage({ tenantRole }: { tenantRole: string | null }) {
                   <li key={summary.project_id ?? 'none'} className="px-4 py-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-semibold text-slate-800">
-                        {summary.project_name ?? ar.commissions.noProject}
+                        {summary.project_name ?? t.commissions.noProject}
                       </span>
                       <span className="text-[11px] text-slate-400">
-                        {summary.deals_count} {ar.commissions.colDeals}
+                        {summary.deals_count} {t.commissions.colDeals}
                       </span>
                     </div>
                     <div className="mt-1.5 grid grid-cols-3 gap-2 text-[11px]">
                       <div>
-                        <span className="block text-slate-400">{ar.commissions.colExpected}</span>
+                        <span className="block text-slate-400">{t.commissions.colExpected}</span>
                         <span className="font-semibold text-slate-800 tabular-nums">
                           {formatMoneyEGP(summary.expected_minor)}
                         </span>
                       </div>
                       <div>
-                        <span className="block text-slate-400">{ar.commissions.colDue}</span>
+                        <span className="block text-slate-400">{t.commissions.colDue}</span>
                         <span className="font-semibold text-amber-700 tabular-nums">
                           {formatMoneyEGP(summary.due_minor)}
                         </span>
                       </div>
                       <div>
-                        <span className="block text-slate-400">{ar.commissions.colPaid}</span>
+                        <span className="block text-slate-400">{t.commissions.colPaid}</span>
                         <span className="font-semibold text-emerald-700 tabular-nums">
                           {formatMoneyEGP(summary.paid_minor)}
                         </span>
@@ -560,15 +556,15 @@ export function CommissionsPage({ tenantRole }: { tenantRole: string | null }) {
                   <thead className="bg-slate-50/70 text-slate-500">
                     <tr>
                       <th className="px-4 py-2 text-start font-medium">
-                        {ar.commissions.colProject}
+                        {t.commissions.colProject}
                       </th>
                       <th className="px-3 py-2 text-start font-medium">
-                        {ar.commissions.colExpected}
+                        {t.commissions.colExpected}
                       </th>
-                      <th className="px-3 py-2 text-start font-medium">{ar.commissions.colDue}</th>
-                      <th className="px-3 py-2 text-start font-medium">{ar.commissions.colPaid}</th>
+                      <th className="px-3 py-2 text-start font-medium">{t.commissions.colDue}</th>
+                      <th className="px-3 py-2 text-start font-medium">{t.commissions.colPaid}</th>
                       <th className="hidden px-3 py-2 text-start font-medium sm:table-cell">
-                        {ar.commissions.colDeals}
+                        {t.commissions.colDeals}
                       </th>
                     </tr>
                   </thead>
@@ -576,7 +572,7 @@ export function CommissionsPage({ tenantRole }: { tenantRole: string | null }) {
                     {(byProjectQuery.data ?? []).map((summary) => (
                       <tr key={summary.project_id ?? 'none'}>
                         <td className="px-4 py-2 font-medium text-slate-800">
-                          {summary.project_name ?? ar.commissions.noProject}
+                          {summary.project_name ?? t.commissions.noProject}
                         </td>
                         <td className="whitespace-nowrap px-3 py-2 tabular-nums text-slate-700">
                           {formatMoneyEGP(summary.expected_minor)}
@@ -600,7 +596,7 @@ export function CommissionsPage({ tenantRole }: { tenantRole: string | null }) {
         </div>
       </div>
 
-      <p className="text-[11px] text-slate-400">{ar.commissions.hint}</p>
+      <p className="text-[11px] text-slate-400">{t.commissions.hint}</p>
 
       {sheets}
     </section>

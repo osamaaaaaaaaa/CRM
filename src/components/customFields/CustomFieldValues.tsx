@@ -1,4 +1,4 @@
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { formatCustomValue, isEmptyCustomValue } from '../../features/customFields/validate';
 import type {
   CustomField,
@@ -38,7 +38,7 @@ export function CustomFieldValues({ fields, rows, recordId }: CustomFieldValuesP
 
   return (
     <div className="space-y-3 border-t border-slate-100 pt-4">
-      <p className="text-xs font-semibold text-slate-500">{ar.customFields.sectionTitle}</p>
+      <p className="text-xs font-semibold text-slate-500">{t.customFields.sectionTitle}</p>
       <div className="grid grid-cols-1 gap-4 text-xs sm:grid-cols-2">
         {filled.map((field) => (
           <div key={field.id} className="space-y-1">

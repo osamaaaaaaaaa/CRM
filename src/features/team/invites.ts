@@ -23,8 +23,14 @@ interface InviteRow {
 const client = supabase as unknown as {
   from(table: string): {
     select(columns: string): {
-      eq(column: string, value: string): {
-        order(column: string, options: { ascending: boolean }): Promise<{
+      eq(
+        column: string,
+        value: string
+      ): {
+        order(
+          column: string,
+          options: { ascending: boolean }
+        ): Promise<{
           data: InviteRow[] | null;
           error: unknown;
         }>;
@@ -39,10 +45,7 @@ const client = supabase as unknown as {
       eq(column: string, value: string): Promise<{ error: unknown }>;
     };
   };
-  rpc(
-    name: string,
-    args: Record<string, unknown>
-  ): Promise<{ data: unknown; error: unknown }>;
+  rpc(name: string, args: Record<string, unknown>): Promise<{ data: unknown; error: unknown }>;
 };
 
 /** The link the owner copies. The token is the whole secret, so nothing else is needed. */

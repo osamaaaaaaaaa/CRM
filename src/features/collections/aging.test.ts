@@ -13,7 +13,9 @@ const TODAY = '2026-12-15';
 
 /** The receipts behind a fixture: an invoice is collected because these rows exist. */
 function receiptsOf(rows: readonly Invoice[]): Map<string, number> {
-  return new Map(rows.filter((row) => row.status === 'paid').map((row) => [row.id, row.total_minor]));
+  return new Map(
+    rows.filter((row) => row.status === 'paid').map((row) => [row.id, row.total_minor])
+  );
 }
 
 function invoice(overrides: Partial<Invoice> & { id: string }): Invoice {

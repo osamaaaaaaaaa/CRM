@@ -1,4 +1,4 @@
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import { createActivity } from '../activities/api';
 import { ensureAndListStages, listDeals } from '../deals/api';
@@ -124,10 +124,10 @@ async function executeAction(
         const due = cairoDayAt(now, action.dueInDays, 9);
         await createActivity({
           kind: 'task',
-          subject: fillTemplate(ar.automation.reminderSubject, {
+          subject: fillTemplate(t.automation.reminderSubject, {
             record: candidate.label,
           }).slice(0, 200),
-          description: fillTemplate(ar.automation.reminderBody, { rule: run.rule.name }),
+          description: fillTemplate(t.automation.reminderBody, { rule: run.rule.name }),
           due_at: due.toISOString(),
           priority: 'medium',
           lead_id: candidate.links.leadId,
@@ -151,7 +151,7 @@ async function executeAction(
   } catch (error) {
     return {
       phrase,
-      error: error instanceof Error ? error.message : ar.automation.actionFailed,
+      error: error instanceof Error ? error.message : t.automation.actionFailed,
     };
   }
 }
@@ -187,7 +187,7 @@ async function executeRun(
   const failed = outcomes.filter((outcome) => outcome.error !== null);
   const summary = outcomes
     .map((outcome) => outcome.phrase)
-    .join(ar.automation.logSummaryJoin)
+    .join(t.automation.logSummaryJoin)
     .slice(0, 400);
 
   try {

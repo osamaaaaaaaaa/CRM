@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import type { ModuleKey } from '../../features/modules/types';
 import { Button } from './Button';
@@ -20,7 +20,7 @@ export function LoadingState() {
       <div className="h-11 w-full rounded-lg animate-shimmer" />
       <div className="h-11 w-full rounded-lg animate-shimmer" />
       <div className="h-11 w-3/4 rounded-lg animate-shimmer" />
-      <p className="pt-1 text-xs text-slate-400">{ar.app.loading}</p>
+      <p className="pt-1 text-xs text-slate-400">{t.app.loading}</p>
     </div>
   );
 }
@@ -43,7 +43,7 @@ export function EmptyState({ message, actionLabel, onAction }: StateViewProps) {
 }
 
 export function ErrorState({
-  message = ar.errors.genericLoad,
+  message = t.errors.genericLoad,
   onRetry,
 }: {
   message?: string;
@@ -54,7 +54,7 @@ export function ErrorState({
       <p className="text-sm font-medium text-rose-600">{message}</p>
       {onRetry ? (
         <Button variant="secondary" size="sm" onClick={onRetry}>
-          {ar.errors.retry}
+          {t.errors.retry}
         </Button>
       ) : null}
     </div>
@@ -64,7 +64,7 @@ export function ErrorState({
 export function NoPermissionState() {
   return (
     <div className="crm-card animate-card-rise flex min-h-[240px] flex-col items-center justify-center rounded-xl p-8 text-center">
-      <p className="text-sm font-medium text-slate-700">{ar.errors.noPermissionPage}</p>
+      <p className="text-sm font-medium text-slate-700">{t.errors.noPermissionPage}</p>
     </div>
   );
 }
@@ -82,12 +82,12 @@ export function ModuleDisabledState({ module }: { module: ModuleKey }) {
         <SettingsIcon className="h-5 w-5" />
       </div>
       <p className="max-w-md text-sm font-semibold text-slate-800">
-        {fillTemplate(ar.modules.disabledTitle, { module: ar.modules.names[module] })}
+        {fillTemplate(t.modules.disabledTitle, { module: t.modules.names[module] })}
       </p>
-      <p className="max-w-md text-xs leading-relaxed text-slate-500">{ar.modules.disabledBody}</p>
+      <p className="max-w-md text-xs leading-relaxed text-slate-500">{t.modules.disabledBody}</p>
       <Button variant="secondary" size="sm" onClick={() => navigate('/settings')}>
         <SettingsIcon className="h-3.5 w-3.5" />
-        {ar.modules.disabledAction}
+        {t.modules.disabledAction}
       </Button>
     </div>
   );

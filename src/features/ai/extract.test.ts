@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import {
   normalizePhone,
   parseBudgetEgp,
@@ -75,8 +75,8 @@ describe('resolveSourceKey / resolveCityKey', () => {
   });
 
   it('accepts the Arabic label the model may answer with', () => {
-    expect(resolveSourceKey(ar.common.sources.referral)).toBe('referral');
-    expect(resolveCityKey(ar.common.cities.alexandria)).toBe('alexandria');
+    expect(resolveSourceKey(t.common.sources.referral)).toBe('referral');
+    expect(resolveCityKey(t.common.cities.alexandria)).toBe('alexandria');
   });
 
   it('refuses anything it cannot place', () => {

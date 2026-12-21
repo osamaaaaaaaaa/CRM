@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDate } from '../../lib/format';
 import { useTeamQuery } from '../../features/team/queries';
@@ -28,13 +28,14 @@ import {
   NoPermissionState,
 } from '../../components/ui/StateView';
 
-const OUTCOME_OPTIONS: SelectOption[] = (Object.keys(ar.dormant.outcomes) as DormantOutcome[]).map(
-  (key) => ({ value: key, label: ar.dormant.outcomes[key] })
+const OUTCOME_OPTIONS: SelectOption[] = (Object.keys(t.dormant.outcomes) as DormantOutcome[]).map(
+  (key) => ({ value: key, label: t.dormant.outcomes[key] })
 );
 
-const KIND_OPTIONS: SelectOption[] = (Object.keys(ar.dormant.kinds) as DormantKind[]).map(
-  (key) => ({ value: key, label: ar.dormant.kinds[key] })
-);
+const KIND_OPTIONS: SelectOption[] = (Object.keys(t.dormant.kinds) as DormantKind[]).map((key) => ({
+  value: key,
+  label: t.dormant.kinds[key],
+}));
 
 export function DormantLeadsPage({
   tenantRole,
@@ -75,7 +76,7 @@ export function DormantLeadsPage({
     setError(null);
     try {
       await logContact.mutateAsync({ leadId: target.lead_id, outcome, kind, note });
-      notify(ar.dormant.saved);
+      notify(t.dormant.saved);
       setTarget(null);
       setNote('');
     } catch (caught) {
@@ -86,8 +87,8 @@ export function DormantLeadsPage({
   const header = (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h2 className="text-lg font-bold text-slate-900">{ar.dormant.title}</h2>
-        <p className="text-xs text-slate-500">{ar.dormant.subtitle}</p>
+        <h2 className="text-lg font-bold text-slate-900">{t.dormant.title}</h2>
+        <p className="text-xs text-slate-500">{t.dormant.subtitle}</p>
       </div>
       {canManage ? (
         <div className="inline-flex overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xs">
@@ -100,7 +101,7 @@ export function DormantLeadsPage({
                 scope === option ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-50'
               }`}
             >
-              {option === 'mine' ? ar.dormant.scopeMine : ar.dormant.scopeTeam}
+              {option === 'mine' ? t.dormant.scopeMine : t.dormant.scopeTeam}
             </button>
           ))}
         </div>
@@ -140,17 +141,17 @@ export function DormantLeadsPage({
       <div className="crm-card flex flex-wrap items-end justify-between gap-3 rounded-xl p-4">
         <div className="w-40">
           <Input
-            label={ar.dormant.daysLabel}
+            label={t.dormant.daysLabel}
             type="number"
             min={1}
             max={365}
             value={String(effectiveDays)}
             disabled={!canManage}
             onChange={(event) => setDays(Math.max(1, Number(event.target.value) || 1))}
-            suffix={ar.dormant.daysSuffix}
+            suffix={t.dormant.daysSuffix}
           />
         </div>
-        <p className="max-w-md text-[11px] leading-relaxed text-slate-500">{ar.dormant.daysHint}</p>
+        <p className="max-w-md text-[11px] leading-relaxed text-slate-500">{t.dormant.daysHint}</p>
         {settingsError ? (
           <p className="w-full text-xs font-medium text-rose-600">{settingsError}</p>
         ) : null}
@@ -162,19 +163,19 @@ export function DormantLeadsPage({
             onClick={() => {
               setSettingsError(null);
               void saveDays.mutateAsync(days).then(
-                () => notify(ar.dormant.settingsSaved),
+                () => notify(t.dormant.settingsSaved),
                 (caught) => setSettingsError(mapErrorToArabic(caught, 'save'))
               );
             }}
           >
-            {ar.common.save}
+            {t.common.save}
           </Button>
         ) : null}
       </div>
 
       {rows.length === 0 ? (
         <EmptyState
-          message={canManage && scope === 'team' ? ar.dormant.empty : ar.dormant.emptyAgent}
+          message={canManage && scope === 'team' ? t.dormant.empty : t.dormant.emptyAgent}
         />
       ) : (
         <div className="crm-card overflow-hidden rounded-xl">
@@ -195,30 +196,30 @@ export function DormantLeadsPage({
                     {lead.phone ?? '—'}
                   </p>
                   <p className="text-[11px] text-slate-500">
-                    {ar.dormant.ownerLabel}:{' '}
+                    {t.dormant.ownerLabel}:{' '}
                     {lead.owner_id
-                      ? (names.get(lead.owner_id) ?? ar.dormant.unassigned)
-                      : ar.dormant.unassigned}
+                      ? (names.get(lead.owner_id) ?? t.dormant.unassigned)
+                      : t.dormant.unassigned}
                   </p>
                 </div>
 
                 <div className="min-w-0 text-start">
-                  <p className="text-[11px] text-slate-500">{ar.dormant.lastContact}</p>
+                  <p className="text-[11px] text-slate-500">{t.dormant.lastContact}</p>
                   <p className="text-xs font-medium text-slate-800 tabular-nums">
                     {formatCairoDate(lead.last_contact_at)}
                   </p>
                   <p className="text-[11px] text-slate-500">
                     {lead.last_outcome
-                      ? (ar.dormant.outcomes[lead.last_outcome as DormantOutcome] ??
+                      ? (t.dormant.outcomes[lead.last_outcome as DormantOutcome] ??
                         lead.last_outcome)
-                      : ar.dormant.never}
+                      : t.dormant.never}
                   </p>
                 </div>
 
                 <div className="flex items-center gap-3">
                   <span className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-800 tabular-nums">
                     <DormantIcon className="h-3.5 w-3.5" />
-                    {lead.days_quiet} {ar.dormant.daysSuffix}
+                    {lead.days_quiet} {t.dormant.daysSuffix}
                   </span>
                   {canWrite ? (
                     <Button
@@ -232,7 +233,7 @@ export function DormantLeadsPage({
                       }}
                     >
                       <PhoneIcon />
-                      {ar.dormant.logAction}
+                      {t.dormant.logAction}
                     </Button>
                   ) : null}
                 </div>
@@ -245,15 +246,15 @@ export function DormantLeadsPage({
       <Sheet
         open={Boolean(target)}
         onClose={() => setTarget(null)}
-        title={ar.dormant.logTitle}
-        subtitle={ar.dormant.logBody}
+        title={t.dormant.logTitle}
+        subtitle={t.dormant.logBody}
         footer={
           <>
             <Button variant="secondary" onClick={() => setTarget(null)}>
-              {ar.common.cancel}
+              {t.common.cancel}
             </Button>
             <Button onClick={() => void submitContact()} disabled={logContact.isPending}>
-              {ar.dormant.save}
+              {t.dormant.save}
             </Button>
           </>
         }
@@ -268,21 +269,21 @@ export function DormantLeadsPage({
             </div>
           ) : null}
           <SearchableSelect
-            label={ar.dormant.outcomeLabel}
+            label={t.dormant.outcomeLabel}
             value={outcome}
             onChange={(value) => setOutcome(value as DormantOutcome)}
             options={OUTCOME_OPTIONS}
           />
           <SearchableSelect
-            label={ar.dormant.kindLabel}
+            label={t.dormant.kindLabel}
             value={kind}
             onChange={(value) => setKind(value as DormantKind)}
             options={KIND_OPTIONS}
           />
           <Textarea
-            label={ar.dormant.noteLabel}
+            label={t.dormant.noteLabel}
             rows={3}
-            placeholder={ar.dormant.notePlaceholder}
+            placeholder={t.dormant.notePlaceholder}
             value={note}
             onChange={(event) => setNote(event.target.value)}
           />

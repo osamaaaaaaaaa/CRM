@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDate, formatMoneyEGP } from '../../lib/format';
 import { fillTemplate } from '../../lib/template';
@@ -72,7 +72,7 @@ export function CollectionsPage() {
     [view.customers, view.rows, query]
   );
 
-  const bucketLabel: Record<AgingBucket, string> = ar.collections.buckets;
+  const bucketLabel: Record<AgingBucket, string> = t.collections.buckets;
 
   const reminderRow = reminderId
     ? (view.rows.find((row) => row.invoice.id === reminderId) ?? null)
@@ -87,15 +87,15 @@ export function CollectionsPage() {
   const headerBlock = (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h2 className="text-lg font-bold text-slate-900">{ar.collections.title}</h2>
-        <p className="text-xs text-slate-500">{ar.collections.subtitle}</p>
+        <h2 className="text-lg font-bold text-slate-900">{t.collections.title}</h2>
+        <p className="text-xs text-slate-500">{t.collections.subtitle}</p>
       </div>
       <Link
         to="/invoices"
         className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
       >
         <InvoicesIcon className="h-3.5 w-3.5" />
-        {ar.collections.openInvoicesButton}
+        {t.collections.openInvoicesButton}
       </Link>
     </div>
   );
@@ -129,8 +129,8 @@ export function CollectionsPage() {
       <section className="space-y-5">
         {headerBlock}
         <EmptyState
-          message={ar.collections.empty}
-          actionLabel={ar.collections.newInvoiceButton}
+          message={t.collections.empty}
+          actionLabel={t.collections.newInvoiceButton}
           onAction={() => navigate('/invoices/new')}
         />
       </section>
@@ -146,14 +146,14 @@ export function CollectionsPage() {
       <StatStrip
         items={[
           {
-            label: ar.collections.kpiOutstanding,
+            label: t.collections.kpiOutstanding,
             value: <AnimatedCurrency amountMinor={view.outstandingMinor} />,
-            hint: fillTemplate(ar.collections.kpiOutstandingHint, { count: view.rows.length }),
+            hint: fillTemplate(t.collections.kpiOutstandingHint, { count: view.rows.length }),
           },
           {
-            label: ar.collections.kpiOverdue,
+            label: t.collections.kpiOverdue,
             value: <AnimatedCurrency amountMinor={view.overdueMinor} />,
-            hint: fillTemplate(ar.collections.kpiOverdueHint, {
+            hint: fillTemplate(t.collections.kpiOverdueHint, {
               count: view.buckets
                 .filter((total) => total.bucket !== 'not_due')
                 .reduce((sum, total) => sum + total.count, 0),
@@ -161,15 +161,15 @@ export function CollectionsPage() {
             tone: 'rose',
           },
           {
-            label: ar.collections.kpiCollected,
+            label: t.collections.kpiCollected,
             value: <AnimatedCurrency amountMinor={view.collectedMinor} />,
-            hint: fillTemplate(ar.collections.kpiCollectedHint, { count: view.paidCount }),
+            hint: fillTemplate(t.collections.kpiCollectedHint, { count: view.paidCount }),
             tone: 'emerald',
           },
           {
-            label: ar.collections.kpiCustomers,
+            label: t.collections.kpiCustomers,
             value: view.customers.length,
-            hint: fillTemplate(ar.collections.kpiCustomersHint, { count: view.rows.length }),
+            hint: fillTemplate(t.collections.kpiCustomersHint, { count: view.rows.length }),
           },
         ]}
       />
@@ -180,30 +180,30 @@ export function CollectionsPage() {
         }`}
       >
         {reconciliation.ok
-          ? fillTemplate(ar.collections.reconciled, { count: reconciliation.countedCount })
-          : ar.collections.reconcileFailed}
+          ? fillTemplate(t.collections.reconciled, { count: reconciliation.countedCount })
+          : t.collections.reconcileFailed}
       </p>
 
       <ListToolbar
         search={search}
         onSearch={setSearch}
-        searchPlaceholder={ar.collections.searchPlaceholder}
+        searchPlaceholder={t.collections.searchPlaceholder}
         activeFilters={bucket === 'all' ? 0 : 1}
         onOpenFilters={() => setFiltersOpen(true)}
       />
 
       <Sheet
         open={filtersOpen}
-        title={ar.collections.filtersTitle}
-        subtitle={ar.collections.filtersSubtitle}
+        title={t.collections.filtersTitle}
+        subtitle={t.collections.filtersSubtitle}
         onClose={() => setFiltersOpen(false)}
         footer={
           <div className="flex w-full items-center justify-between gap-2">
             <Button variant="ghost" size="sm" onClick={() => setBucket('all')}>
-              {ar.list.clearFilters}
+              {t.list.clearFilters}
             </Button>
             <Button size="sm" onClick={() => setFiltersOpen(false)}>
-              {ar.collections.filtersDone}
+              {t.collections.filtersDone}
             </Button>
           </div>
         }
@@ -223,7 +223,7 @@ export function CollectionsPage() {
                     : 'border-slate-200 bg-white text-slate-700'
                 }`}
               >
-                <span>{key === 'all' ? ar.collections.filterAll : bucketLabel[key]}</span>
+                <span>{key === 'all' ? t.collections.filterAll : bucketLabel[key]}</span>
                 {total ? (
                   <span className="tabular-nums text-slate-500">
                     {formatMoneyEGP(total.amountMinor)} · {total.count}
@@ -261,7 +261,7 @@ export function CollectionsPage() {
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            {key === 'customers' ? ar.collections.tabCustomers : ar.collections.tabInvoices}
+            {key === 'customers' ? t.collections.tabCustomers : t.collections.tabInvoices}
             <span className="ms-1.5 tabular-nums opacity-80">
               {key === 'customers' ? customers.length : rows.length}
             </span>
@@ -274,16 +274,16 @@ export function CollectionsPage() {
           <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-100 bg-emerald-50 text-emerald-600">
             <CollectionsIcon className="h-5 w-5" />
           </span>
-          <p className="text-sm text-slate-600">{ar.collections.allSettled}</p>
+          <p className="text-sm text-slate-600">{t.collections.allSettled}</p>
         </div>
       ) : (
         <>
           {tab === 'customers' ? (
             <div className="space-y-2.5">
-              <h3 className="text-sm font-bold text-slate-900">{ar.collections.customersTitle}</h3>
+              <h3 className="text-sm font-bold text-slate-900">{t.collections.customersTitle}</h3>
 
               {customers.length === 0 ? (
-                <EmptyState message={ar.collections.customersEmpty} />
+                <EmptyState message={t.collections.customersEmpty} />
               ) : (
                 <>
                   <div className="space-y-2.5 md:hidden">
@@ -295,10 +295,10 @@ export function CollectionsPage() {
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <p className="truncate text-sm font-bold text-slate-900">
-                              {customer.name || ar.collections.unknownCustomer}
+                              {customer.name || t.collections.unknownCustomer}
                             </p>
                             <p className="text-[11px] text-slate-500">
-                              {fillTemplate(ar.collections.customerInvoiceCount, {
+                              {fillTemplate(t.collections.customerInvoiceCount, {
                                 count: customer.invoiceCount,
                               })}
                             </p>
@@ -309,7 +309,7 @@ export function CollectionsPage() {
                         </div>
                         <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2 text-[11px] text-slate-500">
                           <span>
-                            {ar.collections.columns.daysLate}:{' '}
+                            {t.collections.columns.daysLate}:{' '}
                             <span
                               className={
                                 customer.maxDaysLate > 0
@@ -318,10 +318,10 @@ export function CollectionsPage() {
                               }
                             >
                               {customer.maxDaysLate > 0
-                                ? fillTemplate(ar.collections.daysLateValue, {
+                                ? fillTemplate(t.collections.daysLateValue, {
                                     days: customer.maxDaysLate,
                                   })
-                                : ar.collections.notLate}
+                                : t.collections.notLate}
                             </span>
                           </span>
                           <button
@@ -330,7 +330,7 @@ export function CollectionsPage() {
                             className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-[11px] font-medium text-slate-600 hover:border-blue-300 hover:text-blue-700 cursor-pointer"
                           >
                             <WhatsAppIcon className="h-3.5 w-3.5" />
-                            {ar.collections.remindButton}
+                            {t.collections.remindButton}
                           </button>
                         </div>
                       </div>
@@ -342,28 +342,28 @@ export function CollectionsPage() {
                       <thead className="border-b border-slate-200 bg-slate-50/70 text-xs text-slate-500">
                         <tr>
                           <th className="px-4 py-3 font-semibold text-start">
-                            {ar.collections.columns.customer}
+                            {t.collections.columns.customer}
                           </th>
                           <th className="px-4 py-3 font-semibold text-start">
-                            {ar.collections.columns.invoices}
+                            {t.collections.columns.invoices}
                           </th>
                           <th className="px-4 py-3 font-semibold text-start">
-                            {ar.collections.columns.oldestDue}
+                            {t.collections.columns.oldestDue}
                           </th>
                           <th className="px-4 py-3 font-semibold text-start">
-                            {ar.collections.columns.daysLate}
+                            {t.collections.columns.daysLate}
                           </th>
                           <th className="px-4 py-3 font-semibold text-start">
-                            {ar.collections.columns.outstanding}
+                            {t.collections.columns.outstanding}
                           </th>
-                          <th className="px-4 py-3 font-semibold text-end">{ar.common.actions}</th>
+                          <th className="px-4 py-3 font-semibold text-end">{t.common.actions}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
                         {customers.map((customer) => (
                           <tr key={customer.key} className="transition-colors hover:bg-blue-50/35">
                             <td className="px-4 py-3 text-xs font-semibold text-slate-900">
-                              {customer.name || ar.collections.unknownCustomer}
+                              {customer.name || t.collections.unknownCustomer}
                             </td>
                             <td className="px-4 py-3 text-xs text-slate-500 tabular-nums">
                               {customer.invoiceCount}
@@ -371,7 +371,7 @@ export function CollectionsPage() {
                             <td className="px-4 py-3 text-xs text-slate-500">
                               {customer.oldestDueDate
                                 ? formatCairoDate(customer.oldestDueDate)
-                                : ar.collections.noDueDateShort}
+                                : t.collections.noDueDateShort}
                             </td>
                             <td className="px-4 py-3 text-xs tabular-nums">
                               <span
@@ -382,10 +382,10 @@ export function CollectionsPage() {
                                 }
                               >
                                 {customer.maxDaysLate > 0
-                                  ? fillTemplate(ar.collections.daysLateValue, {
+                                  ? fillTemplate(t.collections.daysLateValue, {
                                       days: customer.maxDaysLate,
                                     })
-                                  : ar.collections.notLate}
+                                  : t.collections.notLate}
                               </span>
                             </td>
                             <td className="px-4 py-3 text-xs font-bold text-slate-900 tabular-nums whitespace-nowrap">
@@ -396,11 +396,11 @@ export function CollectionsPage() {
                                 <button
                                   type="button"
                                   onClick={() => setReminderId(customer.chaseInvoiceId)}
-                                  title={ar.collections.remindAria}
+                                  title={t.collections.remindAria}
                                   className="inline-flex h-7 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 text-[11px] font-medium text-slate-600 hover:border-blue-300 hover:text-blue-700 cursor-pointer"
                                 >
                                   <WhatsAppIcon className="h-3.5 w-3.5" />
-                                  {ar.collections.remindButton}
+                                  {t.collections.remindButton}
                                 </button>
                               </div>
                             </td>
@@ -414,10 +414,10 @@ export function CollectionsPage() {
             </div>
           ) : (
             <div className="space-y-2.5">
-              <h3 className="text-sm font-bold text-slate-900">{ar.collections.invoicesTitle}</h3>
+              <h3 className="text-sm font-bold text-slate-900">{t.collections.invoicesTitle}</h3>
 
               {rows.length === 0 ? (
-                <EmptyState message={ar.collections.invoicesEmpty} />
+                <EmptyState message={t.collections.invoicesEmpty} />
               ) : (
                 <>
                   <div className="space-y-2.5 md:hidden">
@@ -433,7 +433,7 @@ export function CollectionsPage() {
                                 {row.invoice.number}
                               </p>
                               <p className="text-xs text-slate-600">
-                                {row.invoice.buyer_name || ar.collections.unknownCustomer}
+                                {row.invoice.buyer_name || t.collections.unknownCustomer}
                               </p>
                             </Link>
                             <InvoiceStatusBadge status={row.status} />
@@ -441,10 +441,10 @@ export function CollectionsPage() {
                           <div className="flex items-end justify-between gap-2 border-t border-slate-100 pt-2">
                             <div className="text-[11px] text-slate-500">
                               <p>
-                                {ar.invoices.columns.dueDate}:{' '}
+                                {t.invoices.columns.dueDate}:{' '}
                                 {row.invoice.due_date
                                   ? formatCairoDate(row.invoice.due_date)
-                                  : ar.collections.noDueDateShort}
+                                  : t.collections.noDueDateShort}
                               </p>
                               <p
                                 className={
@@ -454,10 +454,10 @@ export function CollectionsPage() {
                                 }
                               >
                                 {row.daysLate > 0
-                                  ? fillTemplate(ar.collections.daysLateValue, {
+                                  ? fillTemplate(t.collections.daysLateValue, {
                                       days: row.daysLate,
                                     })
-                                  : ar.collections.notLate}
+                                  : t.collections.notLate}
                               </p>
                             </div>
                             <div className="text-end">
@@ -466,7 +466,7 @@ export function CollectionsPage() {
                               </p>
                               {row.paidMinor > 0 ? (
                                 <p className="text-[11px] text-emerald-700 tabular-nums">
-                                  {fillTemplate(ar.collections.paidOfTotal, {
+                                  {fillTemplate(t.collections.paidOfTotal, {
                                     paid: formatMoneyEGP(row.paidMinor),
                                     total: formatMoneyEGP(row.invoice.total_minor),
                                   })}
@@ -481,11 +481,11 @@ export function CollectionsPage() {
                               onClick={() => setReminderId(row.invoice.id)}
                             >
                               <WhatsAppIcon />
-                              {ar.collections.remindButton}
+                              {t.collections.remindButton}
                             </Button>
                             <Button size="sm" onClick={() => setPaymentId(row.invoice.id)}>
                               <CheckIcon />
-                              {ar.collections.markPaidButton}
+                              {t.collections.markPaidButton}
                             </Button>
                           </div>
                         </div>
@@ -498,21 +498,21 @@ export function CollectionsPage() {
                       <thead className="border-b border-slate-200 bg-slate-50/70 text-xs text-slate-500">
                         <tr>
                           <th className="px-4 py-3 font-semibold text-start">
-                            {ar.invoices.columns.number}
+                            {t.invoices.columns.number}
                           </th>
                           <th className="px-4 py-3 font-semibold text-start">
-                            {ar.invoices.columns.buyer}
+                            {t.invoices.columns.buyer}
                           </th>
                           <th className="px-4 py-3 font-semibold text-start">
-                            {ar.invoices.columns.dueDate}
+                            {t.invoices.columns.dueDate}
                           </th>
                           <th className="px-4 py-3 font-semibold text-start">
-                            {ar.collections.columns.daysLate}
+                            {t.collections.columns.daysLate}
                           </th>
                           <th className="px-4 py-3 font-semibold text-start">
-                            {ar.collections.columns.outstanding}
+                            {t.collections.columns.outstanding}
                           </th>
-                          <th className="px-4 py-3 font-semibold text-end">{ar.common.actions}</th>
+                          <th className="px-4 py-3 font-semibold text-end">{t.common.actions}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
@@ -535,12 +535,12 @@ export function CollectionsPage() {
                               </Link>
                             </td>
                             <td className="px-4 py-3 text-xs font-medium text-slate-700">
-                              {row.invoice.buyer_name || ar.collections.unknownCustomer}
+                              {row.invoice.buyer_name || t.collections.unknownCustomer}
                             </td>
                             <td className="px-4 py-3 text-xs text-slate-500">
                               {row.invoice.due_date
                                 ? formatCairoDate(row.invoice.due_date)
-                                : ar.collections.noDueDateShort}
+                                : t.collections.noDueDateShort}
                             </td>
                             <td className="px-4 py-3 text-xs tabular-nums">
                               <span
@@ -551,17 +551,17 @@ export function CollectionsPage() {
                                 }
                               >
                                 {row.daysLate > 0
-                                  ? fillTemplate(ar.collections.daysLateValue, {
+                                  ? fillTemplate(t.collections.daysLateValue, {
                                       days: row.daysLate,
                                     })
-                                  : ar.collections.notLate}
+                                  : t.collections.notLate}
                               </span>
                             </td>
                             <td className="px-4 py-3 text-xs font-bold text-slate-900 tabular-nums whitespace-nowrap">
                               {formatMoneyEGP(row.remainingMinor)}
                               {row.paidMinor > 0 ? (
                                 <p className="text-[11px] font-medium text-emerald-700">
-                                  {fillTemplate(ar.collections.paidOfTotal, {
+                                  {fillTemplate(t.collections.paidOfTotal, {
                                     paid: formatMoneyEGP(row.paidMinor),
                                     total: formatMoneyEGP(row.invoice.total_minor),
                                   })}
@@ -576,11 +576,11 @@ export function CollectionsPage() {
                                   onClick={() => setReminderId(row.invoice.id)}
                                 >
                                   <WhatsAppIcon />
-                                  {ar.collections.remindButton}
+                                  {t.collections.remindButton}
                                 </Button>
                                 <Button size="sm" onClick={() => setPaymentId(row.invoice.id)}>
                                   <CheckIcon />
-                                  {ar.collections.markPaidButton}
+                                  {t.collections.markPaidButton}
                                 </Button>
                               </div>
                             </td>

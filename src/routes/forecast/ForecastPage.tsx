@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import { formatMoneyEGP, minorToEgpInput, parseEgpToMinor } from '../../lib/format';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
@@ -62,7 +62,7 @@ function KpiCard({
 
 function AttainmentBar({ percent }: { percent: number | null }) {
   if (percent === null) {
-    return <span className="text-[11px] text-slate-400">{ar.forecast.attainmentNone}</span>;
+    return <span className="text-[11px] text-slate-400">{t.forecast.attainmentNone}</span>;
   }
   const capped = Math.max(0, Math.min(100, percent));
   const tone = percent >= 100 ? 'bg-emerald-500' : percent >= 60 ? 'bg-blue-500' : 'bg-amber-500';
@@ -72,7 +72,7 @@ function AttainmentBar({ percent }: { percent: number | null }) {
         <div className={`h-full rounded-full ${tone}`} style={{ width: `${capped}%` }} />
       </div>
       <p className="text-[11px] font-semibold text-slate-600 tabular-nums">
-        {fillTemplate(ar.forecast.attainmentValue, { percent })}
+        {fillTemplate(t.forecast.attainmentValue, { percent })}
       </p>
     </div>
   );
@@ -207,7 +207,7 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
 
   function handleSave(row: OwnerForecast) {
     if (!row.userId) {
-      const message = ar.forecast.missingMember;
+      const message = t.forecast.missingMember;
       setRowError({ userId: '', message });
       notify(message);
       return;
@@ -221,7 +221,7 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
     setRowSaved(null);
 
     if (minor === null && value !== '') {
-      const message = ar.forecast.invalidAmount;
+      const message = t.forecast.invalidAmount;
       setRowError({ userId, message });
       notify(message);
       return;
@@ -229,7 +229,7 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
 
     if (minor === null) {
       if (!existing) {
-        const message = ar.forecast.missingAmount;
+        const message = t.forecast.missingAmount;
         setRowError({ userId, message });
         notify(message);
         return;
@@ -237,7 +237,7 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
       setRowBusy(userId);
       deleteTarget.mutate(existing.id, {
         onSuccess: () => {
-          notify(ar.forecast.clearedTarget);
+          notify(t.forecast.clearedTarget);
           setDrafts((prev) => ({ ...prev, [userId]: '' }));
         },
         onError: (error) => {
@@ -260,7 +260,7 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
       },
       {
         onSuccess: () => {
-          notify(ar.forecast.savedTarget);
+          notify(t.forecast.savedTarget);
           setRowSaved(userId);
           setDrafts((prev) => ({ ...prev, [userId]: String(minor / 100) }));
         },
@@ -277,21 +277,21 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
   const noMonthData = !forecast.hasDeals && !forecast.hasTargets;
   const monthEmptyCard =
     forecast.tenantDealCount === 0 && !forecast.hasTargets
-      ? ar.forecast.emptyTenant
-      : ar.forecast.emptyMonth;
+      ? t.forecast.emptyTenant
+      : t.forecast.emptyMonth;
 
   return (
     <section className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-lg font-bold text-slate-900">{ar.forecast.title}</h2>
-          <p className="text-xs text-slate-500">{ar.forecast.subtitle}</p>
+          <h2 className="text-lg font-bold text-slate-900">{t.forecast.title}</h2>
+          <p className="text-xs text-slate-500">{t.forecast.subtitle}</p>
         </div>
         <div className="flex items-center gap-1.5">
           <Button
             variant="secondary"
             size="sm"
-            aria-label={ar.forecast.monthPrev}
+            aria-label={t.forecast.monthPrev}
             onClick={() => setMonthKey((key) => shiftMonthKey(key, -1))}
           >
             <span className="rtl:-scale-x-100">›</span>
@@ -302,14 +302,14 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
           <Button
             variant="secondary"
             size="sm"
-            aria-label={ar.forecast.monthNext}
+            aria-label={t.forecast.monthNext}
             onClick={() => setMonthKey((key) => shiftMonthKey(key, 1))}
           >
             <span className="rtl:-scale-x-100">‹</span>
           </Button>
           {monthKey !== monthKeyOf(now) ? (
             <Button variant="ghost" size="sm" onClick={() => setMonthKey(monthKeyOf(now))}>
-              {ar.forecast.monthNow}
+              {t.forecast.monthNow}
             </Button>
           ) : null}
         </div>
@@ -330,7 +330,7 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
                   : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
               }`}
             >
-              {ar.forecast.tabs[key]}
+              {t.forecast.tabs[key]}
             </button>
           );
         })}
@@ -342,31 +342,31 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <KpiCard
-              label={ar.forecast.kpiForecast}
+              label={t.forecast.kpiForecast}
               accent="border-t-blue-500"
               value={<AnimatedCurrency amountMinor={forecast.forecastMinor} />}
-              hint={ar.forecast.kpiForecastHint}
+              hint={t.forecast.kpiForecastHint}
             />
             <KpiCard
-              label={ar.forecast.kpiWon}
+              label={t.forecast.kpiWon}
               accent="border-t-emerald-500"
               value={<AnimatedCurrency amountMinor={forecast.won.valueMinor} />}
-              hint={fillTemplate(ar.forecast.kpiWonHint, { count: forecast.won.count })}
+              hint={fillTemplate(t.forecast.kpiWonHint, { count: forecast.won.count })}
             />
             <KpiCard
-              label={ar.forecast.kpiTarget}
+              label={t.forecast.kpiTarget}
               accent="border-t-sky-500"
               value={
                 forecast.targetMinor > 0 ? (
                   <AnimatedCurrency amountMinor={forecast.targetMinor} />
                 ) : (
-                  ar.forecast.kpiTargetNone
+                  t.forecast.kpiTargetNone
                 )
               }
-              hint={fillTemplate(ar.forecast.kpiTargetHint, { count: targets.length })}
+              hint={fillTemplate(t.forecast.kpiTargetHint, { count: targets.length })}
             />
             <KpiCard
-              label={ar.forecast.kpiGap}
+              label={t.forecast.kpiGap}
               accent={forecast.gapMinor > 0 ? 'border-t-amber-500' : 'border-t-emerald-500'}
               value={
                 forecast.targetMinor > 0 ? (
@@ -376,17 +376,17 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
                     <AnimatedCurrency amountMinor={-forecast.gapMinor} />
                   )
                 ) : (
-                  ar.forecast.attainmentNone
+                  t.forecast.attainmentNone
                 )
               }
               hint={
                 forecast.targetMinor <= 0
-                  ? ar.forecast.kpiGapNone
+                  ? t.forecast.kpiGapNone
                   : forecast.gapMinor >= 0
-                    ? fillTemplate(ar.forecast.kpiGapHint, {
+                    ? fillTemplate(t.forecast.kpiGapHint, {
                         percent: forecast.attainmentPct ?? 0,
                       })
-                    : fillTemplate(ar.forecast.kpiGapOver, {
+                    : fillTemplate(t.forecast.kpiGapOver, {
                         value: formatMoneyEGP(-forecast.gapMinor),
                       })
               }
@@ -394,10 +394,10 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
           </div>
 
           <div className="crm-card space-y-1.5 rounded-xl p-4">
-            <p className="text-xs font-bold text-slate-900">{ar.forecast.weightingTitle}</p>
-            <p className="text-xs leading-relaxed text-slate-600">{ar.forecast.weightingNote}</p>
+            <p className="text-xs font-bold text-slate-900">{t.forecast.weightingTitle}</p>
+            <p className="text-xs leading-relaxed text-slate-600">{t.forecast.weightingNote}</p>
             <p className="text-[11px] leading-relaxed text-slate-400">
-              {fillTemplate(ar.forecast.weightingExample, {
+              {fillTemplate(t.forecast.weightingExample, {
                 amount: formatMoneyEGP(100_000_00),
                 percent: 65,
                 weighted: formatMoneyEGP(65_000_00),
@@ -411,40 +411,40 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
             }`}
           >
             {reconciliation === null
-              ? ar.forecast.reconcilePending
+              ? t.forecast.reconcilePending
               : reconciliation.ok
-                ? fillTemplate(ar.forecast.reconcileOk, {
+                ? fillTemplate(t.forecast.reconcileOk, {
                     won: formatMoneyEGP(forecast.won.valueMinor),
                   })
-                : ar.forecast.reconcileFailed}
+                : t.forecast.reconcileFailed}
           </p>
 
           <div className="crm-card overflow-hidden rounded-xl">
             <div className="border-b border-slate-100 p-4">
-              <h3 className="text-sm font-bold text-slate-900">{ar.forecast.stageTitle}</h3>
-              <p className="text-xs text-slate-500">{ar.forecast.stageSubtitle}</p>
+              <h3 className="text-sm font-bold text-slate-900">{t.forecast.stageTitle}</h3>
+              <p className="text-xs text-slate-500">{t.forecast.stageSubtitle}</p>
             </div>
             {forecast.byStage.length === 0 ? (
-              <p className="p-6 text-center text-xs text-slate-500">{ar.forecast.stageEmpty}</p>
+              <p className="p-6 text-center text-xs text-slate-500">{t.forecast.stageEmpty}</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="border-b border-slate-200 bg-slate-50/70 text-xs text-slate-500">
                     <tr>
                       <th className="px-4 py-3 font-semibold text-start">
-                        {ar.forecast.columns.stage}
+                        {t.forecast.columns.stage}
                       </th>
                       <th className="px-4 py-3 font-semibold text-start">
-                        {ar.forecast.columns.probability}
+                        {t.forecast.columns.probability}
                       </th>
                       <th className="px-4 py-3 font-semibold text-start">
-                        {ar.forecast.columns.deals}
+                        {t.forecast.columns.deals}
                       </th>
                       <th className="px-4 py-3 font-semibold text-start">
-                        {ar.forecast.columns.value}
+                        {t.forecast.columns.value}
                       </th>
                       <th className="px-4 py-3 font-semibold text-start">
-                        {ar.forecast.columns.weighted}
+                        {t.forecast.columns.weighted}
                       </th>
                     </tr>
                   </thead>
@@ -460,7 +460,7 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
                           </span>
                         </td>
                         <td className="px-4 py-3 text-xs text-slate-500 tabular-nums">
-                          {fillTemplate(ar.forecast.probabilityValue, { percent: row.probability })}
+                          {fillTemplate(t.forecast.probabilityValue, { percent: row.probability })}
                         </td>
                         <td className="px-4 py-3 text-xs text-slate-500 tabular-nums">
                           {row.count}
@@ -484,11 +484,11 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
             forecast.wonEarlier.count >
           0 ? (
             <div className="crm-card space-y-2 rounded-xl p-4">
-              <h3 className="text-sm font-bold text-slate-900">{ar.forecast.unallocatedTitle}</h3>
+              <h3 className="text-sm font-bold text-slate-900">{t.forecast.unallocatedTitle}</h3>
               {forecast.openNoCloseDate.count > 0 ? (
                 <p className="text-xs text-slate-600">
-                  {ar.forecast.noCloseDate}:{' '}
-                  {fillTemplate(ar.forecast.bucketLine, {
+                  {t.forecast.noCloseDate}:{' '}
+                  {fillTemplate(t.forecast.bucketLine, {
                     count: forecast.openNoCloseDate.count,
                     value: formatMoneyEGP(forecast.openNoCloseDate.valueMinor),
                     weighted: formatMoneyEGP(forecast.openNoCloseDate.weightedMinor),
@@ -497,8 +497,8 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
               ) : null}
               {forecast.openOtherMonth.count > 0 ? (
                 <p className="text-xs text-slate-600">
-                  {ar.forecast.otherMonth}:{' '}
-                  {fillTemplate(ar.forecast.bucketLine, {
+                  {t.forecast.otherMonth}:{' '}
+                  {fillTemplate(t.forecast.bucketLine, {
                     count: forecast.openOtherMonth.count,
                     value: formatMoneyEGP(forecast.openOtherMonth.valueMinor),
                     weighted: formatMoneyEGP(forecast.openOtherMonth.weightedMinor),
@@ -507,12 +507,12 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
               ) : null}
               {forecast.wonEarlier.count > 0 ? (
                 <p className="text-xs text-slate-600">
-                  {ar.forecast.wonEarlier}:{' '}
-                  {fillTemplate(ar.forecast.bucketLinePlain, {
+                  {t.forecast.wonEarlier}:{' '}
+                  {fillTemplate(t.forecast.bucketLinePlain, {
                     count: forecast.wonEarlier.count,
                     value: formatMoneyEGP(forecast.wonEarlier.valueMinor),
                   })}
-                  <span className="text-slate-400"> — {ar.forecast.wonEarlierNote}</span>
+                  <span className="text-slate-400"> — {t.forecast.wonEarlierNote}</span>
                 </p>
               ) : null}
             </div>
@@ -521,20 +521,20 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
           <div className="crm-card space-y-2 rounded-xl p-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">{ar.forecast.cashTitle}</h3>
-                <p className="text-xs text-slate-500">{ar.forecast.cashSubtitle}</p>
+                <h3 className="text-sm font-bold text-slate-900">{t.forecast.cashTitle}</h3>
+                <p className="text-xs text-slate-500">{t.forecast.cashSubtitle}</p>
               </div>
               <Link
                 to="/collections"
                 className="text-xs font-semibold text-blue-600 hover:text-blue-500 hover:underline"
               >
-                {ar.forecast.cashLink}
+                {t.forecast.cashLink}
               </Link>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3">
                 <p className="text-[11px] font-semibold text-slate-500">
-                  {ar.forecast.cashCollected}
+                  {t.forecast.cashCollected}
                 </p>
                 <p className="text-sm font-bold text-slate-900 tabular-nums">
                   {collectedThisMonth === null ? '—' : formatMoneyEGP(collectedThisMonth)}
@@ -542,7 +542,7 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
               </div>
               <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3">
                 <p className="text-[11px] font-semibold text-slate-500">
-                  {ar.forecast.cashOutstanding}
+                  {t.forecast.cashOutstanding}
                 </p>
                 <p className="text-sm font-bold text-slate-900 tabular-nums">
                   {collections ? formatMoneyEGP(collections.outstandingMinor) : '—'}
@@ -551,27 +551,27 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
             </div>
           </div>
 
-          <p className="text-[11px] leading-relaxed text-slate-400">{ar.forecast.basisNote}</p>
+          <p className="text-[11px] leading-relaxed text-slate-400">{t.forecast.basisNote}</p>
         </>
       ) : (
         <>
           <div className="crm-card space-y-1.5 rounded-xl p-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">{ar.forecast.targetsTitle}</h3>
-                <p className="text-xs text-slate-500">{ar.forecast.targetsSubtitle}</p>
+                <h3 className="text-sm font-bold text-slate-900">{t.forecast.targetsTitle}</h3>
+                <p className="text-xs text-slate-500">{t.forecast.targetsSubtitle}</p>
               </div>
               <p className="text-[11px] font-semibold text-slate-500">
-                {fillTemplate(ar.forecast.paceNote, {
+                {fillTemplate(t.forecast.paceNote, {
                   percent: monthProgressPct(now, monthKey),
                 })}
               </p>
             </div>
             {!canSetTargets ? (
-              <p className="text-[11px] text-amber-700">{ar.forecast.targetsReadOnly}</p>
+              <p className="text-[11px] text-amber-700">{t.forecast.targetsReadOnly}</p>
             ) : null}
             {!forecast.hasTargets ? (
-              <p className="text-[11px] text-slate-500">{ar.forecast.noTargets}</p>
+              <p className="text-[11px] text-slate-500">{t.forecast.noTargets}</p>
             ) : null}
           </div>
 
@@ -581,22 +581,22 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
                 <thead className="border-b border-slate-200 bg-slate-50/70 text-xs text-slate-500">
                   <tr>
                     <th className="px-4 py-3 font-semibold text-start">
-                      {ar.forecast.columnsTargets.member}
+                      {t.forecast.columnsTargets.member}
                     </th>
                     <th className="px-4 py-3 font-semibold text-start">
-                      {ar.forecast.columnsTargets.target}
+                      {t.forecast.columnsTargets.target}
                     </th>
                     <th className="px-4 py-3 font-semibold text-start">
-                      {ar.forecast.columnsTargets.achieved}
+                      {t.forecast.columnsTargets.achieved}
                     </th>
                     <th className="px-4 py-3 font-semibold text-start">
-                      {ar.forecast.columnsTargets.forecast}
+                      {t.forecast.columnsTargets.forecast}
                     </th>
                     <th className="px-4 py-3 font-semibold text-start">
-                      {ar.forecast.columnsTargets.gap}
+                      {t.forecast.columnsTargets.gap}
                     </th>
                     <th className="px-4 py-3 font-semibold text-start">
-                      {ar.forecast.columnsTargets.attainment}
+                      {t.forecast.columnsTargets.attainment}
                     </th>
                   </tr>
                 </thead>
@@ -607,8 +607,8 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
                         <span dir="ltr" className="block truncate">
                           {row.name ||
                             (row.userId === null
-                              ? ar.forecast.unassignedOwner
-                              : ar.forecast.unknownOwner)}
+                              ? t.forecast.unassignedOwner
+                              : t.forecast.unknownOwner)}
                         </span>
                         <span className="text-[11px] font-normal text-slate-400">
                           {row.userId === null ? '' : (row.role ?? '')}
@@ -616,17 +616,17 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
                       </td>
                       <td className="px-4 py-3">
                         {row.userId === null ? (
-                          <span className="text-xs text-slate-400">{ar.forecast.noTarget}</span>
+                          <span className="text-xs text-slate-400">{t.forecast.noTarget}</span>
                         ) : canSetTargets ? (
                           <div className="flex items-end gap-1.5">
                             <input
-                              aria-label={ar.forecast.targetLabel}
+                              aria-label={t.forecast.targetLabel}
                               name={`target-${row.userId}`}
                               type="number"
                               min="0"
                               step="1000"
                               dir="ltr"
-                              placeholder={ar.forecast.targetLabel}
+                              placeholder={t.forecast.targetLabel}
                               className="h-8 w-28 rounded-md border border-slate-200 bg-white px-2.5 text-xs tabular-nums text-slate-900 shadow-2xs transition-colors hover:border-slate-300 focus:border-blue-500 focus:ring-3 focus:ring-blue-500/12 focus:outline-none"
                               ref={(element) => {
                                 targetInputs.current[row.userId ?? ''] = element;
@@ -648,11 +648,11 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
                               disabled={rowBusy === row.userId}
                               onClick={() => handleSave(row)}
                             >
-                              {ar.forecast.saveTarget}
+                              {t.forecast.saveTarget}
                             </Button>
                             {rowSaved === row.userId ? (
                               <span className="text-[11px] font-medium text-emerald-700">
-                                {ar.forecast.savedInline}
+                                {t.forecast.savedInline}
                               </span>
                             ) : null}
                             {rowError?.userId === row.userId ? (
@@ -664,7 +664,7 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
                         ) : (
                           <span className="text-xs font-medium text-slate-700 tabular-nums">
                             {row.targetMinor === null
-                              ? ar.forecast.noTarget
+                              ? t.forecast.noTarget
                               : formatMoneyEGP(row.targetMinor)}
                           </span>
                         )}
@@ -685,7 +685,7 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
                         }`}
                       >
                         {row.gapMinor === null
-                          ? ar.forecast.attainmentNone
+                          ? t.forecast.attainmentNone
                           : formatMoneyEGP(row.gapMinor)}
                       </td>
                       <td className="px-4 py-3">
@@ -702,23 +702,21 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
                 <li key={row.userId ?? 'unassigned'} className="space-y-2 p-4">
                   <p dir="ltr" className="truncate text-xs font-bold text-slate-900 text-start">
                     {row.name ||
-                      (row.userId === null
-                        ? ar.forecast.unassignedOwner
-                        : ar.forecast.unknownOwner)}
+                      (row.userId === null ? t.forecast.unassignedOwner : t.forecast.unknownOwner)}
                   </p>
                   <div className="grid grid-cols-2 gap-2 text-[11px]">
                     <div>
-                      <p className="text-slate-400">{ar.forecast.columnsTargets.target}</p>
+                      <p className="text-slate-400">{t.forecast.columnsTargets.target}</p>
                       {row.userId !== null && canSetTargets ? (
                         <div className="mt-1 flex items-end gap-1.5">
                           <input
-                            aria-label={ar.forecast.targetLabel}
+                            aria-label={t.forecast.targetLabel}
                             name={`target-m-${row.userId}`}
                             type="number"
                             min="0"
                             step="1000"
                             dir="ltr"
-                            placeholder={ar.forecast.targetLabel}
+                            placeholder={t.forecast.targetLabel}
                             className="h-8 w-24 rounded-md border border-slate-200 bg-white px-2 text-xs tabular-nums text-slate-900 shadow-2xs focus:border-blue-500 focus:ring-3 focus:ring-blue-500/12 focus:outline-none"
                             ref={(element) => {
                               targetInputs.current[row.userId ?? ''] = element;
@@ -740,11 +738,11 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
                             disabled={rowBusy === row.userId}
                             onClick={() => handleSave(row)}
                           >
-                            {ar.forecast.saveTarget}
+                            {t.forecast.saveTarget}
                           </Button>
                           {rowSaved === row.userId ? (
                             <span className="text-[11px] font-medium text-emerald-700">
-                              {ar.forecast.savedInline}
+                              {t.forecast.savedInline}
                             </span>
                           ) : null}
                           {rowError?.userId === row.userId ? (
@@ -756,28 +754,28 @@ export function ForecastPage({ tenantRole }: ForecastPageProps) {
                       ) : (
                         <p className="font-semibold text-slate-700 tabular-nums">
                           {row.targetMinor === null
-                            ? ar.forecast.noTarget
+                            ? t.forecast.noTarget
                             : formatMoneyEGP(row.targetMinor)}
                         </p>
                       )}
                     </div>
                     <div>
-                      <p className="text-slate-400">{ar.forecast.columnsTargets.achieved}</p>
+                      <p className="text-slate-400">{t.forecast.columnsTargets.achieved}</p>
                       <p className="font-semibold text-slate-700 tabular-nums">
                         {formatMoneyEGP(row.wonMinor)}
                       </p>
                     </div>
                     <div>
-                      <p className="text-slate-400">{ar.forecast.columnsTargets.forecast}</p>
+                      <p className="text-slate-400">{t.forecast.columnsTargets.forecast}</p>
                       <p className="font-bold text-blue-700 tabular-nums">
                         {formatMoneyEGP(row.forecastMinor)}
                       </p>
                     </div>
                     <div>
-                      <p className="text-slate-400">{ar.forecast.columnsTargets.gap}</p>
+                      <p className="text-slate-400">{t.forecast.columnsTargets.gap}</p>
                       <p className="font-semibold text-slate-700 tabular-nums">
                         {row.gapMinor === null
-                          ? ar.forecast.attainmentNone
+                          ? t.forecast.attainmentNone
                           : formatMoneyEGP(row.gapMinor)}
                       </p>
                     </div>

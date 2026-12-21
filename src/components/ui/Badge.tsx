@@ -1,4 +1,4 @@
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 
 export type PriorityLevel = 'high' | 'medium' | 'low';
 export type StageColorName = 'sky' | 'teal' | 'slate' | 'amber' | 'emerald' | 'rose';
@@ -67,13 +67,13 @@ export function PriorityBadge({ priority }: { priority: string }) {
       {key === 'high' ? (
         <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
       ) : null}
-      {ar.common.priorities[key]}
+      {t.common.priorities[key]}
     </span>
   );
 }
 
 export function LeadStatusBadge({ status }: { status: string }) {
-  const map: Record<string, string> = ar.leads.statuses;
+  const map: Record<string, string> = t.leads.statuses;
   const label = map[status] ?? status;
 
   const toneMap: Record<string, string> = {
@@ -97,7 +97,7 @@ export function LeadStatusBadge({ status }: { status: string }) {
 }
 
 export function RoleBadge({ role }: { role: string }) {
-  const map: Record<string, string> = ar.team.roles;
+  const map: Record<string, string> = t.team.roles;
   const label = map[role] ?? role;
   const isElevated = role === 'owner' || role === 'admin';
 
@@ -132,7 +132,7 @@ export function getInvoiceStatusDotClass(status: string): string {
 }
 
 export function InvoiceStatusBadge({ status }: { status: string }) {
-  const map: Record<string, string> = ar.invoices.statuses;
+  const map: Record<string, string> = t.invoices.statuses;
   const label = map[status] ?? status;
 
   const toneMap: Record<string, string> = {
@@ -172,7 +172,7 @@ export function getQuotationStatusDotClass(status: string): string {
 }
 
 export function QuotationStatusBadge({ status }: { status: string }) {
-  const map: Record<string, string> = ar.quotations.statuses;
+  const map: Record<string, string> = t.quotations.statuses;
   const label = map[status] ?? status;
 
   const toneMap: Record<string, string> = {
@@ -211,7 +211,7 @@ export function getUnitStatusDotClass(status: string): string {
 }
 
 export function UnitStatusBadge({ status }: { status: string }) {
-  const map: Record<string, string> = ar.units.statuses;
+  const map: Record<string, string> = t.units.statuses;
   const label = map[status] ?? status;
 
   const toneMap: Record<string, string> = {
@@ -234,7 +234,7 @@ export function UnitStatusBadge({ status }: { status: string }) {
 }
 
 export function PurchaseOrderStatusBadge({ status }: { status: string }) {
-  const map = ar.purchaseOrders.statuses as Record<string, string>;
+  const map = t.purchaseOrders.statuses as Record<string, string>;
   const label = map[status] ?? status;
 
   const toneMap: Record<string, string> = {
@@ -281,7 +281,7 @@ export function StockLevelBadge({ status }: { status: 'ok' | 'low' | 'out' }) {
       className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${toneMap[status]}`}
     >
       <span className={`h-1.5 w-1.5 rounded-full ${dotMap[status]}`} />
-      {ar.inventory.statuses[status]}
+      {t.inventory.statuses[status]}
     </span>
   );
 }
@@ -311,7 +311,7 @@ export function CallToneBadge({ tone }: { tone: string | null }) {
       }`}
     >
       <span className={`h-1.5 w-1.5 rounded-full ${dotMap[key] ?? 'bg-slate-400'}`} />
-      {ar.calls.tones[key as keyof typeof ar.calls.tones] ?? key}
+      {t.calls.tones[key as keyof typeof t.calls.tones] ?? key}
     </span>
   );
 }
@@ -341,7 +341,7 @@ export function CallStatusBadge({ status }: { status: string }) {
       }`}
     >
       <span className={`h-1.5 w-1.5 rounded-full ${dotMap[status] ?? 'bg-slate-400'}`} />
-      {ar.calls.statuses[status as keyof typeof ar.calls.statuses] ?? status}
+      {t.calls.statuses[status as keyof typeof t.calls.statuses] ?? status}
     </span>
   );
 }

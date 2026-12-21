@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatMoneyEGP } from '../../lib/format';
@@ -8,6 +8,7 @@ import { canManageTenant, canWriteBusiness } from '../../features/auth/permissio
 import { useTeamQuery } from '../../features/team/queries';
 import { nameIndex } from '../../features/team/names';
 import { useNow } from '../../features/reminders/useNow';
+import { locale } from '../../lib/locale';
 import {
   useOverdueInvoicesQuery,
   useStalledDealsQuery,
@@ -32,8 +33,9 @@ import { Textarea } from '../../components/ui/Input';
 import { useToast } from '../../components/ui/useToast';
 import { CheckIcon, PhoneIcon } from '../../components/ui/Icons';
 import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui/StateView';
+import { MarketingToday } from './MarketingToday';
 
-const dayFormatter = new Intl.DateTimeFormat('ar-EG', {
+const dayFormatter = new Intl.DateTimeFormat(locale(), {
   timeZone: 'Africa/Cairo',
   weekday: 'long',
   day: 'numeric',
@@ -63,11 +65,29 @@ export function TodayPage({
   tenantRole: string | null;
   currentUserId: string | null;
 }) {
+  // النهاردة means a different morning to each desk, and the marketing desk's is the entry side:
+  // what came in, from where, and what is still waiting. It has no call list and no money on it,
+  // so it is its own screen rather than a variant of the rep's. The split is here, above every
+  // hook, so neither screen ever renders with the other's hook order.
+  if (tenantRole === 'marketing') return <MarketingToday />;
+  return <WorkTodayPage tenantRole={tenantRole} currentUserId={currentUserId} />;
+}
+
+function WorkTodayPage({
+  tenantRole,
+  currentUserId,
+}: {
+  tenantRole: string | null;
+  currentUserId: string | null;
+}) {
   const { notify } = useToast();
   const now = useNow(60_000);
   const canWrite = canWriteBusiness(tenantRole);
   const canSeeTeam = canManageTenant(tenantRole);
-  const [scope, setScope] = useState<'mine' | 'team'>('mine');
+  // A manager opens this screen to see the team's day, not his own: a home page that lists the
+  // owner's five calls is a home page he has to click away from every morning. The toggle still
+  // goes back to «عليّا» in one tap, and a rep — who has no team to look at — stays on his own.
+  const [scope, setScope] = useState<'mine' | 'team'>(canSeeTeam ? 'team' : 'mine');
   const agentId = canSeeTeam && scope === 'team' ? null : currentUserId;
 
   const leadsQuery = useTodayLeadsQuery(agentId, now);
@@ -99,10 +119,10 @@ export function TodayPage({
     setLogError(null);
     try {
       await logContact.mutateAsync({ target: logTarget, outcome, note });
-      notify(ar.today.logged);
+      notify(t.today.logged);
       setLogTarget(null);
     } catch {
-      setLogError(ar.today.logFailed);
+      setLogError(t.today.logFailed);
     }
   }
 
@@ -118,7 +138,7 @@ export function TodayPage({
             scope === option ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-50'
           }`}
         >
-          {option === 'mine' ? ar.today.scopeMine : ar.today.scopeTeam}
+          {option === 'mine' ? t.today.scopeMine : t.today.scopeTeam}
         </button>
       ))}
     </div>
@@ -135,7 +155,7 @@ export function TodayPage({
     <section className="mx-auto w-full max-w-3xl space-y-3.5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-lg font-bold text-slate-900">{ar.today.title}</h2>
+          <h2 className="text-lg font-bold text-slate-900">{t.today.title}</h2>
           <p className="truncate text-xs text-slate-500">{dayFormatter.format(now)}</p>
         </div>
         {scopeToggle}
@@ -144,17 +164,17 @@ export function TodayPage({
       <StatStrip
         items={[
           {
-            label: ar.today.stripLeads,
+            label: t.today.stripLeads,
             value: leadsQuery.isSuccess ? dueCount : '—',
             tone: dueCount > 0 ? 'rose' : 'slate',
           },
           {
-            label: ar.today.stripDeals,
+            label: t.today.stripDeals,
             value: dealsQuery.isSuccess ? dealRows.length : '—',
             tone: 'slate',
           },
           {
-            label: ar.today.stripInvoices,
+            label: t.today.stripInvoices,
             value: invoicesQuery.isSuccess ? invoiceRows.length : '—',
             tone: 'blue',
           },
@@ -164,9 +184,9 @@ export function TodayPage({
       {/* 1. The five calls. This is the screen; everything under it is the rest of the day. */}
       <section className="space-y-2.5">
         <div className="flex items-baseline justify-between gap-2">
-          <h3 className="text-sm font-bold text-slate-900">{ar.today.sectionLeads}</h3>
+          <h3 className="text-sm font-bold text-slate-900">{t.today.sectionLeads}</h3>
           <span className="hidden text-[11px] text-slate-500 sm:inline">
-            {ar.today.sectionLeadsHint}
+            {t.today.sectionLeadsHint}
           </span>
         </div>
 
@@ -176,7 +196,7 @@ export function TodayPage({
           : null}
 
         {leadsQuery.isSuccess && leadRows.length === 0 ? (
-          <p className="crm-card rounded-xl p-3 text-xs text-slate-500">{ar.today.emptyLeads}</p>
+          <p className="crm-card rounded-xl p-3 text-xs text-slate-500">{t.today.emptyLeads}</p>
         ) : null}
 
         {leadRows.map((row, index) => {
@@ -204,7 +224,7 @@ export function TodayPage({
                 {tel ? (
                   <a
                     href={tel}
-                    aria-label={fillTemplate(ar.today.callAria, { name: row.name })}
+                    aria-label={fillTemplate(t.today.callAria, { name: row.name })}
                     className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-slate-200 bg-white px-2 text-[11px] font-semibold text-slate-700 tabular-nums"
                     dir="ltr"
                   >
@@ -212,7 +232,7 @@ export function TodayPage({
                     {row.phone}
                   </a>
                 ) : (
-                  <span className="shrink-0 text-[11px] text-slate-400">{ar.today.noPhone}</span>
+                  <span className="shrink-0 text-[11px] text-slate-400">{t.today.noPhone}</span>
                 )}
               </div>
 
@@ -229,7 +249,7 @@ export function TodayPage({
                     onClick={() => openLog({ kind: 'lead', id: row.leadId, name: row.name })}
                   >
                     <CheckIcon />
-                    {ar.today.logAction}
+                    {t.today.logAction}
                   </Button>
                 </div>
               ) : null}
@@ -239,9 +259,9 @@ export function TodayPage({
 
         {dueCount > leadRows.length ? (
           <p className="px-1 text-[11px] text-slate-500">
-            {fillTemplate(ar.today.moreLeads, { count: dueCount - leadRows.length })}{' '}
+            {fillTemplate(t.today.moreLeads, { count: dueCount - leadRows.length })}{' '}
             <Link to="/leads" className="font-semibold text-blue-600 hover:underline">
-              {ar.today.openLeads}
+              {t.today.openLeads}
             </Link>
           </p>
         ) : null}
@@ -250,9 +270,9 @@ export function TodayPage({
       {/* 2. Deals nothing has moved. */}
       <section className="space-y-2.5">
         <div className="flex items-baseline justify-between gap-2">
-          <h3 className="text-sm font-bold text-slate-900">{ar.today.sectionDeals}</h3>
+          <h3 className="text-sm font-bold text-slate-900">{t.today.sectionDeals}</h3>
           <span className="hidden text-[11px] text-slate-500 sm:inline">
-            {ar.today.sectionDealsHint}
+            {t.today.sectionDealsHint}
           </span>
         </div>
 
@@ -262,7 +282,7 @@ export function TodayPage({
           : null}
 
         {dealsQuery.isSuccess && dealRows.length === 0 ? (
-          <p className="crm-card rounded-xl p-3 text-xs text-slate-500">{ar.today.emptyDeals}</p>
+          <p className="crm-card rounded-xl p-3 text-xs text-slate-500">{t.today.emptyDeals}</p>
         ) : null}
 
         {dealRows.map((row) => (
@@ -290,7 +310,7 @@ export function TodayPage({
                   to={`/deals/${row.dealId}`}
                   className="text-[11px] font-semibold text-blue-600 hover:underline"
                 >
-                  {ar.today.openDeal}
+                  {t.today.openDeal}
                 </Link>
                 {canWrite ? (
                   <Button
@@ -301,7 +321,7 @@ export function TodayPage({
                     }
                   >
                     <CheckIcon />
-                    {ar.today.logAction}
+                    {t.today.logAction}
                   </Button>
                 ) : null}
               </div>
@@ -313,9 +333,9 @@ export function TodayPage({
       {/* 3. The money that is late. */}
       <section className="space-y-2.5">
         <div className="flex items-baseline justify-between gap-2">
-          <h3 className="text-sm font-bold text-slate-900">{ar.today.sectionInvoices}</h3>
+          <h3 className="text-sm font-bold text-slate-900">{t.today.sectionInvoices}</h3>
           <span className="hidden text-[11px] text-slate-500 sm:inline">
-            {ar.today.sectionInvoicesHint}
+            {t.today.sectionInvoicesHint}
           </span>
         </div>
 
@@ -325,7 +345,7 @@ export function TodayPage({
           : null}
 
         {invoicesQuery.isSuccess && invoiceRows.length === 0 ? (
-          <p className="crm-card rounded-xl p-3 text-xs text-slate-500">{ar.today.emptyInvoices}</p>
+          <p className="crm-card rounded-xl p-3 text-xs text-slate-500">{t.today.emptyInvoices}</p>
         ) : null}
 
         {invoiceRows.map((row) => {
@@ -345,7 +365,7 @@ export function TodayPage({
                 {tel ? (
                   <a
                     href={tel}
-                    aria-label={fillTemplate(ar.today.callAria, { name: row.name })}
+                    aria-label={fillTemplate(t.today.callAria, { name: row.name })}
                     className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-200 bg-white px-2 text-[11px] font-semibold text-slate-700 tabular-nums"
                     dir="ltr"
                   >
@@ -353,7 +373,7 @@ export function TodayPage({
                     {row.wa.phones[0] ?? row.wa.phones[1]}
                   </a>
                 ) : (
-                  <span className="text-[11px] text-slate-400">{ar.today.noPhone}</span>
+                  <span className="text-[11px] text-slate-400">{t.today.noPhone}</span>
                 )}
                 {canWrite ? (
                   <div className="flex items-center gap-2">
@@ -378,7 +398,7 @@ export function TodayPage({
                       }
                     >
                       <CheckIcon />
-                      {ar.today.logAction}
+                      {t.today.logAction}
                     </Button>
                   </div>
                 ) : null}
@@ -390,23 +410,23 @@ export function TodayPage({
 
       <Sheet
         open={logTarget !== null}
-        title={ar.today.logTitle}
-        subtitle={logTarget ? `${logTarget.name} · ${ar.today.logBody}` : undefined}
+        title={t.today.logTitle}
+        subtitle={logTarget ? `${logTarget.name} · ${t.today.logBody}` : undefined}
         onClose={() => setLogTarget(null)}
         footer={
           <div className="flex w-full items-center justify-end gap-2">
             <Button variant="secondary" size="sm" onClick={() => setLogTarget(null)}>
-              {ar.common.cancel}
+              {t.common.cancel}
             </Button>
             <Button size="sm" disabled={logContact.isPending} onClick={() => void submitLog()}>
-              {logContact.isPending ? ar.today.logSaving : ar.today.logSave}
+              {logContact.isPending ? t.today.logSaving : t.today.logSave}
             </Button>
           </div>
         }
       >
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <p className="text-[11px] font-semibold text-slate-500">{ar.today.outcomeLabel}</p>
+            <p className="text-[11px] font-semibold text-slate-500">{t.today.outcomeLabel}</p>
             <div className="flex flex-wrap gap-2">
               {TODAY_OUTCOMES.map((option) => (
                 <button
@@ -420,16 +440,16 @@ export function TodayPage({
                       : 'border-slate-200 bg-white text-slate-600 hover:border-blue-300'
                   }`}
                 >
-                  {ar.today.outcomes[option]}
+                  {t.today.outcomes[option]}
                 </button>
               ))}
             </div>
           </div>
           <Textarea
-            label={ar.today.noteLabel}
+            label={t.today.noteLabel}
             rows={3}
             value={note}
-            placeholder={ar.today.notePlaceholder}
+            placeholder={t.today.notePlaceholder}
             onChange={(event) => setNote(event.target.value)}
           />
           {logError ? (

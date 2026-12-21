@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import {
   removeTenantImage,
   uploadTenantImage,
@@ -38,7 +38,7 @@ export function ImageUploader({
       const nextPath = await uploadTenantImage(tenantId, folder, file);
       onChange(nextPath);
     } catch {
-      setUploadError(ar.errors.uploadFailed);
+      setUploadError(t.errors.uploadFailed);
     } finally {
       setUploading(false);
       if (fileInputRef.current) {
@@ -86,21 +86,17 @@ export function ImageUploader({
               onClick={() => fileInputRef.current?.click()}
             >
               <UploadIcon className="h-3.5 w-3.5" />
-              {uploading
-                ? ar.common.uploading
-                : value
-                  ? ar.common.changeLogo
-                  : ar.common.uploadLogo}
+              {uploading ? t.common.uploading : value ? t.common.changeLogo : t.common.uploadLogo}
             </Button>
 
             {value && !disabled ? (
               <Button variant="danger" size="sm" onClick={() => void handleRemove()}>
                 <TrashIcon className="h-3.5 w-3.5" />
-                {ar.common.removeLogo}
+                {t.common.removeLogo}
               </Button>
             ) : null}
           </div>
-          <p className="text-[11px] text-slate-500">{ar.common.logoHint}</p>
+          <p className="text-[11px] text-slate-500">{t.common.logoHint}</p>
         </div>
       </div>
 

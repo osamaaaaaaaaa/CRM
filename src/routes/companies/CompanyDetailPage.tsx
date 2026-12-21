@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatMoneyEGP } from '../../lib/format';
 import { formatCityLabel, formatIndustryLabel } from '../../lib/options';
@@ -122,7 +122,7 @@ export function CompanyDetailPage() {
   async function handleDelete() {
     if (!company) return;
     await deleteCompany.mutateAsync(company.id);
-    notify(ar.common.toastDeleted);
+    notify(t.common.toastDeleted);
     navigate('/companies', { replace: true });
   }
 
@@ -134,7 +134,7 @@ export function CompanyDetailPage() {
           className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
         >
           <ArrowBackIcon />
-          <span>{ar.companies.backToCompanies}</span>
+          <span>{t.companies.backToCompanies}</span>
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -144,11 +144,11 @@ export function CompanyDetailPage() {
             onClick={() => navigate(`/contacts/new?companyId=${company.id}`)}
           >
             <PlusIcon />
-            {ar.contacts.addButton}
+            {t.contacts.addButton}
           </Button>
           <Button size="sm" onClick={() => navigate(`/deals/new?companyId=${company.id}`)}>
             <PlusIcon />
-            {ar.deals.addButton}
+            {t.deals.addButton}
           </Button>
           <Button
             variant="secondary"
@@ -156,7 +156,7 @@ export function CompanyDetailPage() {
             onClick={() => navigate(`/quotations/new?companyId=${company.id}`)}
           >
             <QuotationsIcon />
-            {ar.quotations.addButton}
+            {t.quotations.addButton}
           </Button>
           <Button
             variant="secondary"
@@ -164,7 +164,7 @@ export function CompanyDetailPage() {
             onClick={() => navigate(`/invoices/new?companyId=${company.id}`)}
           >
             <InvoicesIcon />
-            {ar.invoices.addButton}
+            {t.invoices.addButton}
           </Button>
           <Button
             variant="secondary"
@@ -172,11 +172,11 @@ export function CompanyDetailPage() {
             onClick={() => navigate(`/companies/${company.id}/edit`)}
           >
             <EditIcon />
-            {ar.common.edit}
+            {t.common.edit}
           </Button>
           <Button variant="danger" size="sm" onClick={() => setDeleteOpen(true)}>
             <TrashIcon />
-            {ar.common.delete}
+            {t.common.delete}
           </Button>
           {isEnabled('email') ? <MailLauncher target={mailTarget} /> : null}
         </div>
@@ -201,7 +201,7 @@ export function CompanyDetailPage() {
           </div>
 
           <div className="text-end">
-            <p className="text-xs text-slate-400">{ar.companies.totalDealsValueLabel}</p>
+            <p className="text-xs text-slate-400">{t.companies.totalDealsValueLabel}</p>
             <p className="text-xl font-bold text-blue-600 tabular-nums">
               {formatMoneyEGP(totalDealsMinor)}
             </p>
@@ -210,23 +210,23 @@ export function CompanyDetailPage() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
           <div>
-            <p className="text-slate-400">{ar.companies.taxNumberLabel}</p>
+            <p className="text-slate-400">{t.companies.taxNumberLabel}</p>
             <p className="font-semibold text-slate-800 tabular-nums">{company.tax_number ?? '—'}</p>
           </div>
           <div>
-            <p className="text-slate-400">{ar.companies.commercialRegisterLabel}</p>
+            <p className="text-slate-400">{t.companies.commercialRegisterLabel}</p>
             <p className="font-semibold text-slate-800 tabular-nums">
               {company.commercial_register ?? '—'}
             </p>
           </div>
           <div>
-            <p className="text-slate-400">{ar.companies.annualRevenueLabel}</p>
+            <p className="text-slate-400">{t.companies.annualRevenueLabel}</p>
             <p className="font-semibold text-slate-800 tabular-nums">
               {company.annual_revenue_minor ? formatMoneyEGP(company.annual_revenue_minor) : '—'}
             </p>
           </div>
           <div>
-            <p className="text-slate-400">{ar.companies.phoneLabel}</p>
+            <p className="text-slate-400">{t.companies.phoneLabel}</p>
             <p className="font-semibold text-slate-800 tabular-nums" dir="ltr">
               {company.phone ?? '—'}
             </p>
@@ -245,17 +245,17 @@ export function CompanyDetailPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <PreviewCard
-          title={ar.companies.contactsTabTitle}
+          title={t.companies.contactsTabTitle}
           total={contactsTotal}
           shown={companyContacts.length}
           isLoading={contactsQuery.isLoading}
           isError={contactsQuery.isError}
           onRetry={() => void contactsQuery.refetch()}
           seeAllHref={`/contacts?company=${company.id}`}
-          emptyMessage={ar.contacts.empty}
+          emptyMessage={t.contacts.empty}
         >
           {companyContacts.length === 0 ? (
-            <p className="px-4 py-4 text-xs text-slate-400">{ar.contacts.empty}</p>
+            <p className="px-4 py-4 text-xs text-slate-400">{t.contacts.empty}</p>
           ) : (
             <div className="divide-y divide-slate-100 px-4">
               {companyContacts.map((c) => (
@@ -275,17 +275,17 @@ export function CompanyDetailPage() {
         </PreviewCard>
 
         <PreviewCard
-          title={ar.companies.dealsTabTitle}
+          title={t.companies.dealsTabTitle}
           total={dealsTotal}
           shown={companyDeals.length}
           isLoading={dealsQuery.isLoading}
           isError={dealsQuery.isError}
           onRetry={() => void dealsQuery.refetch()}
           seeAllHref={`/deals?company=${company.id}`}
-          emptyMessage={ar.deals.empty}
+          emptyMessage={t.deals.empty}
         >
           {companyDeals.length === 0 ? (
-            <p className="px-4 py-4 text-xs text-slate-400">{ar.deals.empty}</p>
+            <p className="px-4 py-4 text-xs text-slate-400">{t.deals.empty}</p>
           ) : (
             <div className="divide-y divide-slate-100 px-4">
               {companyDeals.map((d) => (
@@ -306,14 +306,14 @@ export function CompanyDetailPage() {
       </div>
 
       <PreviewCard
-        title={ar.companies.invoicesTabTitle}
+        title={t.companies.invoicesTabTitle}
         total={invoicesTotal}
         shown={companyInvoices.length}
         isLoading={invoicesQuery.isLoading}
         isError={invoicesQuery.isError}
         onRetry={() => void invoicesQuery.refetch()}
         seeAllHref={`/invoices?company=${company.id}`}
-        emptyMessage={ar.invoices.empty}
+        emptyMessage={t.invoices.empty}
       >
         <div className="flex flex-wrap items-center justify-end gap-2 px-4 pt-3">
           <Button
@@ -322,11 +322,11 @@ export function CompanyDetailPage() {
             onClick={() => navigate(`/invoices/new?companyId=${company.id}`)}
           >
             <PlusIcon />
-            {ar.invoices.addButton}
+            {t.invoices.addButton}
           </Button>
         </div>
         {companyInvoices.length === 0 ? (
-          <p className="px-4 py-4 text-xs text-slate-400">{ar.invoices.empty}</p>
+          <p className="px-4 py-4 text-xs text-slate-400">{t.invoices.empty}</p>
         ) : (
           <div className="divide-y divide-slate-100 px-4">
             {companyInvoices.map((invoice) => (
@@ -352,8 +352,8 @@ export function CompanyDetailPage() {
 
       <ConfirmDialog
         open={deleteOpen}
-        title={ar.companies.deleteConfirmTitle}
-        message={ar.companies.deleteConfirmMessage}
+        title={t.companies.deleteConfirmTitle}
+        message={t.companies.deleteConfirmMessage}
         isPending={deleteCompany.isPending}
         onConfirm={() => void handleDelete()}
         onCancel={() => setDeleteOpen(false)}

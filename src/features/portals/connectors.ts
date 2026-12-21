@@ -1,3 +1,6 @@
+import { numberLocale } from '../../lib/locale';
+import { t } from '../../i18n';
+import { fillTemplate } from '../../lib/template';
 /**
  * The connector layer: one unit's own data, turned into the exact shape each portal
  * takes, so the only thing left when a tenant gets a key is the key.
@@ -84,21 +87,12 @@ export interface ListingText {
   description: string;
 }
 
-const UNIT_TYPE_WORD: Record<string, string> = {
-  residential: 'سكني',
-  commercial: 'تجاري',
-  administrative: 'إداري',
-};
+const UNIT_TYPE_WORD = (): Record<string, string> => t.portals.listingText.unitTypes;
 
-const STATUS_WORD: Record<string, string> = {
-  available: 'متاحة',
-  reserved: 'محجوزة',
-  contracted: 'متعاقد عليها',
-  sold: 'مبيعة',
-};
+const STATUS_WORD = (): Record<string, string> => t.portals.listingText.statuses;
 
 function egp(amountMinor: number): string {
-  return new Intl.NumberFormat('ar-EG-u-nu-latn', {
+  return new Intl.NumberFormat(numberLocale(), {
     style: 'currency',
     currency: 'EGP',
     maximumFractionDigits: 0,
@@ -111,26 +105,41 @@ function egp(amountMinor: number): string {
  * knows, one fact per line, and nothing else.
  */
 export function listingText(facts: ListingFacts): ListingText {
-  const type = UNIT_TYPE_WORD[facts.unitType] ?? facts.unitType;
+  const words = t.portals.listingText;
+  const type = (UNIT_TYPE_WORD() as Record<string, string>)[facts.unitType] ?? facts.unitType;
   const parts: string[] = [type];
-  if (facts.bedrooms !== null) parts.push(`${facts.bedrooms} غرف`);
-  if (facts.areaSqm !== null) parts.push(`${facts.areaSqm} م²`);
+  if (facts.bedrooms !== null) parts.push(fillTemplate(words.rooms, { count: facts.bedrooms }));
+  if (facts.areaSqm !== null) parts.push(fillTemplate(words.area, { value: facts.areaSqm }));
   parts.push(facts.projectName);
   const title = parts.join(' — ').slice(0, 120);
 
   const lines: string[] = [];
-  lines.push(`${type} في ${facts.projectName}${facts.location ? ` — ${facts.location}` : ''}.`);
-  if (facts.areaSqm !== null) lines.push(`المساحة: ${facts.areaSqm} م².`);
-  if (facts.bedrooms !== null) lines.push(`غرف النوم: ${facts.bedrooms}.`);
-  if (facts.bathrooms !== null) lines.push(`الحمامات: ${facts.bathrooms}.`);
-  if (facts.floor) lines.push(`الدور: ${facts.floor}.`);
-  if (facts.building) lines.push(`المبنى: ${facts.building}.`);
-  lines.push(`السعر: ${egp(facts.priceMinor)}.`);
+  const location = facts.location
+    ? fillTemplate(words.locationSuffix, { location: facts.location })
+    : '';
+  lines.push(fillTemplate(words.line, { type, project: facts.projectName, location }));
+  if (facts.areaSqm !== null) lines.push(fillTemplate(words.areaLine, { value: facts.areaSqm }));
+  if (facts.bedrooms !== null) lines.push(fillTemplate(words.roomsLine, { count: facts.bedrooms }));
+  if (facts.bathrooms !== null)
+    lines.push(fillTemplate(words.bathsLine, { count: facts.bathrooms }));
+  if (facts.floor) lines.push(fillTemplate(words.floorLine, { floor: facts.floor }));
+  if (facts.building) lines.push(fillTemplate(words.buildingLine, { building: facts.building }));
+  lines.push(fillTemplate(words.priceLine, { price: egp(facts.priceMinor) }));
   if (facts.downPaymentMinor !== null && facts.installmentsCount !== null) {
-    lines.push(`مقدم: ${egp(facts.downPaymentMinor)} على ${facts.installmentsCount} قسط.`);
+    lines.push(
+      fillTemplate(words.downPaymentLine, {
+        amount: egp(facts.downPaymentMinor),
+        count: facts.installmentsCount,
+      })
+    );
   }
-  lines.push(`الحالة: ${STATUS_WORD[facts.status] ?? facts.status}.`);
-  if (facts.developer) lines.push(`المطور: ${facts.developer}.`);
+  lines.push(
+    fillTemplate(words.statusLine, {
+      status: (STATUS_WORD() as Record<string, string>)[facts.status] ?? facts.status,
+    })
+  );
+  if (facts.developer)
+    lines.push(fillTemplate(words.developerLine, { developer: facts.developer }));
   if (facts.notes && facts.notes.trim() !== '') lines.push(facts.notes.trim());
 
   return { title, description: lines.join('\n') };

@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { formatCairoDateTime } from '../../lib/format';
 import { useContactsPageQuery } from '../../features/contacts/queries';
 import { cleanAddress } from '../../features/mail/address';
@@ -13,7 +13,7 @@ import { Input, Textarea } from '../ui/Input';
 import { Sheet } from '../ui/Sheet';
 import { useToast } from '../ui/useToast';
 
-const copy = ar.mail.personal;
+const copy = t.mail.personal;
 
 export function MailLauncher({ target }: { target: MailTarget }) {
   const [open, setOpen] = useState(false);
@@ -21,12 +21,12 @@ export function MailLauncher({ target }: { target: MailTarget }) {
     <>
       <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
         <MailIcon />
-        {ar.mail.action}
+        {t.mail.action}
       </Button>
       <Sheet
         open={open}
         size="lg"
-        title={ar.mail.panelTitle}
+        title={t.mail.panelTitle}
         subtitle={target.recordName}
         onClose={() => setOpen(false)}
       >
@@ -44,7 +44,7 @@ function MailRecordBody({ target }: { target: MailTarget }) {
     return <Conversation record={{ kind: 'contact', recordId: target.contactId, address }} />;
   if (!target.contactId && target.companyId)
     return <CompanyCorrespondence companyId={target.companyId} />;
-  return <p className="py-5 text-sm text-slate-600">{ar.mail.addressMissing}</p>;
+  return <p className="py-5 text-sm text-slate-600">{t.mail.addressMissing}</p>;
 }
 
 function CompanyCorrespondence({ companyId }: { companyId: string }) {
@@ -99,10 +99,10 @@ function CompanyCorrespondence({ companyId }: { companyId: string }) {
         </Button>
       </form>
       {query.isPending ? (
-        <p role="status">{ar.mail.loading}</p>
+        <p role="status">{t.mail.loading}</p>
       ) : query.isError ? (
         <Button type="button" variant="secondary" onClick={() => void query.refetch()}>
-          {ar.mail.threadRetry}
+          {t.mail.threadRetry}
         </Button>
       ) : query.data.rows.length === 0 ? (
         <p className="text-sm text-slate-600">{copy.noContacts}</p>
@@ -171,11 +171,11 @@ function Conversation({ record }: { record: MailRecord }) {
     event.preventDefault();
     if (sending || uncertain) return;
     if (!reply && !subject.trim()) {
-      setFailure(ar.mail.subjectRequired);
+      setFailure(t.mail.subjectRequired);
       return;
     }
     if (!body.trim()) {
-      setFailure(ar.mail.bodyRequired);
+      setFailure(t.mail.bodyRequired);
       return;
     }
     setSending(true);
@@ -183,15 +183,15 @@ function Conversation({ record }: { record: MailRecord }) {
     try {
       const sent = await sendMailMessage({ ...record, subject, body, replyId: reply?.id });
       setCompose(false);
-      notify(sent.logged ? ar.mail.sentToast : copy.sentDelayed);
+      notify(sent.logged ? t.mail.sentToast : copy.sentDelayed);
       await thread.refetch();
     } catch (e) {
       if (e instanceof MailError && ['send_uncertain', 'network', 'timeout'].includes(e.code)) {
         setUncertain(true);
         setFailure(copy.sentUncertain);
       } else if (e instanceof MailError && e.code === 'needs_reconnect')
-        setFailure(ar.mail.errors.needs_reconnect);
-      else setFailure(ar.mail.errors.generic);
+        setFailure(t.mail.errors.needs_reconnect);
+      else setFailure(t.mail.errors.generic);
     } finally {
       setSending(false);
     }
@@ -202,7 +202,7 @@ function Conversation({ record }: { record: MailRecord }) {
       <div className="flex flex-wrap items-center gap-2">
         {account.data?.connected ? (
           <Button type="button" size="sm" onClick={() => start(null)} disabled={compose}>
-            {ar.mail.composeTitle}
+            {t.mail.composeTitle}
           </Button>
         ) : null}
         {!account.isPending && !account.data?.connected ? (
@@ -230,12 +230,12 @@ function Conversation({ record }: { record: MailRecord }) {
         >
           {reply ? (
             <p className="break-words text-sm font-semibold">
-              {reply.subject || ar.mail.activityFallbackSubject}
+              {reply.subject || t.mail.activityFallbackSubject}
             </p>
           ) : (
             <Input
               id={`${inputId}-subject`}
-              label={ar.mail.subjectLabel}
+              label={t.mail.subjectLabel}
               value={subject}
               maxLength={200}
               onChange={(e) => setSubject(e.target.value)}
@@ -243,7 +243,7 @@ function Conversation({ record }: { record: MailRecord }) {
           )}
           <Textarea
             id={`${inputId}-body`}
-            label={ar.mail.bodyLabel}
+            label={t.mail.bodyLabel}
             rows={5}
             value={body}
             maxLength={20000}
@@ -256,7 +256,7 @@ function Conversation({ record }: { record: MailRecord }) {
           ) : null}
           <div className="flex gap-2">
             <Button type="submit" size="sm" disabled={sending || uncertain}>
-              {sending ? ar.mail.sending : ar.mail.send}
+              {sending ? t.mail.sending : t.mail.send}
             </Button>
             <Button
               type="button"
@@ -265,19 +265,19 @@ function Conversation({ record }: { record: MailRecord }) {
               disabled={sending}
               onClick={() => setCompose(false)}
             >
-              {ar.common.cancel}
+              {t.common.cancel}
             </Button>
           </div>
         </form>
       ) : null}
       {thread.isPending ? (
         <p role="status" className="text-sm text-slate-600">
-          {ar.mail.threadLoading}
+          {t.mail.threadLoading}
         </p>
       ) : null}
       {thread.isError ? (
         <p role="alert" className="text-sm text-rose-700">
-          {ar.mail.threadFailed}
+          {t.mail.threadFailed}
         </p>
       ) : null}
       {thread.data?.pages[0]?.delayed ? (
@@ -294,7 +294,7 @@ function Conversation({ record }: { record: MailRecord }) {
             <li key={message.id} className="space-y-2 p-3">
               <details className="group">
                 <summary className="cursor-pointer space-y-1 break-words text-sm font-semibold text-slate-900">
-                  <span>{message.subject || ar.mail.activityFallbackSubject}</span>
+                  <span>{message.subject || t.mail.activityFallbackSubject}</span>
                   <span className="ms-2 inline-flex rounded bg-slate-100 px-1.5 text-xs font-medium text-slate-700">
                     {message.direction === 'outbound' ? copy.outbound : copy.inbound}
                   </span>
@@ -319,7 +319,7 @@ function Conversation({ record }: { record: MailRecord }) {
               </details>
               {message.canReply && message.mailbox === account.data?.address ? (
                 <Button size="sm" variant="ghost" onClick={() => start(message)} disabled={compose}>
-                  {ar.mail.replyAction}
+                  {t.mail.replyAction}
                 </Button>
               ) : null}
             </li>

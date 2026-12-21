@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatMoneyEGP, minorToEgpInput, parseEgpToMinor } from '../../lib/format';
 import { fillTemplate } from '../../lib/template';
@@ -38,19 +38,19 @@ const invoiceFormSchema = z.object({
   company_id: z.string(),
   contact_id: z.string(),
   deal_id: z.string(),
-  buyer_name: z.string().trim().min(1, ar.invoices.errorBuyer).max(200),
+  buyer_name: z.string().trim().min(1, t.invoices.errorBuyer).max(200),
   buyer_tax_number: z.string().trim(),
   buyer_address: z.string().trim(),
   seller_name: z.string().trim().max(200),
   seller_tax_number: z.string().trim(),
   seller_address: z.string().trim(),
-  issue_date: z.string().min(1, ar.invoices.errorIssueDate),
-  due_date: z.string().min(1, ar.invoices.dueDateRequired),
+  issue_date: z.string().min(1, t.invoices.errorIssueDate),
+  due_date: z.string().min(1, t.invoices.dueDateRequired),
   discount_egp: z
     .string()
     .trim()
     .refine((value) => value === '' || parseEgpToMinor(value) !== null, {
-      message: ar.validation.invalidAmount,
+      message: t.validation.invalidAmount,
     }),
   notes: z.string().trim(),
 });
@@ -137,7 +137,7 @@ export function InvoiceFormPage() {
     setValue('seller_tax_number', tenant.tax_number ?? '');
     setValue(
       'seller_address',
-      [tenant.address, tenant.city].filter(Boolean).join(ar.common.listSeparator)
+      [tenant.address, tenant.city].filter(Boolean).join(t.common.listSeparator)
     );
   }, [isEdit, tenantQuery.data, setValue]);
 
@@ -199,7 +199,7 @@ export function InvoiceFormPage() {
 
   const dealOptions = useMemo(
     () => [
-      { value: '', label: ar.common.none },
+      { value: '', label: t.common.none },
       ...(dealsQuery.data ?? []).map((deal) => ({
         value: deal.id,
         label: deal.title,
@@ -210,7 +210,7 @@ export function InvoiceFormPage() {
 
   const companyOptions = useMemo(
     () => [
-      { value: '', label: ar.common.none },
+      { value: '', label: t.common.none },
       ...(companiesQuery.data ?? []).map((company) => ({
         value: company.id,
         label: company.name,
@@ -222,7 +222,7 @@ export function InvoiceFormPage() {
 
   const stockItemOptions = useMemo(
     () => [
-      { value: '', label: ar.invoices.lineStockItemNone },
+      { value: '', label: t.invoices.lineStockItemNone },
       ...(stockItemsQuery.data ?? [])
         .filter((item) => item.is_active)
         .map((item) => ({
@@ -236,7 +236,7 @@ export function InvoiceFormPage() {
 
   const contactOptions = useMemo(
     () => [
-      { value: '', label: ar.common.none },
+      { value: '', label: t.common.none },
       ...(contactsQuery.data ?? []).map((contact) => ({
         value: contact.id,
         label: contact.name,
@@ -336,12 +336,12 @@ export function InvoiceFormPage() {
       if (!line.description.trim()) continue;
       const quantity = parseQuantityToMilli(line.quantity);
       if (quantity === null) {
-        setLineError(ar.invoices.errorQuantity);
+        setLineError(t.invoices.errorQuantity);
         return;
       }
       const price = parseEgpToMinor(line.unitPrice);
       if (price === null) {
-        setLineError(ar.invoices.errorPrice);
+        setLineError(t.invoices.errorPrice);
         return;
       }
       prepared.push({
@@ -354,7 +354,7 @@ export function InvoiceFormPage() {
     }
 
     if (prepared.length === 0 || prepared.every((line) => line.unit_price_minor === 0)) {
-      setLineError(ar.invoices.errorLines);
+      setLineError(t.invoices.errorLines);
       return;
     }
 
@@ -364,7 +364,7 @@ export function InvoiceFormPage() {
       0
     );
     if (discountMinor > subtotalMinor) {
-      setLineError(ar.invoices.errorDiscount);
+      setLineError(t.invoices.errorDiscount);
       return;
     }
 
@@ -390,12 +390,12 @@ export function InvoiceFormPage() {
     try {
       if (isEdit && id) {
         const saved = await updateInvoice.mutateAsync({ id, input: payload });
-        notify(ar.invoices.toastUpdated);
+        notify(t.invoices.toastUpdated);
         navigate(`/invoices/${saved.id}`);
         return;
       }
       const created = await createInvoice.mutateAsync(payload);
-      notify(ar.invoices.toastCreated);
+      notify(t.invoices.toastCreated);
       navigate(`/invoices/${created.id}`);
     } catch (error) {
       setServerError(mapErrorToArabic(error, 'save'));
@@ -424,10 +424,10 @@ export function InvoiceFormPage() {
           className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
         >
           <ArrowBackIcon />
-          <span>{ar.invoices.backToInvoices}</span>
+          <span>{t.invoices.backToInvoices}</span>
         </Link>
         <h2 className="text-lg font-bold text-slate-900">
-          {isEdit ? ar.invoices.editPageTitle : ar.invoices.newPageTitle}
+          {isEdit ? t.invoices.editPageTitle : t.invoices.newPageTitle}
         </h2>
       </div>
 
@@ -439,83 +439,79 @@ export function InvoiceFormPage() {
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
         <div className="crm-card animate-card-rise space-y-4 rounded-xl p-5">
-          <h3 className="text-sm font-bold text-slate-900">{ar.invoices.sectionCustomer}</h3>
+          <h3 className="text-sm font-bold text-slate-900">{t.invoices.sectionCustomer}</h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <SearchableSelect
-              label={ar.invoices.dealLabel}
+              label={t.invoices.dealLabel}
               value={dealId}
               onChange={handleDealChange}
               options={dealOptions}
             />
             <SearchableSelect
-              label={ar.invoices.companyLabel}
+              label={t.invoices.companyLabel}
               value={companyId}
               onChange={handleCompanyChange}
               options={companyOptions}
             />
             <SearchableSelect
-              label={ar.invoices.contactLabel}
+              label={t.invoices.contactLabel}
               value={contactId}
               onChange={handleContactChange}
               options={contactOptions}
             />
             <Input
-              label={ar.invoices.buyerNameLabel}
+              label={t.invoices.buyerNameLabel}
               error={errors.buyer_name?.message}
               {...register('buyer_name')}
             />
-            <Input label={ar.invoices.buyerTaxLabel} dir="ltr" {...register('buyer_tax_number')} />
+            <Input label={t.invoices.buyerTaxLabel} dir="ltr" {...register('buyer_tax_number')} />
           </div>
-          <Input label={ar.invoices.buyerAddressLabel} {...register('buyer_address')} />
-          <p className="text-[11px] text-slate-400">{ar.invoices.customerHint}</p>
+          <Input label={t.invoices.buyerAddressLabel} {...register('buyer_address')} />
+          <p className="text-[11px] text-slate-400">{t.invoices.customerHint}</p>
         </div>
 
         <div className="crm-card animate-card-rise stagger-1 space-y-4 rounded-xl p-5">
-          <h3 className="text-sm font-bold text-slate-900">{ar.invoices.sectionDetails}</h3>
+          <h3 className="text-sm font-bold text-slate-900">{t.invoices.sectionDetails}</h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <DateField
-              label={ar.invoices.issueDateLabel}
+              label={t.invoices.issueDateLabel}
               value={issueDate ?? ''}
               onChange={(day) => setValue('issue_date', day, { shouldDirty: true })}
               error={errors.issue_date?.message}
             />
             <DateField
-              label={ar.invoices.dueDateLabel}
+              label={t.invoices.dueDateLabel}
               value={dueDate ?? ''}
               onChange={(day) => setValue('due_date', day, { shouldDirty: true })}
               error={
                 errors.due_date?.message ??
-                (dueDate && issueDate && dueDate < issueDate ? ar.invoices.errorDueDate : undefined)
+                (dueDate && issueDate && dueDate < issueDate ? t.invoices.errorDueDate : undefined)
               }
             />
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <Input label={ar.invoices.sellerNameLabel} {...register('seller_name')} />
-            <Input
-              label={ar.invoices.sellerTaxLabel}
-              dir="ltr"
-              {...register('seller_tax_number')}
-            />
-            <Input label={ar.invoices.sellerAddressLabel} {...register('seller_address')} />
+            <Input label={t.invoices.sellerNameLabel} {...register('seller_name')} />
+            <Input label={t.invoices.sellerTaxLabel} dir="ltr" {...register('seller_tax_number')} />
+            <Input label={t.invoices.sellerAddressLabel} {...register('seller_address')} />
           </div>
-          <p className="text-[11px] text-slate-400">{ar.invoices.sellerHint}</p>
+          <p className="text-[11px] text-slate-400">{t.invoices.sellerHint}</p>
         </div>
 
         <div className="crm-card animate-card-rise stagger-2 space-y-4 rounded-xl p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-slate-900">{ar.invoices.sectionLines}</h3>
+            <h3 className="text-sm font-bold text-slate-900">{t.invoices.sectionLines}</h3>
             <Button
               variant="secondary"
               size="sm"
               onClick={() => setLines((current) => [...current, emptyLine(nextKey.current++)])}
             >
               <PlusIcon />
-              {ar.invoices.addLineButton}
+              {t.invoices.addLineButton}
             </Button>
           </div>
 
           {lines.length === 0 ? (
-            <p className="py-4 text-xs text-slate-400">{ar.invoices.emptyLines}</p>
+            <p className="py-4 text-xs text-slate-400">{t.invoices.emptyLines}</p>
           ) : (
             <div className="space-y-3">
               {lines.map((line, index) => {
@@ -529,12 +525,12 @@ export function InvoiceFormPage() {
                   >
                     <div className="flex items-center justify-between">
                       <p className="text-[11px] font-semibold text-slate-500">
-                        {fillTemplate(ar.invoices.lineNumber, { index: index + 1 })}
+                        {fillTemplate(t.invoices.lineNumber, { index: index + 1 })}
                       </p>
                       <button
                         type="button"
                         onClick={() => removeLine(line.key)}
-                        aria-label={ar.invoices.removeLineAria}
+                        aria-label={t.invoices.removeLineAria}
                         disabled={lines.length === 1}
                         className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-400 hover:border-rose-300 hover:text-rose-600 disabled:opacity-40"
                       >
@@ -544,7 +540,7 @@ export function InvoiceFormPage() {
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
                       <div className="sm:col-span-12">
                         <SearchableSelect
-                          label={ar.invoices.lineStockItemLabel}
+                          label={t.invoices.lineStockItemLabel}
                           value={line.stockItemId}
                           onChange={(next) => handleLineItemChange(line.key, next)}
                           options={stockItemOptions}
@@ -553,8 +549,8 @@ export function InvoiceFormPage() {
                       <div className="sm:col-span-5">
                         <Input
                           id={`line-description-${line.key}`}
-                          label={ar.invoices.lineDescriptionLabel}
-                          placeholder={ar.invoices.lineDescriptionPlaceholder}
+                          label={t.invoices.lineDescriptionLabel}
+                          placeholder={t.invoices.lineDescriptionPlaceholder}
                           value={line.description}
                           onChange={(event) =>
                             updateLine(line.key, { description: event.target.value })
@@ -564,7 +560,7 @@ export function InvoiceFormPage() {
                       <div className="sm:col-span-2">
                         <Input
                           id={`line-quantity-${line.key}`}
-                          label={ar.invoices.lineQuantityLabel}
+                          label={t.invoices.lineQuantityLabel}
                           inputMode="decimal"
                           value={line.quantity}
                           onChange={(event) =>
@@ -575,9 +571,9 @@ export function InvoiceFormPage() {
                       <div className="sm:col-span-2">
                         <Input
                           id={`line-unit-price-${line.key}`}
-                          label={ar.invoices.lineUnitPriceLabel}
+                          label={t.invoices.lineUnitPriceLabel}
                           inputMode="decimal"
-                          suffix={ar.common.egpUnit}
+                          suffix={t.common.egpUnit}
                           value={line.unitPrice}
                           onChange={(event) =>
                             updateLine(line.key, { unitPrice: event.target.value })
@@ -587,7 +583,7 @@ export function InvoiceFormPage() {
                       <div className="sm:col-span-3">
                         <Input
                           id={`line-item-code-${line.key}`}
-                          label={ar.invoices.lineItemCodeLabel}
+                          label={t.invoices.lineItemCodeLabel}
                           dir="ltr"
                           value={line.itemCode}
                           onChange={(event) =>
@@ -597,7 +593,7 @@ export function InvoiceFormPage() {
                       </div>
                     </div>
                     <div className="flex items-center justify-between border-t border-slate-200 pt-2 text-xs">
-                      <span className="text-slate-500">{ar.invoices.lineTotalLabel}</span>
+                      <span className="text-slate-500">{t.invoices.lineTotalLabel}</span>
                       <span className="font-bold text-slate-900 tabular-nums">
                         {formatMoneyEGP(lineTotal)}
                       </span>
@@ -609,23 +605,23 @@ export function InvoiceFormPage() {
           )}
 
           {lineError ? <p className="text-xs text-rose-600">{lineError}</p> : null}
-          <p className="text-[11px] text-slate-400">{ar.invoices.lineStockItemHint}</p>
+          <p className="text-[11px] text-slate-400">{t.invoices.lineStockItemHint}</p>
         </div>
 
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
           <div className="crm-card animate-card-rise stagger-3 space-y-4 rounded-xl p-5 lg:col-span-2">
-            <h3 className="text-sm font-bold text-slate-900">{ar.invoices.sectionTotals}</h3>
+            <h3 className="text-sm font-bold text-slate-900">{t.invoices.sectionTotals}</h3>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Input
-                label={ar.invoices.discountLabel}
+                label={t.invoices.discountLabel}
                 inputMode="decimal"
-                suffix={ar.common.egpUnit}
+                suffix={t.common.egpUnit}
                 error={errors.discount_egp?.message}
                 {...register('discount_egp')}
               />
               <div className="space-y-1.5">
                 <p className="block text-xs font-medium text-slate-700 text-start">
-                  {ar.invoices.vatChoiceLabel}
+                  {t.invoices.vatChoiceLabel}
                 </p>
                 <div className="flex h-9 items-center gap-1 rounded-md border border-slate-200 bg-slate-50/60 p-1">
                   <button
@@ -637,7 +633,7 @@ export function InvoiceFormPage() {
                         : 'bg-white text-blue-700 shadow-2xs'
                     }`}
                   >
-                    {fillTemplate(ar.invoices.vatWithRate, { rate: tenantRateBp / 100 })}
+                    {fillTemplate(t.invoices.vatWithRate, { rate: tenantRateBp / 100 })}
                   </button>
                   <button
                     type="button"
@@ -648,26 +644,26 @@ export function InvoiceFormPage() {
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    {ar.invoices.vatNone}
+                    {t.invoices.vatNone}
                   </button>
                 </div>
               </div>
             </div>
-            <Textarea label={ar.invoices.notesLabel} rows={3} {...register('notes')} />
-            <p className="text-[11px] text-slate-400">{ar.invoices.vatChosenHint}</p>
+            <Textarea label={t.invoices.notesLabel} rows={3} {...register('notes')} />
+            <p className="text-[11px] text-slate-400">{t.invoices.vatChosenHint}</p>
           </div>
 
           <div className="crm-card animate-card-rise stagger-3 space-y-3 rounded-xl p-5">
-            <h3 className="text-sm font-bold text-slate-900">{ar.invoices.totalsTitle}</h3>
+            <h3 className="text-sm font-bold text-slate-900">{t.invoices.totalsTitle}</h3>
             <dl className="space-y-2 text-xs">
               <div className="flex items-center justify-between">
-                <dt className="text-slate-500">{ar.invoices.subtotalLabel}</dt>
+                <dt className="text-slate-500">{t.invoices.subtotalLabel}</dt>
                 <dd className="font-semibold text-slate-800 tabular-nums">
                   {formatMoneyEGP(totals.subtotalMinor)}
                 </dd>
               </div>
               <div className="flex items-center justify-between">
-                <dt className="text-slate-500">{ar.invoices.discountLabel}</dt>
+                <dt className="text-slate-500">{t.invoices.discountLabel}</dt>
                 <dd className="font-semibold text-slate-800 tabular-nums">
                   {formatMoneyEGP(totals.discountMinor)}
                 </dd>
@@ -675,24 +671,24 @@ export function InvoiceFormPage() {
               <div className="flex items-center justify-between">
                 <dt className="text-slate-500">
                   {vatExempt
-                    ? ar.invoices.vatNone
-                    : fillTemplate(ar.invoices.vatWithRate, { rate: vatRateBp / 100 })}
+                    ? t.invoices.vatNone
+                    : fillTemplate(t.invoices.vatWithRate, { rate: vatRateBp / 100 })}
                 </dt>
                 <dd className="font-semibold text-slate-800 tabular-nums">
                   {formatMoneyEGP(totals.vatMinor)}
                 </dd>
               </div>
               <div className="flex items-center justify-between border-t border-slate-200 pt-2">
-                <dt className="font-bold text-slate-900">{ar.invoices.totalLabel}</dt>
+                <dt className="font-bold text-slate-900">{t.invoices.totalLabel}</dt>
                 <dd className="text-base font-bold text-blue-600 tabular-nums">
                   {formatMoneyEGP(totals.totalMinor)}
                 </dd>
               </div>
             </dl>
             <Button type="submit" disabled={isSubmitting} className="w-full">
-              {isSubmitting ? ar.common.saving : ar.invoices.saveButton}
+              {isSubmitting ? t.common.saving : t.invoices.saveButton}
             </Button>
-            <p className="text-[11px] text-slate-400">{ar.invoices.saveHint}</p>
+            <p className="text-[11px] text-slate-400">{t.invoices.saveHint}</p>
           </div>
         </div>
       </form>

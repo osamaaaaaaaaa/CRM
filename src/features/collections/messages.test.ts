@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { formatCairoDate, formatMoneyEGP } from '../../lib/format';
 import { PAYMENT_TEMPLATES, buildPaymentMessage, paymentReminderSubject } from './messages';
 import type { PaymentMessageContext } from './messages';
@@ -34,12 +34,12 @@ describe('buildPaymentMessage', () => {
 
   it('falls back to a whole phrase when the invoice has no due date', () => {
     const message = buildPaymentMessage('polite', { ...context, dueDate: null });
-    expect(message).toContain(ar.collections.noDueDate);
+    expect(message).toContain(t.collections.noDueDate);
     expect(message).not.toMatch(PLACEHOLDER);
   });
 
   it('keeps the polite wording free of the day count, so it fits an invoice not due yet', () => {
-    expect(ar.collections.templates.polite).not.toContain('{days}');
+    expect(t.collections.templates.polite).not.toContain('{days}');
   });
 });
 

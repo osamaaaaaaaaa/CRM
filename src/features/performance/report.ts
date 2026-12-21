@@ -5,7 +5,7 @@
  * separated, CRLF, RFC 4180 quoting) so Arabic headers open correctly in Excel. Money is
  * printed in pounds, once, from the piastres the database returns.
  */
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { formatCairoDate } from '../../lib/format';
 import { countPhrase } from '../../lib/plural';
 import { monthLabel } from '../forecast/month';
@@ -31,15 +31,15 @@ export function lastActivityText(row: TeamMemberPerformance, now: Date): string 
   const last = lastActivityOf(row.lastActivityAt, now);
   switch (last.kind) {
     case 'none':
-      return ar.performance.lastNever;
+      return t.performance.lastNever;
     case 'today':
-      return ar.performance.lastToday;
+      return t.performance.lastToday;
     case 'yesterday':
-      return ar.performance.lastYesterday;
+      return t.performance.lastYesterday;
     case 'days':
-      return ar.performance.lastDays.replace(
+      return t.performance.lastDays.replace(
         '{days}',
-        countPhrase(last.days, ar.performance.plural.days)
+        countPhrase(last.days, t.performance.plural.days)
       );
     case 'date':
       return formatCairoDate(last.date);
@@ -47,13 +47,13 @@ export function lastActivityText(row: TeamMemberPerformance, now: Date): string 
 }
 
 export function roleText(role: string): string {
-  const map: Record<string, string> = ar.team.roles;
+  const map: Record<string, string> = t.team.roles;
   return map[role] ?? role;
 }
 
 /** One row per member, best first, with the same columns the report screen prints. */
 export function reportMatrix(rows: readonly RankedMember[], now: Date): ReportMatrix {
-  const columns = ar.performance.report.columns;
+  const columns = t.performance.report.columns;
   return {
     headers: [
       columns.rank,
@@ -157,7 +157,7 @@ export async function matrixToWorkbookBlob(matrix: ReportMatrix): Promise<Blob> 
   }
 
   sheet['!cols'] = matrix.headers.map((header) => ({ wch: Math.max(12, header.length + 4) }));
-  XLSX.utils.book_append_sheet(workbook, sheet, ar.performance.report.title);
+  XLSX.utils.book_append_sheet(workbook, sheet, t.performance.report.title);
   const bytes = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer;
   return new Blob([bytes], {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -175,7 +175,7 @@ export function memberHistoryMatrix(
     achievedPct: number | null;
   }>
 ): ReportMatrix {
-  const columns = ar.performance.member;
+  const columns = t.performance.member;
   return {
     headers: [
       columns.historyMonth,
@@ -200,5 +200,5 @@ export function memberHistoryMatrix(
 /** `أداء-الفريق-2026-12.csv`, or a range when the period is longer than a month. */
 export function reportFileName(fromKey: string, toKey: string, extension: string): string {
   const suffix = fromKey === toKey ? fromKey : `${fromKey}_${toKey}`;
-  return `${ar.performance.report.fileBase}-${suffix}.${extension}`;
+  return `${t.performance.report.fileBase}-${suffix}.${extension}`;
 }

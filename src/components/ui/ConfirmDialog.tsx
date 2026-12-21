@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { Button } from './Button';
 
 interface ConfirmDialogProps {
@@ -16,7 +16,7 @@ export function ConfirmDialog({
   open,
   title,
   message,
-  confirmLabel = ar.common.delete,
+  confirmLabel = t.common.delete,
   isPending = false,
   onConfirm,
   onCancel,
@@ -42,7 +42,7 @@ export function ConfirmDialog({
 
         <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3.5">
           <Button variant="secondary" size="sm" onClick={onCancel} disabled={isPending}>
-            {ar.common.cancel}
+            {t.common.cancel}
           </Button>
           <Button variant="danger" size="sm" onClick={onConfirm} disabled={isPending}>
             {confirmLabel}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import {
   parseDateTimeInput,
   parseDayInput,
@@ -70,9 +70,9 @@ export function DateField({
       value={text}
       onChange={(event) => handleChange(event.target.value)}
       onBlur={() => {
-        if (text.trim() !== '' && parseDayInput(text) === null) setError(ar.common.dateInvalid);
+        if (text.trim() !== '' && parseDayInput(text) === null) setError(t.common.dateInvalid);
       }}
-      placeholder={ar.common.datePlaceholder}
+      placeholder={t.common.datePlaceholder}
       dir="ltr"
       inputMode="numeric"
       disabled={disabled}
@@ -110,9 +110,9 @@ export function MomentField({ label, value, onChange, disabled, id }: MomentFiel
       onChange={(event) => handleChange(event.target.value)}
       onBlur={() => {
         if (text.trim() !== '' && parseDateTimeInput(text) === null)
-          setError(ar.common.momentInvalid);
+          setError(t.common.momentInvalid);
       }}
-      placeholder={ar.common.momentPlaceholder}
+      placeholder={t.common.momentPlaceholder}
       dir="ltr"
       inputMode="numeric"
       disabled={disabled}

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDate, formatMoneyEGP, isOverdue, toWhatsAppUrl } from '../../lib/format';
 import {
@@ -20,7 +20,7 @@ import {
 } from '../../features/customFields/queries';
 import { fieldsForEntity, formatCustomValue } from '../../features/customFields/validate';
 import { useUpdateLeadMutation } from '../../features/leads/mutations';
-import { canWriteBusiness } from '../../features/auth/permissions';
+import { canWriteLeads } from '../../features/auth/permissions';
 import { Button } from '../../components/ui/Button';
 import { Sheet } from '../../components/ui/Sheet';
 import { LeadQuickAddForm } from '../../components/leads/LeadQuickAddForm';
@@ -38,7 +38,8 @@ import { EmptyState, ErrorState, NoPermissionState } from '../../components/ui/S
 export function LeadsPage({ tenantRole }: { tenantRole: string | null }) {
   const navigate = useNavigate();
   // The chain's viewer gate: a viewer reads the list and cannot change a status or add a lead.
-  const canWrite = canWriteBusiness(tenantRole);
+  // The marketing desk writes leads and nothing else, so this screen is his to work on.
+  const canWrite = canWriteLeads(tenantRole);
   const { notify } = useToast();
   const updateLead = useUpdateLeadMutation();
   const [createOpen, setCreateOpen] = useState(false);
@@ -97,7 +98,7 @@ export function LeadsPage({ tenantRole }: { tenantRole: string | null }) {
   const columns: Array<Column<Lead>> = [
     {
       key: 'name',
-      header: ar.leads.nameLabel,
+      header: t.leads.nameLabel,
       sortKey: 'name',
       cell: (lead) => (
         <Link to={`/leads/${lead.id}`} className="group flex items-center gap-2.5">
@@ -117,7 +118,7 @@ export function LeadsPage({ tenantRole }: { tenantRole: string | null }) {
     },
     {
       key: 'phone',
-      header: ar.leads.phoneLabel,
+      header: t.leads.phoneLabel,
       hideBelow: 'sm',
       cell: (lead) => (
         <span
@@ -130,7 +131,7 @@ export function LeadsPage({ tenantRole }: { tenantRole: string | null }) {
     },
     {
       key: 'status',
-      header: ar.leads.statusLabel,
+      header: t.leads.statusLabel,
       sortKey: 'status',
       cell: (lead) =>
         // A viewer reads the status; only a writer gets the inline picker.
@@ -142,7 +143,7 @@ export function LeadsPage({ tenantRole }: { tenantRole: string | null }) {
               options={LEAD_STATUS_OPTIONS}
               onChange={(nextStatus) => {
                 updateLead.mutate({ id: lead.id, patch: { status: nextStatus } });
-                notify(ar.common.toastStatusUpdated);
+                notify(t.common.toastStatusUpdated);
               }}
             />
           </div>
@@ -152,14 +153,14 @@ export function LeadsPage({ tenantRole }: { tenantRole: string | null }) {
     },
     {
       key: 'priority',
-      header: ar.leads.priorityLabel,
+      header: t.leads.priorityLabel,
       sortKey: 'priority',
       hideBelow: 'lg',
       cell: (lead) => <PriorityBadge priority={lead.priority} />,
     },
     {
       key: 'amount',
-      header: ar.leads.expectedAmountLabel,
+      header: t.leads.expectedAmountLabel,
       sortKey: 'amount_minor',
       hideBelow: 'md',
       cell: (lead) => (
@@ -170,7 +171,7 @@ export function LeadsPage({ tenantRole }: { tenantRole: string | null }) {
     },
     {
       key: 'followUp',
-      header: ar.leads.nextFollowUpLabel,
+      header: t.leads.nextFollowUpLabel,
       sortKey: 'next_follow_up_at',
       hideBelow: 'md',
       cell: (lead) => (
@@ -185,7 +186,7 @@ export function LeadsPage({ tenantRole }: { tenantRole: string | null }) {
     },
     {
       key: 'owner',
-      header: ar.leads.ownerLabel,
+      header: t.leads.ownerLabel,
       hideBelow: 'lg',
       cell: (lead) =>
         lead.owner_id ? (
@@ -193,7 +194,7 @@ export function LeadsPage({ tenantRole }: { tenantRole: string | null }) {
             {memberNames.get(lead.owner_id) ?? '—'}
           </span>
         ) : (
-          <span className="text-xs text-slate-400">{ar.leads.unassignedOwner}</span>
+          <span className="text-xs text-slate-400">{t.leads.unassignedOwner}</span>
         ),
     },
     ...listFields.map<Column<Lead>>((field) => ({
@@ -211,7 +212,7 @@ export function LeadsPage({ tenantRole }: { tenantRole: string | null }) {
     })),
     {
       key: 'actions',
-      header: ar.common.actions,
+      header: t.common.actions,
       align: 'end',
       cell: (lead) => {
         const waUrl = toWhatsAppUrl(lead.whatsapp ?? lead.phone);
@@ -220,8 +221,8 @@ export function LeadsPage({ tenantRole }: { tenantRole: string | null }) {
             {lead.phone ? (
               <a
                 href={`tel:${lead.phone}`}
-                title={ar.common.call}
-                aria-label={ar.common.call}
+                title={t.common.call}
+                aria-label={t.common.call}
                 className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition-all hover:border-blue-300 hover:text-blue-600"
               >
                 <PhoneIcon />
@@ -232,8 +233,8 @@ export function LeadsPage({ tenantRole }: { tenantRole: string | null }) {
                 href={waUrl}
                 target="_blank"
                 rel="noreferrer"
-                title={ar.common.whatsapp}
-                aria-label={ar.common.whatsapp}
+                title={t.common.whatsapp}
+                aria-label={t.common.whatsapp}
                 className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-emerald-200 bg-emerald-50 text-emerald-600 transition-all hover:bg-emerald-100"
               >
                 <WhatsAppIcon />
@@ -241,8 +242,8 @@ export function LeadsPage({ tenantRole }: { tenantRole: string | null }) {
             ) : null}
             <Link
               to={`/leads/${lead.id}/edit`}
-              title={ar.common.edit}
-              aria-label={ar.common.edit}
+              title={t.common.edit}
+              aria-label={t.common.edit}
               className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition-all hover:border-slate-300 hover:text-slate-900"
             >
               <EditIcon />
@@ -259,20 +260,20 @@ export function LeadsPage({ tenantRole }: { tenantRole: string | null }) {
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">{ar.leads.title}</h2>
-          <p className="text-xs text-slate-500">{ar.leads.subtitle}</p>
+          <h2 className="text-lg font-bold text-slate-900">{t.leads.title}</h2>
+          <p className="text-xs text-slate-500">{t.leads.subtitle}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {canWrite ? (
             <Button variant="secondary" onClick={() => navigate('/leads/import')}>
               <UploadIcon className="h-3.5 w-3.5" />
-              {ar.leadsImport.openButton}
+              {t.leadsImport.openButton}
             </Button>
           ) : null}
           {canWrite && total > 0 ? (
             <Button onClick={() => setCreateOpen(true)}>
               <PlusIcon />
-              {ar.leads.addButton}
+              {t.leads.addButton}
             </Button>
           ) : null}
         </div>
@@ -281,25 +282,25 @@ export function LeadsPage({ tenantRole }: { tenantRole: string | null }) {
       {/* The strip describes every lead, counted and summed by the database. */}
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         <div className="crm-card crm-card-hover animate-card-rise stagger-1 space-y-1 rounded-xl p-4">
-          <p className="text-xs font-medium text-slate-500">{ar.leads.totalLabel}</p>
+          <p className="text-xs font-medium text-slate-500">{t.leads.totalLabel}</p>
           <p className="text-xl font-bold text-slate-900 tabular-nums">
             {totals ? <AnimatedNumber value={totals.total} /> : '—'}
           </p>
         </div>
         <div className="crm-card crm-card-hover animate-card-rise stagger-2 space-y-1 rounded-xl p-4">
-          <p className="text-xs font-medium text-slate-500">{ar.leads.newCountLabel}</p>
+          <p className="text-xs font-medium text-slate-500">{t.leads.newCountLabel}</p>
           <p className="text-xl font-bold text-sky-600 tabular-nums">
             {totals ? <AnimatedNumber value={totals.newCount} /> : '—'}
           </p>
         </div>
         <div className="crm-card crm-card-hover animate-card-rise stagger-3 space-y-1 rounded-xl p-4">
-          <p className="text-xs font-medium text-slate-500">{ar.leads.qualifiedCountLabel}</p>
+          <p className="text-xs font-medium text-slate-500">{t.leads.qualifiedCountLabel}</p>
           <p className="text-xl font-bold text-blue-600 tabular-nums">
             {totals ? <AnimatedNumber value={totals.qualifiedCount} /> : '—'}
           </p>
         </div>
         <div className="crm-card crm-card-hover animate-card-rise stagger-4 space-y-1 rounded-xl p-4">
-          <p className="text-xs font-medium text-slate-500">{ar.leads.potentialValueLabel}</p>
+          <p className="text-xs font-medium text-slate-500">{t.leads.potentialValueLabel}</p>
           <p className="text-xl font-bold text-emerald-600 tabular-nums">
             {totals ? <AnimatedCurrency amountMinor={totals.potentialMinor} /> : '—'}
           </p>
@@ -310,28 +311,28 @@ export function LeadsPage({ tenantRole }: { tenantRole: string | null }) {
         <SearchField
           value={state.searchInput}
           onChange={state.setSearchInput}
-          placeholder={ar.leads.searchPlaceholder}
+          placeholder={t.leads.searchPlaceholder}
         />
         <SearchableSelect
           size="sm"
           value={state.filters.status ?? ''}
           onChange={(value) => state.setFilter('status', value)}
-          options={[{ value: '', label: ar.common.all }, ...LEAD_STATUS_OPTIONS]}
-          placeholder={ar.leads.filterStatusPlaceholder}
+          options={[{ value: '', label: t.common.all }, ...LEAD_STATUS_OPTIONS]}
+          placeholder={t.leads.filterStatusPlaceholder}
         />
         <SearchableSelect
           size="sm"
           value={state.filters.priority ?? ''}
           onChange={(value) => state.setFilter('priority', value)}
-          options={[{ value: '', label: ar.common.all }, ...PRIORITY_OPTIONS]}
-          placeholder={ar.leads.filterPriorityPlaceholder}
+          options={[{ value: '', label: t.common.all }, ...PRIORITY_OPTIONS]}
+          placeholder={t.leads.filterPriorityPlaceholder}
         />
         <SearchableSelect
           size="sm"
           value={state.filters.source ?? ''}
           onChange={(value) => state.setFilter('source', value)}
-          options={[{ value: '', label: ar.common.all }, ...SOURCE_OPTIONS]}
-          placeholder={ar.leads.filterSourcePlaceholder}
+          options={[{ value: '', label: t.common.all }, ...SOURCE_OPTIONS]}
+          placeholder={t.leads.filterSourcePlaceholder}
         />
       </div>
 
@@ -342,8 +343,8 @@ export function LeadsPage({ tenantRole }: { tenantRole: string | null }) {
         />
       ) : leadsQuery.isSuccess && total === 0 && !state.isFiltered ? (
         <EmptyState
-          message={ar.leads.empty}
-          actionLabel={canWrite ? ar.leads.addButton : undefined}
+          message={t.leads.empty}
+          actionLabel={canWrite ? t.leads.addButton : undefined}
           onAction={canWrite ? () => setCreateOpen(true) : undefined}
         />
       ) : (
@@ -354,7 +355,7 @@ export function LeadsPage({ tenantRole }: { tenantRole: string | null }) {
           isLoading={leadsQuery.isPending}
           isFetching={leadsQuery.isFetching}
           isFiltered={state.isFiltered}
-          emptyMessage={ar.leads.empty}
+          emptyMessage={t.leads.empty}
           rowKey={(lead) => lead.id}
           sort={state.sort}
           dir={state.dir}
@@ -375,8 +376,8 @@ export function LeadsPage({ tenantRole }: { tenantRole: string | null }) {
       {/* Adding a lead happens over the list, so the filter and the page stay where they were. */}
       <Sheet
         open={createOpen}
-        title={ar.leads.quickAdd.title}
-        subtitle={ar.leads.quickAdd.subtitle}
+        title={t.leads.quickAdd.title}
+        subtitle={t.leads.quickAdd.subtitle}
         onClose={() => setCreateOpen(false)}
         footer={
           <Link
@@ -384,7 +385,7 @@ export function LeadsPage({ tenantRole }: { tenantRole: string | null }) {
             className="text-xs font-semibold text-blue-600 hover:underline"
             onClick={() => setCreateOpen(false)}
           >
-            {ar.leads.quickAdd.fullFormLink}
+            {t.leads.quickAdd.fullFormLink}
           </Link>
         }
       >

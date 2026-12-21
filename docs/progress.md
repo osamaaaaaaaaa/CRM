@@ -572,3 +572,39 @@ about 600px, both inside the first screen; at 1440 the two screens keep their la
 
 Deliberately left: the desktop board, the table view, the invoice/quote document tables, and
 every other screen. The leads screen was not changed in this delivery.
+
+## Distribution by rule and the cold hot lead, rebased onto the bilingual tree (2026-12-21)
+
+The two features landed on the bilingual tree. The Arabic copy is unchanged from the earlier
+build; every new string exists in both dictionaries, and `src/i18n/i18n.test.ts` proves the two
+shapes match, the placeholders survive translation, and no Arabic is left in the English copy.
+
+- **Distribution by rule.** `lead_distribution.rule` (`round_robin`, `by_source`, `by_area`),
+  the `lead_distribution_rules` mappings table, and `private.pick_lead_owner` which the
+  before-insert trigger now calls. A mapping matches `leads.source` or `leads.city` exactly after
+  trim and case fold; an unmatched value falls to the rotation; a mapped lead does not spend a
+  turn in it; a mapping whose member is no longer an active owner/admin/sales member is skipped
+  and marked dead on screen; a lead that arrives with an owner is never touched. The lead screen
+  shows why it went where it went (`leads.distribution_reason` / `distribution_match`).
+  **`by project` is deliberately absent**: leads carry no project and no lead-to-project link
+  exists, so the rule could only be guessed.
+- **Cold hot lead.** `lead_cold_dismissals` (one row per lead, fixed reason set, note required
+  for «other») plus a `cold_lead` kind in `attention_items()` and a `cold_leads` count in
+  `attention_counts()`. Engaged = a sent quotation on a deal of the lead, or a completed
+  `unit_visits` row, or an `activities` row with outcome `callback`; cold = newest contact
+  activity more than three Cairo days old. A lead with a follow-up booked for later, and a closed
+  or converted lead, are excluded. Owner/admin only, no cron, no email, dismissal final.
+- **RPCs, so `src/types/database.ts` is untouched**: `distribution_overview`,
+  `list_distribution_rules`, `set_distribution_rule`, `remove_distribution_rule`,
+  `set_distribution_rule_kind`, `lead_distribution_info`, `dismiss_cold_lead`.
+- **Screens.** `DistributionPage` gained the rule picker, the mappings editor and a line naming
+  who gets the next unmatched lead and why; `AlertsPage` gained the cold-lead group and a dismiss
+  sheet. `src/features/distribution/plan.ts` mirrors the trigger's decision for that line, with
+  12 unit tests.
+- **Gates.** tsc clean, `check:arabic` passes, eslint 0 errors, 737 unit tests pass, both SQL
+  suites pass (29 and 19 assertions) against the repo migrations in a local WASM Postgres with
+  the repo pgtap shim (`supabase test db` needs Docker, which this environment lacks). Verified
+  visually at 390 and 1280 in Arabic and English, including the dismiss sheet.
+- **Not verified**: anything on the owner's real workspace, and the migrations were not applied
+  by this session; the owner approved them and they are applied by whoever holds the Supabase
+  credential.

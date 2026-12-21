@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDate, formatMoneyEGP } from '../../lib/format';
 import { fillTemplate } from '../../lib/template';
@@ -8,7 +8,11 @@ import {
   usePurchaseOrderTabCountsQuery,
   usePurchaseOrderTotalsQuery,
 } from '../../features/inventory/queries';
-import type { PurchaseOrderListRow, PurchaseOrderSort, PurchaseOrderTab } from '../../features/inventory/api';
+import type {
+  PurchaseOrderListRow,
+  PurchaseOrderSort,
+  PurchaseOrderTab,
+} from '../../features/inventory/api';
 import { PurchaseOrderStatusBadge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { AnimatedCurrency } from '../../components/ui/Motion';
@@ -46,27 +50,33 @@ export function PurchaseOrdersPage() {
 
   const rows = ordersQuery.data?.rows ?? [];
   const total = ordersQuery.data?.total ?? 0;
-  const page = usePageClamp(state.page, total, state.pageSize, state.setPage, ordersQuery.isSuccess);
+  const page = usePageClamp(
+    state.page,
+    total,
+    state.pageSize,
+    state.setPage,
+    ordersQuery.isSuccess
+  );
   const counts = tabCountsQuery.data;
   const totals = totalsQuery.data;
 
   const tabLabel: Record<PurchaseOrderTab, string> = {
-    all: ar.purchaseOrders.filterAll,
-    draft: ar.purchaseOrders.statuses.draft,
-    approved: ar.purchaseOrders.statuses.approved,
-    received: ar.purchaseOrders.statuses.received,
-    cancelled: ar.purchaseOrders.statuses.cancelled,
+    all: t.purchaseOrders.filterAll,
+    draft: t.purchaseOrders.statuses.draft,
+    approved: t.purchaseOrders.statuses.approved,
+    received: t.purchaseOrders.statuses.received,
+    cancelled: t.purchaseOrders.statuses.cancelled,
   };
 
   function supplierOf(order: PurchaseOrderListRow): string {
     if (order.supplier_company_id) return order.supplier?.name ?? order.supplier_name ?? '';
-    return order.supplier_name || ar.purchaseOrders.freeSupplier;
+    return order.supplier_name || t.purchaseOrders.freeSupplier;
   }
 
   const columns: Array<Column<PurchaseOrderListRow>> = [
     {
       key: 'number',
-      header: ar.purchaseOrders.columns.number,
+      header: t.purchaseOrders.columns.number,
       sortKey: 'number',
       cell: (order) => (
         <Link to={`/purchase-orders/${order.id}`} className="group flex items-center gap-2.5">
@@ -81,14 +91,14 @@ export function PurchaseOrdersPage() {
     },
     {
       key: 'supplier',
-      header: ar.purchaseOrders.columns.supplier,
+      header: t.purchaseOrders.columns.supplier,
       cell: (order) => (
         <span className="text-xs font-medium text-slate-700">{supplierOf(order)}</span>
       ),
     },
     {
       key: 'orderDate',
-      header: ar.purchaseOrders.columns.orderDate,
+      header: t.purchaseOrders.columns.orderDate,
       sortKey: 'order_date',
       hideBelow: 'md',
       cell: (order) => (
@@ -97,7 +107,7 @@ export function PurchaseOrdersPage() {
     },
     {
       key: 'expectedDate',
-      header: ar.purchaseOrders.columns.expectedDate,
+      header: t.purchaseOrders.columns.expectedDate,
       sortKey: 'expected_date',
       hideBelow: 'lg',
       cell: (order) => (
@@ -108,12 +118,12 @@ export function PurchaseOrdersPage() {
     },
     {
       key: 'status',
-      header: ar.purchaseOrders.columns.status,
+      header: t.purchaseOrders.columns.status,
       cell: (order) => <PurchaseOrderStatusBadge status={order.status} />,
     },
     {
       key: 'total',
-      header: ar.purchaseOrders.columns.total,
+      header: t.purchaseOrders.columns.total,
       sortKey: 'subtotal_minor',
       align: 'end',
       cell: (order) => (
@@ -124,14 +134,14 @@ export function PurchaseOrdersPage() {
     },
     {
       key: 'actions',
-      header: ar.common.actions,
+      header: t.common.actions,
       align: 'end',
       cell: (order) => (
         <Link
           to={`/purchase-orders/${order.id}`}
           className="inline-flex h-7 items-center rounded-md border border-slate-200 bg-white px-2.5 text-[11px] font-medium text-slate-600 hover:border-slate-300 hover:text-slate-900"
         >
-          {ar.purchaseOrders.viewButton}
+          {t.purchaseOrders.viewButton}
         </Link>
       ),
     },
@@ -143,12 +153,12 @@ export function PurchaseOrdersPage() {
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">{ar.purchaseOrders.title}</h2>
-          <p className="text-xs text-slate-500">{ar.purchaseOrders.subtitle}</p>
+          <h2 className="text-lg font-bold text-slate-900">{t.purchaseOrders.title}</h2>
+          <p className="text-xs text-slate-500">{t.purchaseOrders.subtitle}</p>
         </div>
         <Button onClick={() => navigate('/purchase-orders/new')}>
           <PlusIcon />
-          {ar.purchaseOrders.addButton}
+          {t.purchaseOrders.addButton}
         </Button>
       </div>
 
@@ -159,33 +169,33 @@ export function PurchaseOrdersPage() {
         />
       ) : counts && counts.all === 0 ? (
         <EmptyState
-          message={ar.purchaseOrders.empty}
-          actionLabel={ar.purchaseOrders.addButton}
+          message={t.purchaseOrders.empty}
+          actionLabel={t.purchaseOrders.addButton}
           onAction={() => navigate('/purchase-orders/new')}
         />
       ) : (
         <>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="crm-card animate-card-rise rounded-xl p-4">
-              <p className="text-xs font-medium text-slate-500">{ar.purchaseOrders.kpiCount}</p>
+              <p className="text-xs font-medium text-slate-500">{t.purchaseOrders.kpiCount}</p>
               <p className="mt-1 text-2xl font-bold text-slate-900 tabular-nums">
                 {counts ? counts.all : '—'}
               </p>
               <p className="mt-0.5 text-[11px] text-slate-400">
                 {counts
-                  ? fillTemplate(ar.purchaseOrders.kpiCountHint, { drafts: counts.draft })
+                  ? fillTemplate(t.purchaseOrders.kpiCountHint, { drafts: counts.draft })
                   : ' '}
               </p>
             </div>
             <div className="crm-card animate-card-rise stagger-1 rounded-xl p-4">
-              <p className="text-xs font-medium text-slate-500">{ar.purchaseOrders.kpiOpen}</p>
+              <p className="text-xs font-medium text-slate-500">{t.purchaseOrders.kpiOpen}</p>
               <p className="mt-1 text-2xl font-bold text-sky-600 tabular-nums">
                 {counts ? counts.draft + counts.approved : '—'}
               </p>
-              <p className="mt-0.5 text-[11px] text-slate-400">{ar.purchaseOrders.kpiOpenHint}</p>
+              <p className="mt-0.5 text-[11px] text-slate-400">{t.purchaseOrders.kpiOpenHint}</p>
             </div>
             <div className="crm-card animate-card-rise stagger-2 rounded-xl p-4">
-              <p className="text-xs font-medium text-slate-500">{ar.purchaseOrders.kpiReceived}</p>
+              <p className="text-xs font-medium text-slate-500">{t.purchaseOrders.kpiReceived}</p>
               <p className="mt-1 text-2xl font-bold text-emerald-600">
                 {totals ? <AnimatedCurrency amountMinor={totals.receivedValueMinor} /> : '—'}
               </p>
@@ -196,7 +206,7 @@ export function PurchaseOrdersPage() {
             <SearchField
               value={state.searchInput}
               onChange={state.setSearchInput}
-              placeholder={ar.purchaseOrders.searchPlaceholder}
+              placeholder={t.purchaseOrders.searchPlaceholder}
             />
             <div className="flex flex-wrap items-center gap-1.5">
               {TABS.map((value) => (
@@ -228,7 +238,7 @@ export function PurchaseOrdersPage() {
             isLoading={ordersQuery.isPending}
             isFetching={ordersQuery.isFetching}
             isFiltered={state.isFiltered}
-            emptyMessage={ar.purchaseOrders.empty}
+            emptyMessage={t.purchaseOrders.empty}
             rowKey={(order) => order.id}
             sort={state.sort}
             dir={state.dir}

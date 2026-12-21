@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { minorToEgpInput, parseEgpToMinor } from '../../lib/format';
 import {
@@ -38,19 +38,19 @@ import { useToast } from '../../components/ui/useToast';
 import { ArrowBackIcon } from '../../components/ui/Icons';
 import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui/StateView';
 import { DateField } from '../../components/ui/DateField';
-import { canManageTenant, canWriteBusiness } from '../../features/auth/permissions';
+import { canManageTenant, canWriteLeads } from '../../features/auth/permissions';
 import { DuplicateLeadNotice } from '../../components/leads/DuplicateLeadNotice';
 
 const leadFormSchema = z.object({
-  name: z.string().trim().min(1, ar.validation.required).max(160),
+  name: z.string().trim().min(1, t.validation.required).max(160),
   company_name: z.string().trim(),
   job_title: z.string().trim(),
-  phone: z.string().trim().refine(isPhoneInput, ar.validation.invalidPhone),
-  whatsapp: z.string().trim().refine(isPhoneInput, ar.validation.invalidPhone),
+  phone: z.string().trim().refine(isPhoneInput, t.validation.invalidPhone),
+  whatsapp: z.string().trim().refine(isPhoneInput, t.validation.invalidPhone),
   email: z
     .string()
     .trim()
-    .refine((v) => v === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), ar.validation.invalidEmail),
+    .refine((v) => v === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), t.validation.invalidEmail),
   city: z.string(),
   source: z.string(),
   status: z.string(),
@@ -59,7 +59,7 @@ const leadFormSchema = z.object({
     .string()
     .trim()
     .refine((v) => v === '' || (Number.isFinite(Number(v)) && Number(v) >= 0), {
-      message: ar.validation.invalidAmount,
+      message: t.validation.invalidAmount,
     }),
   next_follow_up_date: z.string(),
   lost_reason: z.string().trim(),
@@ -73,6 +73,8 @@ export function LeadFormPage({ tenantRole }: { tenantRole: string | null }) {
   const isEdit = Boolean(id);
   const navigate = useNavigate();
   const { notify } = useToast();
+  // The marketing desk enters a lead; the number it might be worth is the rep's call.
+  const canSetLeadValue = tenantRole !== 'marketing';
 
   const leadQuery = useLeadQuery(id);
   const createMutation = useCreateLeadMutation();
@@ -153,7 +155,7 @@ export function LeadFormPage({ tenantRole }: { tenantRole: string | null }) {
     );
   }, [customFields, customValuesQuery.data, id, isEdit]);
 
-  if (!canWriteBusiness(tenantRole)) return <NoPermissionState />;
+  if (!canWriteLeads(tenantRole)) return <NoPermissionState />;
 
   if (isEdit) {
     if (leadQuery.isLoading) return <LoadingState />;
@@ -218,7 +220,7 @@ export function LeadFormPage({ tenantRole }: { tenantRole: string | null }) {
             values: customValues,
           });
         }
-        notify(ar.common.toastSaved);
+        notify(t.common.toastSaved);
         navigate(`/leads/${id}`);
       } else {
         const created = await createMutation.mutateAsync(payload);
@@ -229,7 +231,7 @@ export function LeadFormPage({ tenantRole }: { tenantRole: string | null }) {
             values: customValues,
           });
         }
-        notify(ar.common.toastCreated);
+        notify(t.common.toastCreated);
         // A new lead is the event a lead rule waits for.
         void runAutomations();
         navigate('/leads');
@@ -247,10 +249,10 @@ export function LeadFormPage({ tenantRole }: { tenantRole: string | null }) {
           className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-2xs transition-colors hover:bg-slate-50 hover:text-slate-900"
         >
           <ArrowBackIcon />
-          <span>{ar.leads.backToList}</span>
+          <span>{t.leads.backToList}</span>
         </Link>
         <h2 className="text-base font-bold text-slate-900">
-          {isEdit ? ar.leads.editPageTitle : ar.leads.newPageTitle}
+          {isEdit ? t.leads.editPageTitle : t.leads.newPageTitle}
         </h2>
       </div>
 
@@ -263,22 +265,22 @@ export function LeadFormPage({ tenantRole }: { tenantRole: string | null }) {
       >
         <div className="space-y-4">
           <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-blue-600">
-            {ar.leads.sectionBasic}
+            {t.leads.sectionBasic}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <Input label={ar.leads.nameLabel} error={errors.name?.message} {...register('name')} />
-            <Input label={ar.leads.companyNameLabel} {...register('company_name')} />
-            <Input label={ar.leads.jobTitleLabel} {...register('job_title')} />
+            <Input label={t.leads.nameLabel} error={errors.name?.message} {...register('name')} />
+            <Input label={t.leads.companyNameLabel} {...register('company_name')} />
+            <Input label={t.leads.jobTitleLabel} {...register('job_title')} />
           </div>
         </div>
 
         <div className="space-y-4">
           <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-blue-600">
-            {ar.leads.sectionContact}
+            {t.leads.sectionContact}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <Input
-              label={ar.leads.phoneLabel}
+              label={t.leads.phoneLabel}
               type="tel"
               dir="ltr"
               placeholder="01012345678"
@@ -286,7 +288,7 @@ export function LeadFormPage({ tenantRole }: { tenantRole: string | null }) {
               {...register('phone')}
             />
             <Input
-              label={ar.leads.whatsappLabel}
+              label={t.leads.whatsappLabel}
               type="tel"
               dir="ltr"
               placeholder="01012345678"
@@ -294,7 +296,7 @@ export function LeadFormPage({ tenantRole }: { tenantRole: string | null }) {
               {...register('whatsapp')}
             />
             <Input
-              label={ar.leads.emailLabel}
+              label={t.leads.emailLabel}
               type="email"
               dir="ltr"
               error={errors.email?.message}
@@ -309,59 +311,65 @@ export function LeadFormPage({ tenantRole }: { tenantRole: string | null }) {
               />
             </div>
             <SearchableSelect
-              label={ar.leads.cityLabel}
+              label={t.leads.cityLabel}
               value={cityVal}
               onChange={(v) => setValue('city', v)}
-              options={[{ value: '', label: ar.common.none }, ...CITY_OPTIONS]}
+              options={[{ value: '', label: t.common.none }, ...CITY_OPTIONS]}
             />
             <SearchableSelect
-              label={ar.leads.sourceLabel}
+              label={t.leads.sourceLabel}
               value={sourceVal}
               onChange={(v) => setValue('source', v)}
-              options={[{ value: '', label: ar.common.none }, ...SOURCE_OPTIONS]}
+              options={[{ value: '', label: t.common.none }, ...SOURCE_OPTIONS]}
             />
           </div>
         </div>
 
         <div className="space-y-4">
           <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-blue-600">
-            {ar.leads.sectionQualification}
+            {t.leads.sectionQualification}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <SearchableSelect
-              label={ar.leads.statusLabel}
+              label={t.leads.statusLabel}
               value={statusVal}
               onChange={(v) => setValue('status', v)}
               options={LEAD_STATUS_OPTIONS}
             />
             <SearchableSelect
-              label={ar.leads.priorityLabel}
+              label={t.leads.priorityLabel}
               value={priorityVal}
               onChange={(v) => setValue('priority', v)}
               options={PRIORITY_OPTIONS}
             />
-            <Input
-              label={ar.leads.expectedAmountLabel}
-              type="number"
-              dir="ltr"
-              min="0"
-              step="0.01"
-              suffix={ar.common.egpUnit}
-              error={errors.amount_egp?.message}
-              {...register('amount_egp')}
-            />
+            {/* The expected value of a lead is a pricing decision, and the marketing desk does
+                not make it: the database refuses the change, so the field is not drawn for him
+                rather than offered and then rejected. The value still travels in the form
+                untouched, so editing a lead cannot wipe an amount somebody else set. */}
+            {canSetLeadValue ? (
+              <Input
+                label={t.leads.expectedAmountLabel}
+                type="number"
+                dir="ltr"
+                min="0"
+                step="0.01"
+                suffix={t.common.egpUnit}
+                error={errors.amount_egp?.message}
+                {...register('amount_egp')}
+              />
+            ) : null}
             <DateField
-              label={ar.leads.nextFollowUpLabel}
+              label={t.leads.nextFollowUpLabel}
               value={watch('next_follow_up_date')}
               onChange={(day) => setValue('next_follow_up_date', day, { shouldDirty: true })}
             />
           </div>
 
           {statusVal === 'lost' ? (
-            <Input label={ar.leads.lostReasonLabel} {...register('lost_reason')} />
+            <Input label={t.leads.lostReasonLabel} {...register('lost_reason')} />
           ) : null}
 
-          <Textarea label={ar.leads.notesLabel} rows={3} {...register('notes')} />
+          <Textarea label={t.leads.notesLabel} rows={3} {...register('notes')} />
         </div>
 
         <CustomFieldsSection
@@ -385,10 +393,10 @@ export function LeadFormPage({ tenantRole }: { tenantRole: string | null }) {
             variant="secondary"
             onClick={() => navigate(isEdit && id ? `/leads/${id}` : '/leads')}
           >
-            {ar.leads.cancelButton}
+            {t.leads.cancelButton}
           </Button>
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? ar.common.saving : ar.leads.saveButton}
+            {isSubmitting ? t.common.saving : t.leads.saveButton}
           </Button>
         </div>
       </form>

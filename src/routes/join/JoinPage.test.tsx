@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 
 /**
  * The join page accepts an invitation exactly once.
@@ -101,15 +101,16 @@ describe('the join page', () => {
         })
     );
     renderPage();
-    await waitFor(() => expect(screen.getByText(ar.join.joining)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(t.join.joining)).toBeTruthy());
     release('member-1');
-    await waitFor(() => expect(assign).toHaveBeenCalledWith('/overview'));
+    // A new member lands on النهاردة, the first screen of every role, not on the dashboard.
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('/today'));
   });
 
   it('explains why an account cannot join a second company', async () => {
     acceptInvite.mockRejectedValueOnce({ code: '42501', message: 'account_in_another_tenant' });
     renderPage();
-    await waitFor(() => expect(screen.getByText(ar.join.accountInAnotherCompany)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(t.join.accountInAnotherCompany)).toBeTruthy());
     expect(screen.queryByText('account_in_another_tenant')).toBeNull();
     expect(acceptInvite).toHaveBeenCalledTimes(1);
     expect(assign).not.toHaveBeenCalled();
@@ -120,7 +121,7 @@ describe('the join page', () => {
       throw new Error('invite_used');
     });
     renderPage();
-    await waitFor(() => expect(screen.getByText(ar.join.used)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(t.join.used)).toBeTruthy());
     expect(acceptInvite).toHaveBeenCalledTimes(1);
   });
 
@@ -129,10 +130,10 @@ describe('the join page', () => {
     previewInvite.mockResolvedValueOnce(null);
     renderPage();
 
-    await waitFor(() => expect(screen.getByText(ar.join.notFound)).toBeTruthy());
-    expect(screen.queryByText(ar.join.loadingInvite)).toBeNull();
-    expect(screen.queryByRole('button', { name: ar.join.signInButton })).toBeNull();
-    expect(screen.queryByRole('button', { name: ar.join.signUpButton })).toBeNull();
+    await waitFor(() => expect(screen.getByText(t.join.notFound)).toBeTruthy());
+    expect(screen.queryByText(t.join.loadingInvite)).toBeNull();
+    expect(screen.queryByRole('button', { name: t.join.signInButton })).toBeNull();
+    expect(screen.queryByRole('button', { name: t.join.signUpButton })).toBeNull();
     expect(acceptInvite).not.toHaveBeenCalled();
   });
 
@@ -144,9 +145,9 @@ describe('the join page', () => {
     });
     renderPage();
 
-    await waitFor(() => expect(screen.getByText(ar.join.notFound)).toBeTruthy());
-    expect(screen.queryByText(ar.join.loadingInvite)).toBeNull();
-    expect(screen.queryByRole('button', { name: ar.join.signInButton })).toBeNull();
+    await waitFor(() => expect(screen.getByText(t.join.notFound)).toBeTruthy());
+    expect(screen.queryByText(t.join.loadingInvite)).toBeNull();
+    expect(screen.queryByRole('button', { name: t.join.signInButton })).toBeNull();
   });
 
   it('does not call a good link wrong when the check itself failed', async () => {
@@ -154,9 +155,9 @@ describe('the join page', () => {
     previewInvite.mockRejectedValueOnce({ message: 'Failed to fetch' });
     renderPage();
 
-    await waitFor(() => expect(screen.getByText(ar.join.failed)).toBeTruthy());
-    expect(screen.queryByText(ar.join.notFound)).toBeNull();
-    expect(screen.queryByText(ar.join.loadingInvite)).toBeNull();
+    await waitFor(() => expect(screen.getByText(t.join.failed)).toBeTruthy());
+    expect(screen.queryByText(t.join.notFound)).toBeNull();
+    expect(screen.queryByText(t.join.loadingInvite)).toBeNull();
   });
 
   it('keeps the way in for a live invitation', async () => {
@@ -165,7 +166,7 @@ describe('the join page', () => {
 
     await waitFor(() => expect(screen.getByText(/شركة اختبار/)).toBeTruthy());
     // These are links that look like buttons: one control, one tab stop.
-    expect(screen.getByRole('link', { name: ar.join.signInButton })).toBeTruthy();
-    expect(screen.getByRole('link', { name: ar.join.signUpButton })).toBeTruthy();
+    expect(screen.getByRole('link', { name: t.join.signInButton })).toBeTruthy();
+    expect(screen.getByRole('link', { name: t.join.signUpButton })).toBeTruthy();
   });
 });

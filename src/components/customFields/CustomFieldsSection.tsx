@@ -1,4 +1,4 @@
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { Input } from '../ui/Input';
 import { SearchableSelect } from '../ui/SearchableSelect';
 import type {
@@ -17,7 +17,7 @@ interface CustomFieldsSectionProps {
 
 function errorLabel(code: string | undefined): string | undefined {
   if (!code) return undefined;
-  return ar.customFields.valueErrors[code as keyof typeof ar.customFields.valueErrors];
+  return t.customFields.valueErrors[code as keyof typeof t.customFields.valueErrors];
 }
 
 export function CustomFieldsSection({
@@ -32,7 +32,7 @@ export function CustomFieldsSection({
   return (
     <div className="space-y-4">
       <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-blue-600">
-        {ar.customFields.sectionTitle}
+        {t.customFields.sectionTitle}
       </h3>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {fields.map((field) => {
@@ -51,7 +51,7 @@ export function CustomFieldsSection({
                 onChange={(next) => onChange(field.id, next)}
                 error={error}
                 options={[
-                  { value: '', label: ar.common.none },
+                  { value: '', label: t.common.none },
                   ...field.options.map((option) => ({ value: option, label: option })),
                 ]}
               />

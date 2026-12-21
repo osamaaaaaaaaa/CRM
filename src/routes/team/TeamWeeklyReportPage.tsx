@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import { formatCairoDate } from '../../lib/format';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
@@ -22,11 +22,7 @@ import { downloadBlob } from '../../features/accounting/files';
 import { Button } from '../../components/ui/Button';
 import { ArrowBackIcon } from '../../components/ui/Icons';
 import { useToast } from '../../components/ui/useToast';
-import {
-  ErrorState,
-  LoadingState,
-  NoPermissionState,
-} from '../../components/ui/StateView';
+import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui/StateView';
 
 /**
  * تقرير الأسبوع: the week in sentences, for the manager.
@@ -47,7 +43,7 @@ export function TeamWeeklyReportPage() {
   const teamQuery = useTeamQuery();
 
   const rows = useMemo(
-    () => toTeamRows(performanceQuery.data, teamQuery.data, now, ar.performance.unnamed),
+    () => toTeamRows(performanceQuery.data, teamQuery.data, now, t.performance.unnamed),
     [performanceQuery.data, teamQuery.data, now]
   );
   const scores = useMemo(() => scoreTeam(rows), [rows]);
@@ -58,7 +54,7 @@ export function TeamWeeklyReportPage() {
       stalled: performanceQuery.data?.stalled,
       fromKey: bounds.fromKey,
       toKey: bounds.toKey,
-      periodLabel: fillTemplate(ar.performance.weekly.periodLabel, {
+      periodLabel: fillTemplate(t.performance.weekly.periodLabel, {
         from: formatCairoDate(bounds.fromKey),
         to: formatCairoDate(bounds.toKey),
       }),
@@ -87,9 +83,9 @@ export function TeamWeeklyReportPage() {
   async function copyReport() {
     try {
       await navigator.clipboard.writeText(text);
-      notify(ar.performance.weekly.copied);
+      notify(t.performance.weekly.copied);
     } catch {
-      notify(ar.performance.weekly.copyFailed);
+      notify(t.performance.weekly.copyFailed);
     }
   }
 
@@ -97,11 +93,11 @@ export function TeamWeeklyReportPage() {
     try {
       downloadBlob(
         new Blob([text], { type: 'text/plain;charset=utf-8' }),
-        `${ar.performance.weekly.title}-${bounds.fromKey}.txt`
+        `${t.performance.weekly.title}-${bounds.fromKey}.txt`
       );
-      notify(ar.performance.report.exported);
+      notify(t.performance.report.exported);
     } catch {
-      notify(ar.performance.report.exportFailed);
+      notify(t.performance.report.exportFailed);
     }
   }
 
@@ -112,19 +108,19 @@ export function TeamWeeklyReportPage() {
         className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:underline"
       >
         <ArrowBackIcon />
-        {ar.performance.member.back}
+        {t.performance.member.back}
       </Link>
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-lg font-bold text-slate-900">{ar.performance.weekly.title}</h1>
-          <p className="text-xs text-slate-500">{ar.performance.weekly.subtitle}</p>
+          <h1 className="text-lg font-bold text-slate-900">{t.performance.weekly.title}</h1>
+          <p className="text-xs text-slate-500">{t.performance.weekly.subtitle}</p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <Button
             variant="secondary"
             size="sm"
-            aria-label={ar.performance.weekly.prevWeek}
+            aria-label={t.performance.weekly.prevWeek}
             onClick={() => setWeekKey((key) => shiftWeekKey(key, -1))}
           >
             <span className="rtl:-scale-x-100">›</span>
@@ -135,15 +131,19 @@ export function TeamWeeklyReportPage() {
           <Button
             variant="secondary"
             size="sm"
-            aria-label={ar.performance.weekly.nextWeek}
+            aria-label={t.performance.weekly.nextWeek}
             disabled={weekKey >= thisWeek}
             onClick={() => setWeekKey((key) => shiftWeekKey(key, 1))}
           >
             <span className="rtl:-scale-x-100">‹</span>
           </Button>
           {weekKey !== shiftWeekKey(thisWeek, -1) ? (
-            <Button variant="ghost" size="sm" onClick={() => setWeekKey(shiftWeekKey(thisWeek, -1))}>
-              {ar.performance.weekly.lastWeek}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setWeekKey(shiftWeekKey(thisWeek, -1))}
+            >
+              {t.performance.weekly.lastWeek}
             </Button>
           ) : null}
         </div>
@@ -151,7 +151,10 @@ export function TeamWeeklyReportPage() {
 
       <article className="crm-card rounded-xl p-5">
         {report.rendered.sections.map((section) => (
-          <div key={section.key} className="border-t border-slate-100 py-3 first:border-t-0 first:pt-0">
+          <div
+            key={section.key}
+            className="border-t border-slate-100 py-3 first:border-t-0 first:pt-0"
+          >
             <h2 className="text-xs font-bold text-slate-500">{section.title}</h2>
             {section.lines.map((line, index) => (
               <p
@@ -167,24 +170,24 @@ export function TeamWeeklyReportPage() {
 
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="secondary" size="sm" onClick={() => void copyReport()}>
-          {ar.performance.weekly.copy}
+          {t.performance.weekly.copy}
         </Button>
         <Button variant="secondary" size="sm" onClick={downloadReport}>
-          {ar.performance.weekly.download}
+          {t.performance.weekly.download}
         </Button>
       </div>
 
       <div className="crm-card rounded-xl border-t-3 border-t-emerald-500 p-4">
-        <h2 className="text-sm font-bold text-slate-900">{ar.performance.weekly.groundTitle}</h2>
+        <h2 className="text-sm font-bold text-slate-900">{t.performance.weekly.groundTitle}</h2>
         <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
-          {ar.performance.weekly.ground}
+          {t.performance.weekly.ground}
         </p>
       </div>
 
       <div className="crm-card rounded-xl border-t-3 border-t-amber-500 p-4">
-        <h2 className="text-sm font-bold text-slate-900">{ar.performance.weekly.arrivalTitle}</h2>
+        <h2 className="text-sm font-bold text-slate-900">{t.performance.weekly.arrivalTitle}</h2>
         <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
-          {ar.performance.weekly.arrival}
+          {t.performance.weekly.arrival}
         </p>
       </div>
     </section>

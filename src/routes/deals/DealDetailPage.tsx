@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDate, formatCairoDateTime, formatMoneyEGP } from '../../lib/format';
 import { useDealCommissionQuery } from '../../features/commissions/queries';
@@ -104,7 +104,7 @@ export function DealDetailPage({
     setActionError(null);
     try {
       await deleteDeal.mutateAsync(deal.id);
-      notify(ar.common.toastDeleted);
+      notify(t.common.toastDeleted);
       navigate('/deals', { replace: true });
     } catch (error) {
       setActionError(mapErrorToArabic(error, 'save'));
@@ -120,7 +120,7 @@ export function DealDetailPage({
           className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
         >
           <ArrowBackIcon />
-          <span>{ar.deals.backToDeals}</span>
+          <span>{t.deals.backToDeals}</span>
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -135,7 +135,7 @@ export function DealDetailPage({
             }}
           >
             <QuotationsIcon />
-            {ar.quotations.addButton}
+            {t.quotations.addButton}
           </Button>
           <Button
             variant="secondary"
@@ -148,15 +148,15 @@ export function DealDetailPage({
             }}
           >
             <InvoicesIcon />
-            {ar.invoices.addButton}
+            {t.invoices.addButton}
           </Button>
           <Button variant="secondary" size="sm" onClick={() => navigate(`/deals/${deal.id}/edit`)}>
             <EditIcon />
-            {ar.common.edit}
+            {t.common.edit}
           </Button>
           <Button variant="danger" size="sm" onClick={() => setDeleteOpen(true)}>
             <TrashIcon />
-            {ar.common.delete}
+            {t.common.delete}
           </Button>
           <ReminderLauncher kind="deal" recordId={deal.id} recordName={deal.title} />
           <WhatsAppLauncher
@@ -181,7 +181,7 @@ export function DealDetailPage({
               <PriorityBadge priority={deal.priority} />
             </div>
             <p className="text-xs text-slate-500">
-              {currentStage?.name} ({ar.deals.probabilityPrefix}: {currentStage?.probability ?? 0}
+              {currentStage?.name} ({t.deals.probabilityPrefix}: {currentStage?.probability ?? 0}
               %)
             </p>
           </div>
@@ -192,7 +192,7 @@ export function DealDetailPage({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
           <div className="space-y-1">
-            <p className="text-slate-400">{ar.deals.companyLabel}</p>
+            <p className="text-slate-400">{t.deals.companyLabel}</p>
             {company ? (
               <Link
                 to={`/companies/${company.id}`}
@@ -205,7 +205,7 @@ export function DealDetailPage({
             )}
           </div>
           <div className="space-y-1">
-            <p className="text-slate-400">{ar.deals.contactLabel}</p>
+            <p className="text-slate-400">{t.deals.contactLabel}</p>
             {contact ? (
               <Link
                 to={`/contacts/${contact.id}`}
@@ -218,20 +218,20 @@ export function DealDetailPage({
             )}
           </div>
           <div className="space-y-1">
-            <p className="text-slate-400">{ar.deals.expectedCloseLabel}</p>
+            <p className="text-slate-400">{t.deals.expectedCloseLabel}</p>
             <p className="font-medium text-slate-800">
               {formatCairoDate(deal.expected_close_date)}
             </p>
           </div>
           <div className="space-y-1">
-            <p className="text-slate-400">{ar.common.createdAt}</p>
+            <p className="text-slate-400">{t.common.createdAt}</p>
             <p className="text-slate-600">{formatCairoDateTime(deal.created_at)}</p>
           </div>
         </div>
 
         {deal.notes ? (
           <div className="border-t border-slate-100 pt-4 space-y-1.5">
-            <p className="text-xs font-semibold text-slate-500">{ar.deals.notesLabel}</p>
+            <p className="text-xs font-semibold text-slate-500">{t.deals.notesLabel}</p>
             <p className="text-xs leading-relaxed text-slate-700 whitespace-pre-wrap">
               {deal.notes}
             </p>
@@ -241,7 +241,7 @@ export function DealDetailPage({
 
       {/* Where the deal stands: one click moves it, and the stage row says so. */}
       <div className="crm-card animate-card-rise rounded-xl p-4 space-y-3">
-        <p className="text-xs font-bold text-slate-500">{ar.deals.stageProgressTitle}</p>
+        <p className="text-xs font-bold text-slate-500">{t.deals.stageProgressTitle}</p>
         <div className="flex flex-wrap gap-2">
           {stages.map((st) => {
             const isCurrent = st.id === deal.stage_id;
@@ -252,7 +252,7 @@ export function DealDetailPage({
                 onClick={() => {
                   void (async () => {
                     await updateDeal.mutateAsync({ id: deal.id, patch: { stage_id: st.id } });
-                    notify(ar.common.toastStageMoved);
+                    notify(t.common.toastStageMoved);
                     // A stage move is exactly the event a rule waits for.
                     void runAutomations();
                   })();
@@ -285,8 +285,8 @@ export function DealDetailPage({
       {/* Tools come after the record: nothing here is the reason the page was opened. */}
       <div className="space-y-3 pt-1">
         <div className="space-y-1">
-          <h3 className="text-sm font-bold text-slate-900">{ar.deals.toolsTitle}</h3>
-          <p className="text-xs text-slate-500">{ar.deals.toolsHint}</p>
+          <h3 className="text-sm font-bold text-slate-900">{t.deals.toolsTitle}</h3>
+          <p className="text-xs text-slate-500">{t.deals.toolsHint}</p>
         </div>
         {isEnabled('units') ? (
           <MatchPanel
@@ -313,7 +313,7 @@ export function DealDetailPage({
         <FollowUpLog
           kind="deal"
           recordId={deal.id}
-          title={ar.contacts.linkedActivitiesTitle}
+          title={t.contacts.linkedActivitiesTitle}
           fullLogHref={`/activities/new?dealId=${deal.id}`}
           canWrite={canWriteFollowUp(tenantRole)}
           currentUserId={currentUserId}
@@ -324,24 +324,20 @@ export function DealDetailPage({
         <section className="crm-card rounded-xl p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
-              <h3 className="text-sm font-bold text-slate-900">{ar.deals.commissionSection}</h3>
+              <h3 className="text-sm font-bold text-slate-900">{t.deals.commissionSection}</h3>
               <p className="mt-0.5 text-xs text-slate-500">
                 {formatMoneyEGP(commissionQuery.data.expected_minor)}
                 {' · '}
-                {
-                  ar.commissions.statuses[
-                    commissionQuery.data.status as 'expected' | 'due' | 'paid'
-                  ]
-                }
+                {t.commissions.statuses[commissionQuery.data.status as 'expected' | 'due' | 'paid']}
                 {' · '}
-                {ar.commissions.rateLabel}: {formatRateBp(commissionQuery.data.rate_bp)}
+                {t.commissions.rateLabel}: {formatRateBp(commissionQuery.data.rate_bp)}
               </p>
             </div>
             <Link
               to={`/commissions?focus=${commissionQuery.data.id}`}
               className="text-xs font-semibold text-blue-700 hover:underline"
             >
-              {ar.commissions.sheetEditTitle}
+              {t.commissions.sheetEditTitle}
             </Link>
           </div>
         </section>
@@ -349,8 +345,8 @@ export function DealDetailPage({
 
       <ConfirmDialog
         open={deleteOpen}
-        title={ar.deals.deleteConfirmTitle}
-        message={ar.deals.deleteConfirmMessage}
+        title={t.deals.deleteConfirmTitle}
+        message={t.deals.deleteConfirmMessage}
         isPending={deleteDeal.isPending}
         onConfirm={() => void handleDelete()}
         onCancel={() => setDeleteOpen(false)}

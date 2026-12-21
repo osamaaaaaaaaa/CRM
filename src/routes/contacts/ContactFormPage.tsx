@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { CITY_OPTIONS, SOURCE_OPTIONS } from '../../lib/options';
 import { zodResolver } from '../../lib/zodResolver';
@@ -21,15 +21,15 @@ import { ArrowBackIcon } from '../../components/ui/Icons';
 import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui/StateView';
 
 const contactSchema = z.object({
-  name: z.string().trim().min(1, ar.validation.required).max(160),
+  name: z.string().trim().min(1, t.validation.required).max(160),
   company_id: z.string(),
   job_title: z.string().trim(),
-  phone: z.string().trim().refine(isPhoneInput, ar.validation.invalidPhone),
-  whatsapp: z.string().trim().refine(isPhoneInput, ar.validation.invalidPhone),
+  phone: z.string().trim().refine(isPhoneInput, t.validation.invalidPhone),
+  whatsapp: z.string().trim().refine(isPhoneInput, t.validation.invalidPhone),
   email: z
     .string()
     .trim()
-    .refine((v) => v === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), ar.validation.invalidEmail),
+    .refine((v) => v === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), t.validation.invalidEmail),
   city: z.string(),
   source: z.string(),
   notes: z.string().trim(),
@@ -103,7 +103,7 @@ export function ContactFormPage() {
   }
 
   const companyOptions = [
-    { value: '', label: ar.common.none },
+    { value: '', label: t.common.none },
     ...(companiesQuery.data ?? []).map((c) => ({ value: c.id, label: c.name })),
   ];
 
@@ -124,11 +124,11 @@ export function ContactFormPage() {
     try {
       if (isEdit && id) {
         await updateContact.mutateAsync({ id, patch: payload });
-        notify(ar.common.toastSaved);
+        notify(t.common.toastSaved);
         navigate(`/contacts/${id}`);
       } else {
         const created = await createContact.mutateAsync(payload);
-        notify(ar.common.toastCreated);
+        notify(t.common.toastCreated);
         navigate(`/contacts/${created.id}`);
       }
     } catch (error) {
@@ -144,10 +144,10 @@ export function ContactFormPage() {
           className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
         >
           <ArrowBackIcon />
-          <span>{ar.contacts.backToContacts}</span>
+          <span>{t.contacts.backToContacts}</span>
         </Link>
         <h2 className="text-base font-bold text-slate-900">
-          {isEdit ? ar.contacts.editPageTitle : ar.contacts.newPageTitle}
+          {isEdit ? t.contacts.editPageTitle : t.contacts.newPageTitle}
         </h2>
       </div>
 
@@ -158,31 +158,31 @@ export function ContactFormPage() {
       >
         <div className="space-y-4">
           <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-blue-600">
-            {ar.contacts.sectionIdentity}
+            {t.contacts.sectionIdentity}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <Input
-              label={ar.contacts.nameLabel}
+              label={t.contacts.nameLabel}
               error={errors.name?.message}
               {...register('name')}
             />
             <SearchableSelect
-              label={ar.contacts.companyLabel}
+              label={t.contacts.companyLabel}
               value={watch('company_id')}
               onChange={(v) => setValue('company_id', v)}
               options={companyOptions}
             />
-            <Input label={ar.contacts.jobTitleLabel} {...register('job_title')} />
+            <Input label={t.contacts.jobTitleLabel} {...register('job_title')} />
           </div>
         </div>
 
         <div className="space-y-4">
           <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-blue-600">
-            {ar.contacts.sectionChannels}
+            {t.contacts.sectionChannels}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
-              label={ar.contacts.phoneLabel}
+              label={t.contacts.phoneLabel}
               type="tel"
               dir="ltr"
               placeholder="01012345678"
@@ -190,7 +190,7 @@ export function ContactFormPage() {
               {...register('phone')}
             />
             <Input
-              label={ar.contacts.whatsappLabel}
+              label={t.contacts.whatsappLabel}
               type="tel"
               dir="ltr"
               placeholder="01012345678"
@@ -198,32 +198,32 @@ export function ContactFormPage() {
               {...register('whatsapp')}
             />
             <Input
-              label={ar.contacts.emailLabel}
+              label={t.contacts.emailLabel}
               type="email"
               dir="ltr"
               error={errors.email?.message}
               {...register('email')}
             />
             <SearchableSelect
-              label={ar.contacts.cityLabel}
+              label={t.contacts.cityLabel}
               value={watch('city')}
               onChange={(v) => setValue('city', v)}
-              options={[{ value: '', label: ar.common.none }, ...CITY_OPTIONS]}
+              options={[{ value: '', label: t.common.none }, ...CITY_OPTIONS]}
             />
           </div>
         </div>
 
         <div className="space-y-4">
           <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-blue-600">
-            {ar.contacts.sectionNotes}
+            {t.contacts.sectionNotes}
           </h3>
           <SearchableSelect
-            label={ar.contacts.sourceLabel}
+            label={t.contacts.sourceLabel}
             value={watch('source')}
             onChange={(v) => setValue('source', v)}
-            options={[{ value: '', label: ar.common.none }, ...SOURCE_OPTIONS]}
+            options={[{ value: '', label: t.common.none }, ...SOURCE_OPTIONS]}
           />
-          <Textarea label={ar.contacts.notesLabel} rows={3} {...register('notes')} />
+          <Textarea label={t.contacts.notesLabel} rows={3} {...register('notes')} />
         </div>
 
         {serverError ? <p className="text-xs font-medium text-rose-600">{serverError}</p> : null}
@@ -233,10 +233,10 @@ export function ContactFormPage() {
             variant="secondary"
             onClick={() => navigate(isEdit && id ? `/contacts/${id}` : '/contacts')}
           >
-            {ar.common.cancel}
+            {t.common.cancel}
           </Button>
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? ar.common.saving : ar.common.save}
+            {isSubmitting ? t.common.saving : t.common.save}
           </Button>
         </div>
       </form>

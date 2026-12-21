@@ -58,16 +58,23 @@ export function IntegrationsPage({ tenantRole }: { tenantRole: string | null }) 
     if (state.status === 'error') {
       return { label: copy.statuses.error, hint: copy.statusHints.error, tone: 'warn' };
     }
-    return { label: copy.statuses.not_connected, hint: copy.statusHints.not_connected, tone: 'off' };
+    return {
+      label: copy.statuses.not_connected,
+      hint: copy.statusHints.not_connected,
+      tone: 'off',
+    };
   }
 
   /** Sends the ask and keeps the copyable text for the channel the customer already uses. */
   async function sendRequest(def: IntegrationDef) {
     setSending(true);
     try {
-      await requestActivation(def.id, fillTemplate(copy.sheet.requestNeed, {
-        need: copy.needs[def.id as keyof typeof copy.needs],
-      }));
+      await requestActivation(
+        def.id,
+        fillTemplate(copy.sheet.requestNeed, {
+          need: copy.needs[def.id as keyof typeof copy.needs],
+        })
+      );
       notify(copy.sheet.sent);
       setRequestFor(null);
     } catch {

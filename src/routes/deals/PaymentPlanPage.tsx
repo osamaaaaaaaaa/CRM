@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { DateField } from '../../components/ui/DateField';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatMoneyEGP, minorToEgpInput, parseEgpToMinor } from '../../lib/format';
 import { fillTemplate } from '../../lib/template';
@@ -28,15 +28,15 @@ import { useToast } from '../../components/ui/useToast';
 import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui/StateView';
 
 const FREQUENCY_LABELS: Record<PlanFrequency, string> = {
-  monthly: ar.paymentPlans.frequencies.monthly,
-  quarterly: ar.paymentPlans.frequencies.quarterly,
-  yearly: ar.paymentPlans.frequencies.yearly,
+  monthly: t.paymentPlans.frequencies.monthly,
+  quarterly: t.paymentPlans.frequencies.quarterly,
+  yearly: t.paymentPlans.frequencies.yearly,
 };
 
 function vatOptions(rateBp: number) {
   return [
-    { value: 0, label: ar.paymentPlans.vatOptions.none },
-    { value: rateBp, label: fillTemplate(ar.invoices.vatWithRate, { rate: rateBp / 100 }) },
+    { value: 0, label: t.paymentPlans.vatOptions.none },
+    { value: rateBp, label: fillTemplate(t.invoices.vatWithRate, { rate: rateBp / 100 }) },
   ];
 }
 
@@ -123,14 +123,14 @@ export function PaymentPlanPage() {
 
   const fieldErrors: Record<string, string> = {};
   if (totalMinor === null || totalMinor <= 0)
-    fieldErrors.total = ar.paymentPlans.errors.invalidTotal;
+    fieldErrors.total = t.paymentPlans.errors.invalidTotal;
   if (downMinor === null || (totalMinor !== null && downMinor >= totalMinor)) {
-    fieldErrors.down = ar.paymentPlans.errors.invalidDownPayment;
+    fieldErrors.down = t.paymentPlans.errors.invalidDownPayment;
   }
   if (!Number.isInteger(count) || count < 1 || count > MAX_INSTALLMENTS) {
-    fieldErrors.count = ar.paymentPlans.errors.invalidCount;
+    fieldErrors.count = t.paymentPlans.errors.invalidCount;
   }
-  if (!state.startDate) fieldErrors.startDate = ar.paymentPlans.errors.invalidStart;
+  if (!state.startDate) fieldErrors.startDate = t.paymentPlans.errors.invalidStart;
   if (
     totalMinor !== null &&
     downMinor !== null &&
@@ -138,7 +138,7 @@ export function PaymentPlanPage() {
     count >= 1 &&
     totalMinor - downMinor < count
   ) {
-    fieldErrors.count = ar.paymentPlans.errors.tooSmall;
+    fieldErrors.count = t.paymentPlans.errors.tooSmall;
   }
 
   const input: PaymentPlanInput = {
@@ -170,10 +170,10 @@ export function PaymentPlanPage() {
     try {
       if (plan) {
         await replacePlan.mutateAsync({ planId: plan.id, input });
-        notify(ar.paymentPlans.toastReplaced);
+        notify(t.paymentPlans.toastReplaced);
       } else {
         await createPlan.mutateAsync(input);
-        notify(ar.paymentPlans.toastCreated);
+        notify(t.paymentPlans.toastCreated);
       }
       navigate(`/deals/${dealId}`);
     } catch (error) {
@@ -191,16 +191,16 @@ export function PaymentPlanPage() {
           className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
         >
           <ArrowBackIcon />
-          <span>{ar.paymentPlans.backToDeal}</span>
+          <span>{t.paymentPlans.backToDeal}</span>
         </Link>
         <p className="text-xs text-slate-500">{deal.title}</p>
       </div>
 
       <div>
         <h1 className="text-lg font-bold text-slate-900">
-          {plan ? ar.paymentPlans.editPageTitle : ar.paymentPlans.newPageTitle}
+          {plan ? t.paymentPlans.editPageTitle : t.paymentPlans.newPageTitle}
         </h1>
-        <p className="text-xs text-slate-500">{ar.paymentPlans.subtitle}</p>
+        <p className="text-xs text-slate-500">{t.paymentPlans.subtitle}</p>
       </div>
 
       {actionError ? (
@@ -211,27 +211,27 @@ export function PaymentPlanPage() {
 
       {locked ? (
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-800">
-          {ar.paymentPlans.lockNotice}
+          {t.paymentPlans.lockNotice}
         </div>
       ) : null}
 
       <div className="crm-card rounded-xl p-6 space-y-4">
-        <h2 className="text-sm font-bold text-slate-900">{ar.paymentPlans.sectionMoney}</h2>
+        <h2 className="text-sm font-bold text-slate-900">{t.paymentPlans.sectionMoney}</h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Input
-            label={ar.paymentPlans.totalLabel}
+            label={t.paymentPlans.totalLabel}
             name="total"
             inputMode="decimal"
-            suffix={ar.common.egpUnit}
+            suffix={t.common.egpUnit}
             value={state.total}
             onChange={(event) => patch({ total: event.target.value })}
             error={submitted ? fieldErrors.total : undefined}
           />
           <Input
-            label={ar.paymentPlans.downPaymentLabel}
+            label={t.paymentPlans.downPaymentLabel}
             name="down"
             inputMode="decimal"
-            suffix={ar.common.egpUnit}
+            suffix={t.common.egpUnit}
             value={state.down}
             onChange={(event) => patch({ down: event.target.value })}
             error={submitted ? fieldErrors.down : undefined}
@@ -243,7 +243,7 @@ export function PaymentPlanPage() {
               htmlFor="vatRate"
               className="block text-xs font-medium text-slate-700 text-start"
             >
-              {ar.paymentPlans.vatLabel}
+              {t.paymentPlans.vatLabel}
             </label>
             <select
               id="vatRate"
@@ -260,7 +260,7 @@ export function PaymentPlanPage() {
             </select>
           </div>
           <Textarea
-            label={ar.paymentPlans.notesLabel}
+            label={t.paymentPlans.notesLabel}
             name="notes"
             rows={2}
             value={state.notes}
@@ -270,10 +270,10 @@ export function PaymentPlanPage() {
       </div>
 
       <div className="crm-card rounded-xl p-6 space-y-4">
-        <h2 className="text-sm font-bold text-slate-900">{ar.paymentPlans.sectionSchedule}</h2>
+        <h2 className="text-sm font-bold text-slate-900">{t.paymentPlans.sectionSchedule}</h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <Input
-            label={ar.paymentPlans.countLabel}
+            label={t.paymentPlans.countLabel}
             name="count"
             inputMode="numeric"
             value={state.count}
@@ -285,7 +285,7 @@ export function PaymentPlanPage() {
               htmlFor="frequency"
               className="block text-xs font-medium text-slate-700 text-start"
             >
-              {ar.paymentPlans.frequencyLabel}
+              {t.paymentPlans.frequencyLabel}
             </label>
             <select
               id="frequency"
@@ -302,28 +302,28 @@ export function PaymentPlanPage() {
             </select>
           </div>
           <DateField
-            label={ar.paymentPlans.startDateLabel}
+            label={t.paymentPlans.startDateLabel}
             value={state.startDate}
             onChange={(day) => patch({ startDate: day })}
             error={submitted ? fieldErrors.startDate : undefined}
           />
         </div>
-        <p className="text-[11px] text-slate-500">{ar.paymentPlans.noBackgroundJob}</p>
+        <p className="text-[11px] text-slate-500">{t.paymentPlans.noBackgroundJob}</p>
       </div>
 
       <div className="crm-card rounded-xl p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-bold text-slate-900">{ar.paymentPlans.sectionPreview}</h2>
+          <h2 className="text-sm font-bold text-slate-900">{t.paymentPlans.sectionPreview}</h2>
           {preview.rows.length > 0 ? (
             <p className="text-[11px] text-slate-500 tabular-nums">
-              {fillTemplate(ar.paymentPlans.previewRows, { count: preview.rows.length })}
+              {fillTemplate(t.paymentPlans.previewRows, { count: preview.rows.length })}
             </p>
           ) : null}
         </div>
-        <p className="text-[11px] text-slate-500">{ar.paymentPlans.previewHint}</p>
+        <p className="text-[11px] text-slate-500">{t.paymentPlans.previewHint}</p>
 
         {preview.rows.length === 0 ? (
-          <p className="py-6 text-center text-xs text-slate-400">{ar.paymentPlans.previewEmpty}</p>
+          <p className="py-6 text-center text-xs text-slate-400">{t.paymentPlans.previewEmpty}</p>
         ) : (
           <>
             <div className="max-h-80 overflow-auto rounded-lg border border-slate-200">
@@ -331,21 +331,21 @@ export function PaymentPlanPage() {
                 <thead className="sticky top-0 bg-slate-50">
                   <tr className="text-slate-500">
                     <th className="px-3 py-2 text-start font-medium">
-                      {ar.paymentPlans.columns.seq}
+                      {t.paymentPlans.columns.seq}
                     </th>
                     <th className="px-3 py-2 text-start font-medium">
-                      {ar.paymentPlans.columns.dueDate}
+                      {t.paymentPlans.columns.dueDate}
                     </th>
                     <th className="px-3 py-2 text-start font-medium">
-                      {ar.paymentPlans.columns.amount}
+                      {t.paymentPlans.columns.amount}
                     </th>
                     {state.vatRateBp > 0 ? (
                       <th className="px-3 py-2 text-start font-medium">
-                        {ar.paymentPlans.columns.vat}
+                        {t.paymentPlans.columns.vat}
                       </th>
                     ) : null}
                     <th className="px-3 py-2 text-start font-medium">
-                      {ar.paymentPlans.columns.total}
+                      {t.paymentPlans.columns.total}
                     </th>
                   </tr>
                 </thead>
@@ -354,8 +354,8 @@ export function PaymentPlanPage() {
                     <tr key={row.seq} className="border-t border-slate-100">
                       <td className="px-3 py-2 font-medium text-slate-800">
                         {row.kind === 'down_payment'
-                          ? ar.paymentPlans.rowLabelDown
-                          : fillTemplate(ar.paymentPlans.rowLabel, {
+                          ? t.paymentPlans.rowLabelDown
+                          : fillTemplate(t.paymentPlans.rowLabel, {
                               n: row.seq,
                               count: count,
                             })}
@@ -380,13 +380,13 @@ export function PaymentPlanPage() {
 
             <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-600 tabular-nums">
               <span>
-                {fillTemplate(ar.paymentPlans.previewTotal, {
+                {fillTemplate(t.paymentPlans.previewTotal, {
                   amount: formatMoneyEGP(preview.netTotalMinor),
                 })}
               </span>
               {state.vatRateBp > 0 ? (
                 <span>
-                  {fillTemplate(ar.paymentPlans.previewVatTotal, {
+                  {fillTemplate(t.paymentPlans.previewVatTotal, {
                     amount: formatMoneyEGP(previewTotalWithVat),
                   })}
                 </span>
@@ -397,10 +397,10 @@ export function PaymentPlanPage() {
 
         <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-4">
           <Button variant="secondary" size="sm" onClick={() => navigate(`/deals/${dealId}`)}>
-            {ar.common.cancel}
+            {t.common.cancel}
           </Button>
           <Button size="sm" onClick={() => void handleSubmit()} disabled={saving || locked}>
-            {plan ? ar.paymentPlans.saveEditButton : ar.paymentPlans.saveButton}
+            {plan ? t.paymentPlans.saveEditButton : t.paymentPlans.saveButton}
           </Button>
         </div>
       </div>

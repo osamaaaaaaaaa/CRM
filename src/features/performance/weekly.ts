@@ -2,7 +2,7 @@
  * تقرير الأسبوع: the manager's weekly read, in sentences.
  *
  * There is no language model anywhere in this file. Every sentence is a template from
- * `i18n/ar.ts`, and every blank in it is filled from `WeeklyFacts`, which is counted from the
+ * `i18n/t.ts`, and every blank in it is filled from `WeeklyFacts`, which is counted from the
  * same payload the screen shows. The renderer does no arithmetic of its own: a number it prints
  * is a field of the facts, so a figure that is not in the data has nowhere to come from.
  *
@@ -10,7 +10,7 @@
  * the finished report must appear in the facts it was rendered from. A hand-written number in a
  * template fails the test instead of reaching the manager.
  */
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import { countPhrase } from '../../lib/plural';
 import { formatMoneyEGP } from '../../lib/format';
@@ -70,7 +70,7 @@ const SHOWN_GAPS = 3;
 const SHOWN_STALLED = 3;
 
 function nameOf(rows: ReadonlyArray<TeamMemberPerformance>, userId: string): string {
-  return rows.find((row) => row.userId === userId)?.name ?? ar.performance.unnamed;
+  return rows.find((row) => row.userId === userId)?.name ?? t.performance.unnamed;
 }
 
 /** Count the week. Nothing here decides how a sentence reads; that is `weeklyReport`. */
@@ -80,9 +80,7 @@ export function buildWeeklyFacts(input: WeeklyInput): WeeklyFacts {
   const wonMinor = rows.reduce((sum, row) => sum + row.wonMinor, 0);
 
   const countsLeads = rows.some((row) => row.leadsCreated !== undefined);
-  const newLeads = countsLeads
-    ? rows.reduce((sum, row) => sum + (row.leadsCreated ?? 0), 0)
-    : null;
+  const newLeads = countsLeads ? rows.reduce((sum, row) => sum + (row.leadsCreated ?? 0), 0) : null;
 
   const closers = rows.filter((row) => row.dealsWon > 0);
   const topCloserRow = closers.reduce<TeamMemberPerformance | null>(
@@ -154,7 +152,7 @@ export function buildWeeklyFacts(input: WeeklyInput): WeeklyFacts {
             score: bestScore.total,
             dealsWon: bestRow.dealsWon,
             wonValue: formatMoneyEGP(bestRow.wonMinor),
-            metric: topMoverLabel(bestScore) ?? ar.performance.score.notEnough,
+            metric: topMoverLabel(bestScore) ?? t.performance.score.notEnough,
           },
     stalledAvailable: input.stalled !== undefined,
     stalledShown: stalledAll.slice(0, SHOWN_STALLED),
@@ -189,7 +187,7 @@ export interface WeeklyReport {
  * so this function cannot produce a figure the data does not hold.
  */
 export function weeklyReport(facts: WeeklyFacts): WeeklyReport {
-  const weekly = ar.performance.weekly;
+  const weekly = t.performance.weekly;
   const sections: WeeklyReportSection[] = [];
 
   const closedLines: string[] = [];
@@ -198,7 +196,7 @@ export function weeklyReport(facts: WeeklyFacts): WeeklyReport {
   } else {
     closedLines.push(
       fillTemplate(weekly.closedSome, {
-        deals: countPhrase(facts.dealsWon, ar.performance.plural.deals),
+        deals: countPhrase(facts.dealsWon, t.performance.plural.deals),
         value: facts.wonValue,
       })
     );
@@ -207,7 +205,7 @@ export function weeklyReport(facts: WeeklyFacts): WeeklyReport {
         fillTemplate(weekly.closedLead, {
           name: facts.topCloser.name,
           value: facts.topCloser.wonValue,
-          deals: countPhrase(facts.topCloser.dealsWon, ar.performance.plural.deals),
+          deals: countPhrase(facts.topCloser.dealsWon, t.performance.plural.deals),
         })
       );
     }
@@ -219,7 +217,7 @@ export function weeklyReport(facts: WeeklyFacts): WeeklyReport {
   } else {
     closedLines.push(
       fillTemplate(weekly.newLeadsSome, {
-        leads: countPhrase(facts.newLeads, ar.performance.plural.leads),
+        leads: countPhrase(facts.newLeads, t.performance.plural.leads),
       })
     );
   }
@@ -239,7 +237,7 @@ export function weeklyReport(facts: WeeklyFacts): WeeklyReport {
     );
     bestLines.push(
       fillTemplate(weekly.bestWhy, {
-        deals: countPhrase(facts.best.dealsWon, ar.performance.plural.deals),
+        deals: countPhrase(facts.best.dealsWon, t.performance.plural.deals),
         value: facts.best.wonValue,
         metric: facts.best.metric,
       })
@@ -254,9 +252,9 @@ export function weeklyReport(facts: WeeklyFacts): WeeklyReport {
     if (facts.gapLeads > 0 && facts.gapLate > 0) {
       followupLines.push(
         fillTemplate(weekly.followupIntro, {
-          leads: countPhrase(facts.gapLeads, ar.performance.plural.leads),
-          members: countPhrase(facts.gapMembers, ar.performance.plural.members),
-          late: countPhrase(facts.gapLate, ar.performance.plural.followups),
+          leads: countPhrase(facts.gapLeads, t.performance.plural.leads),
+          members: countPhrase(facts.gapMembers, t.performance.plural.members),
+          late: countPhrase(facts.gapLate, t.performance.plural.followups),
         })
       );
     }
@@ -265,22 +263,22 @@ export function weeklyReport(facts: WeeklyFacts): WeeklyReport {
         followupLines.push(
           fillTemplate(weekly.followupMember, {
             name: gap.name,
-            leads: countPhrase(gap.leadsStale, ar.performance.plural.leads),
-            late: countPhrase(gap.overdue, ar.performance.plural.followups),
+            leads: countPhrase(gap.leadsStale, t.performance.plural.leads),
+            late: countPhrase(gap.overdue, t.performance.plural.followups),
           })
         );
       } else if (gap.leadsStale > 0) {
         followupLines.push(
           fillTemplate(weekly.followupMemberLeads, {
             name: gap.name,
-            leads: countPhrase(gap.leadsStale, ar.performance.plural.leads),
+            leads: countPhrase(gap.leadsStale, t.performance.plural.leads),
           })
         );
       } else {
         followupLines.push(
           fillTemplate(weekly.followupMemberLate, {
             name: gap.name,
-            late: countPhrase(gap.overdue, ar.performance.plural.followups),
+            late: countPhrase(gap.overdue, t.performance.plural.followups),
           })
         );
       }
@@ -295,8 +293,8 @@ export function weeklyReport(facts: WeeklyFacts): WeeklyReport {
     } else {
       stalledLines.push(
         fillTemplate(weekly.stalledIntro, {
-          deals: countPhrase(facts.stalledCount, ar.performance.plural.deals),
-          days: countPhrase(facts.stallDays, ar.performance.plural.days),
+          deals: countPhrase(facts.stalledCount, t.performance.plural.deals),
+          days: countPhrase(facts.stallDays, t.performance.plural.days),
         })
       );
       for (const deal of facts.stalledShown) {
@@ -304,7 +302,7 @@ export function weeklyReport(facts: WeeklyFacts): WeeklyReport {
           fillTemplate(weekly.stalledLine, {
             title: deal.title,
             name: deal.name,
-            days: countPhrase(deal.days, ar.performance.plural.days),
+            days: countPhrase(deal.days, t.performance.plural.days),
             value: deal.value,
           })
         );
@@ -312,7 +310,7 @@ export function weeklyReport(facts: WeeklyFacts): WeeklyReport {
       if (facts.stalledMore > 0) {
         stalledLines.push(
           fillTemplate(weekly.stalledMore, {
-            count: countPhrase(facts.stalledMore, ar.performance.plural.deals),
+            count: countPhrase(facts.stalledMore, t.performance.plural.deals),
           })
         );
       }
@@ -332,12 +330,16 @@ export function weeklyReport(facts: WeeklyFacts): WeeklyReport {
   }
   if (facts.missing.length > 0) {
     missingLines.push(
-      fillTemplate(ar.performance.weights.structural, { metrics: facts.missing.join('، ') })
+      fillTemplate(t.performance.weights.structural, {
+        metrics: facts.missing.join(t.common.listSeparator),
+      })
     );
   }
   if (facts.dropped.length > 0) {
     missingLines.push(
-      fillTemplate(ar.performance.weights.dropped, { metrics: facts.dropped.join('، ') })
+      fillTemplate(t.performance.weights.dropped, {
+        metrics: facts.dropped.join(t.common.listSeparator),
+      })
     );
   }
   sections.push({ key: 'missing', title: weekly.sections.missing, lines: missingLines });

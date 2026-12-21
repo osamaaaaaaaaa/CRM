@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { MomentField } from '../../components/ui/DateField';
 import { canWriteBusiness } from '../../features/auth/permissions';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
@@ -26,7 +26,7 @@ import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui
 
 const activitySchema = z.object({
   kind: z.string(),
-  subject: z.string().trim().min(1, ar.validation.required).max(200),
+  subject: z.string().trim().min(1, t.validation.required).max(200),
   description: z.string().trim(),
   due_datetime: z.string(),
   priority: z.string(),
@@ -115,19 +115,19 @@ export function ActivityFormPage({ tenantRole }: { tenantRole: string | null }) 
   const dueAtIso = watch('due_datetime');
 
   const leadOptions = [
-    { value: '', label: ar.common.none },
+    { value: '', label: t.common.none },
     ...(leadsQuery.data ?? []).map((l) => ({ value: l.id, label: l.name })),
   ];
   const dealOptions = [
-    { value: '', label: ar.common.none },
+    { value: '', label: t.common.none },
     ...(dealsQuery.data ?? []).map((d) => ({ value: d.id, label: d.title })),
   ];
   const contactOptions = [
-    { value: '', label: ar.common.none },
+    { value: '', label: t.common.none },
     ...(contactsQuery.data ?? []).map((c) => ({ value: c.id, label: c.name })),
   ];
   const companyOptions = [
-    { value: '', label: ar.common.none },
+    { value: '', label: t.common.none },
     ...(companiesQuery.data ?? []).map((c) => ({ value: c.id, label: c.name })),
   ];
 
@@ -149,10 +149,10 @@ export function ActivityFormPage({ tenantRole }: { tenantRole: string | null }) 
     try {
       if (isEdit && id) {
         await updateActivity.mutateAsync({ id, patch: payload });
-        notify(ar.common.toastSaved);
+        notify(t.common.toastSaved);
       } else {
         await createActivity.mutateAsync(payload);
-        notify(ar.common.toastCreated);
+        notify(t.common.toastCreated);
       }
       navigate(-1);
     } catch (error) {
@@ -168,10 +168,10 @@ export function ActivityFormPage({ tenantRole }: { tenantRole: string | null }) 
           className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
         >
           <ArrowBackIcon />
-          <span>{ar.activities.backToActivities}</span>
+          <span>{t.activities.backToActivities}</span>
         </Link>
         <h2 className="text-base font-bold text-slate-900">
-          {isEdit ? ar.activities.editPageTitle : ar.activities.newPageTitle}
+          {isEdit ? t.activities.editPageTitle : t.activities.newPageTitle}
         </h2>
       </div>
 
@@ -182,38 +182,38 @@ export function ActivityFormPage({ tenantRole }: { tenantRole: string | null }) 
       >
         <div className="space-y-4">
           <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-blue-600">
-            {ar.activities.sectionDetails}
+            {t.activities.sectionDetails}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <SearchableSelect
-              label={ar.activities.kindLabel}
+              label={t.activities.kindLabel}
               value={watch('kind')}
               onChange={(v) => setValue('kind', v)}
               options={ACTIVITY_KIND_OPTIONS}
             />
             <div className="sm:col-span-2">
               <Input
-                label={ar.activities.subjectLabel}
+                label={t.activities.subjectLabel}
                 error={errors.subject?.message}
                 {...register('subject')}
               />
             </div>
           </div>
-          <Textarea label={ar.activities.descriptionLabel} rows={3} {...register('description')} />
+          <Textarea label={t.activities.descriptionLabel} rows={3} {...register('description')} />
         </div>
 
         <div className="space-y-4">
           <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-blue-600">
-            {ar.activities.sectionSchedule}
+            {t.activities.sectionSchedule}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <MomentField
-              label={ar.activities.dueAtLabel}
+              label={t.activities.dueAtLabel}
               value={dueAtIso}
               onChange={(iso) => setValue('due_datetime', iso, { shouldDirty: true })}
             />
             <SearchableSelect
-              label={ar.activities.priorityLabel}
+              label={t.activities.priorityLabel}
               value={watch('priority')}
               onChange={(v) => setValue('priority', v)}
               options={PRIORITY_OPTIONS}
@@ -226,35 +226,35 @@ export function ActivityFormPage({ tenantRole }: { tenantRole: string | null }) 
               {...register('is_completed')}
               className="h-4 w-4 appearance-none rounded border border-slate-300 bg-white checked:border-emerald-600 checked:bg-emerald-600"
             />
-            <span>{ar.activities.markCompletedLabel}</span>
+            <span>{t.activities.markCompletedLabel}</span>
           </label>
         </div>
 
         <div className="space-y-4">
           <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-blue-600">
-            {ar.activities.sectionLinks}
+            {t.activities.sectionLinks}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <SearchableSelect
-              label={ar.activities.dealLabel}
+              label={t.activities.dealLabel}
               value={watch('deal_id')}
               onChange={(v) => setValue('deal_id', v)}
               options={dealOptions}
             />
             <SearchableSelect
-              label={ar.activities.leadLabel}
+              label={t.activities.leadLabel}
               value={watch('lead_id')}
               onChange={(v) => setValue('lead_id', v)}
               options={leadOptions}
             />
             <SearchableSelect
-              label={ar.activities.contactLabel}
+              label={t.activities.contactLabel}
               value={watch('contact_id')}
               onChange={(v) => setValue('contact_id', v)}
               options={contactOptions}
             />
             <SearchableSelect
-              label={ar.activities.companyLabel}
+              label={t.activities.companyLabel}
               value={watch('company_id')}
               onChange={(v) => setValue('company_id', v)}
               options={companyOptions}
@@ -266,10 +266,10 @@ export function ActivityFormPage({ tenantRole }: { tenantRole: string | null }) 
 
         <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
           <Button variant="secondary" onClick={() => navigate('/activities')}>
-            {ar.common.cancel}
+            {t.common.cancel}
           </Button>
           <Button type="submit" disabled={isSubmitting}>
-            {ar.common.save}
+            {t.common.save}
           </Button>
         </div>
       </form>

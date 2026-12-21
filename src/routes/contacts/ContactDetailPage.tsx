@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatMoneyEGP, toWhatsAppUrl } from '../../lib/format';
 import { formatCityLabel, formatSourceLabel } from '../../lib/options';
@@ -76,7 +76,7 @@ export function ContactDetailPage({
 
   async function handleDelete() {
     await deleteContact.mutateAsync(contact.id);
-    notify(ar.common.toastDeleted);
+    notify(t.common.toastDeleted);
     navigate('/contacts', { replace: true });
   }
 
@@ -88,7 +88,7 @@ export function ContactDetailPage({
           className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
         >
           <ArrowBackIcon />
-          <span>{ar.contacts.backToContacts}</span>
+          <span>{t.contacts.backToContacts}</span>
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -103,7 +103,7 @@ export function ContactDetailPage({
             }
           >
             <PlusIcon />
-            {ar.deals.addButton}
+            {t.deals.addButton}
           </Button>
           <Button
             variant="secondary"
@@ -111,11 +111,11 @@ export function ContactDetailPage({
             onClick={() => navigate(`/contacts/${contact.id}/edit`)}
           >
             <EditIcon />
-            {ar.common.edit}
+            {t.common.edit}
           </Button>
           <Button variant="danger" size="sm" onClick={() => setDeleteOpen(true)}>
             <TrashIcon />
-            {ar.common.delete}
+            {t.common.delete}
           </Button>
           {isEnabled('email') ? <MailLauncher target={mailTarget} /> : null}
         </div>
@@ -165,7 +165,7 @@ export function ContactDetailPage({
                   className="inline-flex h-8 items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-3 text-xs font-medium text-emerald-700 hover:bg-emerald-100"
                 >
                   <WhatsAppIcon />
-                  <span>{ar.common.whatsapp}</span>
+                  <span>{t.common.whatsapp}</span>
                 </a>
               ) : null}
               {contact.email ? (
@@ -181,18 +181,18 @@ export function ContactDetailPage({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs border-t border-slate-100 pt-4">
               <div>
-                <p className="text-slate-400">{ar.contacts.cityLabel}</p>
+                <p className="text-slate-400">{t.contacts.cityLabel}</p>
                 <p className="font-medium text-slate-800">{formatCityLabel(contact.city)}</p>
               </div>
               <div>
-                <p className="text-slate-400">{ar.contacts.sourceLabel}</p>
+                <p className="text-slate-400">{t.contacts.sourceLabel}</p>
                 <p className="font-medium text-slate-800">{formatSourceLabel(contact.source)}</p>
               </div>
             </div>
 
             {contact.notes ? (
               <div className="border-t border-slate-100 pt-4 space-y-1">
-                <p className="text-xs font-semibold text-slate-500">{ar.contacts.notesLabel}</p>
+                <p className="text-xs font-semibold text-slate-500">{t.contacts.notesLabel}</p>
                 <p className="text-xs leading-relaxed text-slate-700 whitespace-pre-wrap">
                   {contact.notes}
                 </p>
@@ -201,9 +201,9 @@ export function ContactDetailPage({
           </div>
 
           <div className="crm-card animate-card-rise stagger-2 rounded-xl p-5 space-y-3">
-            <h3 className="text-sm font-bold text-slate-900">{ar.contacts.linkedDealsTitle}</h3>
+            <h3 className="text-sm font-bold text-slate-900">{t.contacts.linkedDealsTitle}</h3>
             {contactDeals.length === 0 ? (
-              <p className="py-4 text-xs text-slate-400">{ar.deals.empty}</p>
+              <p className="py-4 text-xs text-slate-400">{t.deals.empty}</p>
             ) : (
               <div className="divide-y divide-slate-100">
                 {contactDeals.map((d) => (
@@ -222,14 +222,13 @@ export function ContactDetailPage({
             )}
           </div>
         </div>
-
       </div>
 
       {/* Tools come after the record itself: matching and the log are not why the page is open. */}
       <div className="space-y-3 pt-1">
         <div className="space-y-1">
-          <h3 className="text-sm font-bold text-slate-900">{ar.contacts.toolsTitle}</h3>
-          <p className="text-xs text-slate-500">{ar.contacts.toolsHint}</p>
+          <h3 className="text-sm font-bold text-slate-900">{t.contacts.toolsTitle}</h3>
+          <p className="text-xs text-slate-500">{t.contacts.toolsHint}</p>
         </div>
         {isEnabled('units') ? (
           <MatchPanel
@@ -246,7 +245,7 @@ export function ContactDetailPage({
         <FollowUpLog
           kind="contact"
           recordId={contact.id}
-          title={ar.contacts.linkedActivitiesTitle}
+          title={t.contacts.linkedActivitiesTitle}
           fullLogHref={`/activities/new?contactId=${contact.id}`}
           canWrite={canWriteFollowUp(tenantRole)}
           currentUserId={currentUserId}
@@ -255,8 +254,8 @@ export function ContactDetailPage({
 
       <ConfirmDialog
         open={deleteOpen}
-        title={ar.contacts.deleteConfirmTitle}
-        message={ar.contacts.deleteConfirmMessage}
+        title={t.contacts.deleteConfirmTitle}
+        message={t.contacts.deleteConfirmMessage}
         isPending={deleteContact.isPending}
         onConfirm={() => void handleDelete()}
         onCancel={() => setDeleteOpen(false)}

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { formatCairoDate } from '../../lib/format';
 import { useTeamQuery } from '../../features/team/queries';
 import { nameIndex } from '../../features/team/names';
@@ -42,7 +42,7 @@ export function DuplicateLeadNotice({
     if (!duplicate || !leadId) return;
     try {
       await reassign.mutateAsync({ id: leadId, ownerId: duplicate.owner_id ?? '' });
-      notify(ar.duplicates.done);
+      notify(t.duplicates.done);
     } catch {
       // The mapErrorToArabic copy belongs to the caller's screen; this card stays quiet.
     }
@@ -52,7 +52,7 @@ export function DuplicateLeadNotice({
     if (!duplicate || !thisLeadOwnerId) return;
     try {
       await reassign.mutateAsync({ id: duplicate.id, ownerId: thisLeadOwnerId });
-      notify(ar.duplicates.done);
+      notify(t.duplicates.done);
     } catch {
       // Same: no second error voice on the form.
     }
@@ -60,8 +60,8 @@ export function DuplicateLeadNotice({
 
   return (
     <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-3">
-      <p className="text-xs font-bold text-amber-900">{ar.duplicates.title}</p>
-      <p className="mt-0.5 text-[11px] leading-relaxed text-amber-800">{ar.duplicates.body}</p>
+      <p className="text-xs font-bold text-amber-900">{t.duplicates.title}</p>
+      <p className="mt-0.5 text-[11px] leading-relaxed text-amber-800">{t.duplicates.body}</p>
 
       <div className="mt-2 rounded-md border border-amber-200 bg-white/70 p-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -76,12 +76,12 @@ export function DuplicateLeadNotice({
           </span>
         </div>
         <p className="mt-1 text-[11px] text-amber-800">
-          {ar.duplicates.owner}:{' '}
+          {t.duplicates.owner}:{' '}
           {duplicate.owner_id
-            ? (names.get(duplicate.owner_id) ?? ar.leads.unassignedOwner)
-            : ar.leads.unassignedOwner}
+            ? (names.get(duplicate.owner_id) ?? t.leads.unassignedOwner)
+            : t.leads.unassignedOwner}
           {' · '}
-          {ar.duplicates.since} {formatCairoDate(duplicate.created_at)}
+          {t.duplicates.since} {formatCairoDate(duplicate.created_at)}
         </p>
       </div>
 
@@ -90,7 +90,7 @@ export function DuplicateLeadNotice({
           to={`/leads/${duplicate.id}`}
           className="inline-flex h-8 items-center rounded-md border border-amber-300 bg-white px-2.5 text-xs font-medium text-amber-900 hover:bg-amber-100"
         >
-          {ar.duplicates.open}
+          {t.duplicates.open}
         </Link>
         {canManage && leadId ? (
           <Button
@@ -99,7 +99,7 @@ export function DuplicateLeadNotice({
             disabled={reassign.isPending || !duplicate.owner_id}
             onClick={() => void assignThisLead()}
           >
-            {ar.duplicates.assignNew}
+            {t.duplicates.assignNew}
           </Button>
         ) : null}
         {canManage && leadId && thisLeadOwnerId ? (
@@ -109,7 +109,7 @@ export function DuplicateLeadNotice({
             disabled={reassign.isPending}
             onClick={() => void moveExistingLead()}
           >
-            {ar.duplicates.moveOld}
+            {t.duplicates.moveOld}
           </Button>
         ) : null}
       </div>

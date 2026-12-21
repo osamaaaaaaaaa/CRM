@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import { supabase } from '../../lib/supabase';
 import { callRpc } from '../../lib/rpc';
@@ -37,14 +37,14 @@ export interface LogContactInput {
 
 function subjectFor(target: LogContactTarget): string {
   if (target.kind === 'deal') {
-    return fillTemplate(ar.today.log.dealSubject, { name: target.name });
+    return fillTemplate(t.today.log.dealSubject, { name: target.name });
   }
   if (target.kind === 'invoice') {
-    return fillTemplate(ar.today.log.invoiceSubject, {
+    return fillTemplate(t.today.log.invoiceSubject, {
       number: target.invoiceNumber ?? target.name,
     });
   }
-  return fillTemplate(ar.today.log.leadSubject, { name: target.name });
+  return fillTemplate(t.today.log.leadSubject, { name: target.name });
 }
 
 /**

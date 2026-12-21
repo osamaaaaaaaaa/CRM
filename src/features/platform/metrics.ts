@@ -1,5 +1,6 @@
 import type { BarChartPoint } from '../../components/ui/BarChart';
 import type { Plan, PlatformTenant } from '../subscription/types';
+import { numberLocale } from '../../lib/locale';
 
 /** The states a screen can filter on. `expired` is derived by the database, never stored. */
 export const STATUS_KEYS = ['active', 'trialing', 'past_due', 'expired', 'canceled'] as const;
@@ -78,7 +79,7 @@ const monthKeyFormat = new Intl.DateTimeFormat('en-CA', {
   month: '2-digit',
 });
 
-const monthLabelFormat = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+const monthLabelFormat = new Intl.DateTimeFormat(numberLocale(), {
   timeZone: 'UTC',
   month: 'short',
 });

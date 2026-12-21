@@ -1,3 +1,4 @@
+import { numberLocale } from '../../lib/locale';
 /**
  * Invoice arithmetic, in integer piastres only.
  *
@@ -93,7 +94,7 @@ export function quantityMilliToInput(quantityMilli: number): string {
   return `${whole}.${String(fraction).padStart(3, '0').replace(/0+$/, '')}`;
 }
 
-const quantityFormatter = new Intl.NumberFormat('ar-EG-u-nu-latn', {
+const quantityFormatter = new Intl.NumberFormat(numberLocale(), {
   maximumFractionDigits: 3,
 });
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { AiError, draftFollowUp } from '../../features/ai/client';
 import { useAiStatusQuery } from '../../features/ai/queries';
 import type { AiRecordSnapshot } from '../../features/ai/types';
@@ -34,13 +34,13 @@ interface WhatsAppLauncherProps {
 function aiErrorMessage(error: unknown): string {
   if (error instanceof AiError) {
     if (error.code === 'not_configured' || error.code === 'not_deployed') {
-      return ar.ai.setupInline;
+      return t.ai.setupInline;
     }
-    if (error.code === 'timeout') return ar.ai.errors.timeout;
-    if (error.code === 'unauthorized') return ar.ai.errors.unauthorized;
-    if (error.code === 'network') return ar.ai.errors.network;
+    if (error.code === 'timeout') return t.ai.errors.timeout;
+    if (error.code === 'unauthorized') return t.ai.errors.unauthorized;
+    if (error.code === 'network') return t.ai.errors.network;
   }
-  return ar.ai.errors.generic;
+  return t.ai.errors.generic;
 }
 
 /**
@@ -92,7 +92,7 @@ export function WhatsAppLauncher({ target, aiRecord, initialTemplateKey }: Whats
   function openWhatsApp() {
     const link = buildWhatsAppLink({ phones: target.phones, message });
     if (!link.ok) {
-      setPanelError(ar.whatsapp.reasons[link.reason]);
+      setPanelError(t.whatsapp.reasons[link.reason]);
       return;
     }
 
@@ -101,11 +101,11 @@ export function WhatsAppLauncher({ target, aiRecord, initialTemplateKey }: Whats
 
     createActivity.mutate(buildWhatsAppActivity(target, message), {
       onSuccess: () => {
-        notify(ar.whatsapp.toastLogged);
+        notify(t.whatsapp.toastLogged);
         setOpen(false);
         setDraft(null);
       },
-      onError: () => notify(ar.whatsapp.toastLogFailed),
+      onError: () => notify(t.whatsapp.toastLogFailed),
     });
   }
 
@@ -113,15 +113,15 @@ export function WhatsAppLauncher({ target, aiRecord, initialTemplateKey }: Whats
     <>
       <Button variant="secondary" size="sm" onClick={() => setOpen((prev) => !prev)}>
         <WhatsAppIcon />
-        {ar.whatsapp.action}
+        {t.whatsapp.action}
       </Button>
 
       {open ? (
         <div className="crm-card animate-popover-in basis-full space-y-4 rounded-xl border-blue-200 bg-blue-50/30 p-4">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <h3 className="text-sm font-bold text-blue-700">{ar.whatsapp.panelTitle}</h3>
-              <p className="mt-0.5 text-[11px] text-slate-500">{ar.whatsapp.panelHint}</p>
+              <h3 className="text-sm font-bold text-blue-700">{t.whatsapp.panelTitle}</h3>
+              <p className="mt-0.5 text-[11px] text-slate-500">{t.whatsapp.panelHint}</p>
             </div>
             {phone.ok ? (
               <span
@@ -133,13 +133,13 @@ export function WhatsAppLauncher({ target, aiRecord, initialTemplateKey }: Whats
               </span>
             ) : (
               <span className="inline-flex items-center rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-800">
-                {ar.whatsapp.reasons[phone.reason]}
+                {t.whatsapp.reasons[phone.reason]}
               </span>
             )}
           </div>
 
           <div className="space-y-2">
-            <p className="text-[11px] font-semibold text-slate-500">{ar.whatsapp.templatesTitle}</p>
+            <p className="text-[11px] font-semibold text-slate-500">{t.whatsapp.templatesTitle}</p>
             <div className="flex flex-wrap gap-2">
               {WHATSAPP_TEMPLATE_KEYS.map((key) => {
                 const isSelected = key === templateKey;
@@ -163,12 +163,12 @@ export function WhatsAppLauncher({ target, aiRecord, initialTemplateKey }: Whats
           </div>
 
           <Textarea
-            label={ar.whatsapp.messageLabel}
+            label={t.whatsapp.messageLabel}
             rows={6}
             value={message}
             onChange={(event) => setDraft(event.target.value)}
           />
-          <p className="-mt-2 text-[11px] text-slate-400">{ar.whatsapp.editHint}</p>
+          <p className="-mt-2 text-[11px] text-slate-400">{t.whatsapp.editHint}</p>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -180,19 +180,19 @@ export function WhatsAppLauncher({ target, aiRecord, initialTemplateKey }: Whats
                   onClick={() => void draftWithAi()}
                 >
                   <SparkleIcon />
-                  {aiPending ? ar.whatsapp.aiLoading : ar.whatsapp.aiButton}
+                  {aiPending ? t.whatsapp.aiLoading : t.whatsapp.aiButton}
                 </Button>
               ) : null}
-              <span className="text-[11px] text-slate-400">{ar.whatsapp.templateSwapHint}</span>
+              <span className="text-[11px] text-slate-400">{t.whatsapp.templateSwapHint}</span>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
               <Button variant="secondary" size="sm" onClick={() => setOpen(false)}>
-                {ar.whatsapp.cancelButton}
+                {t.whatsapp.cancelButton}
               </Button>
               <Button size="sm" disabled={createActivity.isPending} onClick={openWhatsApp}>
                 <WhatsAppIcon />
-                {ar.whatsapp.openButton}
+                {t.whatsapp.openButton}
               </Button>
             </div>
           </div>
@@ -205,8 +205,8 @@ export function WhatsAppLauncher({ target, aiRecord, initialTemplateKey }: Whats
 
           <p className="text-[11px] leading-relaxed text-slate-400">
             {aiRecord === null
-              ? `${ar.whatsapp.logHint} ${ar.whatsapp.aiUnavailable}`
-              : ar.whatsapp.logHint}
+              ? `${t.whatsapp.logHint} ${t.whatsapp.aiUnavailable}`
+              : t.whatsapp.logHint}
           </p>
         </div>
       ) : null}

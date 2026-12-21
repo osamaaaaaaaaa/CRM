@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import { countPhrase } from '../../lib/plural';
 import { formatMoneyEGP } from '../../lib/format';
@@ -17,7 +17,12 @@ import {
   otherMetricLeader,
   toTeamRows,
 } from '../../features/performance/ranking';
-import { rankByScore, scoreTeam, topMoverLabel, type Score } from '../../features/performance/score';
+import {
+  rankByScore,
+  scoreTeam,
+  topMoverLabel,
+  type Score,
+} from '../../features/performance/score';
 import { IDLE_AFTER_DAYS } from '../../features/performance/types';
 import type { RankedMember, TeamMemberPerformance } from '../../features/performance/types';
 import { lastActivityText } from '../../features/performance/report';
@@ -36,7 +41,7 @@ import {
 /** The share of the target a member reached, drawn as the same bar the forecast uses. */
 function TargetShare({ percent, targetMinor }: { percent: number | null; targetMinor: number }) {
   if (percent === null) {
-    return <p className="text-[11px] text-slate-400">{ar.performance.achievedNone}</p>;
+    return <p className="text-[11px] text-slate-400">{t.performance.achievedNone}</p>;
   }
   const capped = Math.max(0, Math.min(100, percent));
   const tone = percent >= 100 ? 'bg-emerald-500' : percent >= 60 ? 'bg-blue-500' : 'bg-amber-500';
@@ -47,7 +52,7 @@ function TargetShare({ percent, targetMinor }: { percent: number | null; targetM
       </div>
       <div className="flex items-center justify-between gap-2 text-[11px]">
         <span className="font-semibold text-slate-600 tabular-nums">
-          {fillTemplate(ar.performance.achievedValue, { percent })}
+          {fillTemplate(t.performance.achievedValue, { percent })}
         </span>
         <span className="truncate text-slate-400 tabular-nums">{formatMoneyEGP(targetMinor)}</span>
       </div>
@@ -78,9 +83,9 @@ function Stat({
 }
 
 function idleText(row: TeamMemberPerformance): string {
-  if (row.idleDays === null) return ar.performance.idleNever;
-  return fillTemplate(ar.performance.idleFor, {
-    days: countPhrase(row.idleDays, ar.performance.plural.days),
+  if (row.idleDays === null) return t.performance.idleNever;
+  return fillTemplate(t.performance.idleFor, {
+    days: countPhrase(row.idleDays, t.performance.plural.days),
   });
 }
 
@@ -129,34 +134,34 @@ function MemberRow({
 
           <div className="grid grid-cols-2 gap-x-3 gap-y-2.5 sm:grid-cols-4">
             <Stat
-              label={ar.performance.statLeads}
+              label={t.performance.statLeads}
               value={String(member.leadsOwned)}
-              hint={fillTemplate(ar.performance.statLeadsHint, {
+              hint={fillTemplate(t.performance.statLeadsHint, {
                 count: member.leadsTouched,
                 month,
               })}
             />
             <Stat
-              label={ar.performance.statFollowups}
+              label={t.performance.statFollowups}
               value={String(member.followupsDue)}
               hint={
                 member.followupsOverdue > 0
-                  ? fillTemplate(ar.performance.statFollowupsHint, {
+                  ? fillTemplate(t.performance.statFollowupsHint, {
                       count: member.followupsOverdue,
                     })
-                  : ar.performance.statFollowupsNone
+                  : t.performance.statFollowupsNone
               }
               alert={member.followupsOverdue > 0}
             />
             <Stat
-              label={ar.performance.statDeals}
+              label={t.performance.statDeals}
               value={String(member.dealsOpen)}
-              hint={fillTemplate(ar.performance.statDealsHint, { count: member.dealsWon })}
+              hint={fillTemplate(t.performance.statDealsHint, { count: member.dealsWon })}
             />
             <Stat
-              label={ar.performance.statWinRate}
+              label={t.performance.statWinRate}
               value={member.winRatePct === null ? '—' : `${member.winRatePct}%`}
-              hint={ar.performance.statWinRateHint}
+              hint={t.performance.statWinRateHint}
             />
           </div>
 
@@ -165,7 +170,7 @@ function MemberRow({
               <TargetShare percent={member.achievedPct} targetMinor={member.targetMinor} />
             </div>
             <p className="text-[11px] text-slate-500">
-              {fillTemplate(ar.performance.lastActivity, {
+              {fillTemplate(t.performance.lastActivity, {
                 when: lastActivityText(member, now),
               })}
             </p>
@@ -186,7 +191,7 @@ export function TeamPerformancePage() {
   const teamQuery = useTeamQuery();
 
   const rows = useMemo(
-    () => toTeamRows(performanceQuery.data, teamQuery.data, now, ar.performance.unnamed),
+    () => toTeamRows(performanceQuery.data, teamQuery.data, now, t.performance.unnamed),
     [performanceQuery.data, teamQuery.data, now]
   );
   const scores = useMemo(() => scoreTeam(rows), [rows]);
@@ -213,21 +218,21 @@ export function TeamPerformancePage() {
       <section className="mx-auto max-w-5xl space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="text-lg font-bold text-slate-900">{ar.performance.title}</h1>
-            <p className="text-xs text-slate-500">{ar.performance.subtitle}</p>
+            <h1 className="text-lg font-bold text-slate-900">{t.performance.title}</h1>
+            <p className="text-xs text-slate-500">{t.performance.subtitle}</p>
           </div>
         </div>
         <div className="crm-card rounded-xl p-4">
-          <h2 className="text-sm font-bold text-slate-900">{ar.performance.rosterTitle}</h2>
-          <p className="mt-0.5 text-xs text-slate-500">{ar.performance.loadingNumbers}</p>
+          <h2 className="text-sm font-bold text-slate-900">{t.performance.rosterTitle}</h2>
+          <p className="mt-0.5 text-xs text-slate-500">{t.performance.loadingNumbers}</p>
           <ul className="mt-3 divide-y divide-slate-100">
             {waiting.map((member) => (
               <li key={member.user_id} className="flex items-center justify-between gap-2 py-2">
                 <span className="truncate text-xs font-semibold text-slate-800">
-                  {personName(member) || ar.performance.unnamed}
+                  {personName(member) || t.performance.unnamed}
                 </span>
                 <span className="shrink-0 text-[11px] text-slate-400">
-                  {ar.performance.calculating}
+                  {t.performance.calculating}
                 </span>
               </li>
             ))}
@@ -254,15 +259,15 @@ export function TeamPerformancePage() {
   const leaderScore = leader === null ? undefined : scores.get(leader.userId);
   const highlightSentence =
     leader !== null && leaderScore !== undefined
-      ? fillTemplate(ar.performance.score.leaderLine, {
+      ? fillTemplate(t.performance.score.leaderLine, {
           score: leaderScore.total,
-          metric: topMoverLabel(leaderScore) ?? ar.performance.score.notEnough,
+          metric: topMoverLabel(leaderScore) ?? t.performance.score.notEnough,
         })
       : mostActive === null
         ? null
-        : fillTemplate(ar.performance.bestMostActive, {
-            leads: countPhrase(mostActive.leadsTouched, ar.performance.plural.leads),
-            followups: countPhrase(mostActive.followupsDue, ar.performance.plural.followups),
+        : fillTemplate(t.performance.bestMostActive, {
+            leads: countPhrase(mostActive.leadsTouched, t.performance.plural.leads),
+            followups: countPhrase(mostActive.followupsDue, t.performance.plural.followups),
             when: lastActivityText(mostActive, now),
           });
 
@@ -272,24 +277,24 @@ export function TeamPerformancePage() {
     otherLeader === null
       ? null
       : leader !== null && otherLeader.userId === leader.userId
-        ? ar.performance.bestOtherSame
-        : fillTemplate(ar.performance.bestOther, {
+        ? t.performance.bestOtherSame
+        : fillTemplate(t.performance.bestOther, {
             name: otherLeader.name,
-            deals: countPhrase(otherLeader.dealsWon, ar.performance.plural.deals),
+            deals: countPhrase(otherLeader.dealsWon, t.performance.plural.deals),
           });
 
   return (
     <section className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-lg font-bold text-slate-900">{ar.performance.title}</h1>
-          <p className="text-xs text-slate-500">{ar.performance.subtitle}</p>
+          <h1 className="text-lg font-bold text-slate-900">{t.performance.title}</h1>
+          <p className="text-xs text-slate-500">{t.performance.subtitle}</p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <Button
             variant="secondary"
             size="sm"
-            aria-label={ar.performance.monthPrev}
+            aria-label={t.performance.monthPrev}
             onClick={() => setMonthKey((key) => shiftMonthKey(key, -1))}
           >
             <span className="rtl:-scale-x-100">›</span>
@@ -300,14 +305,14 @@ export function TeamPerformancePage() {
           <Button
             variant="secondary"
             size="sm"
-            aria-label={ar.performance.monthNext}
+            aria-label={t.performance.monthNext}
             onClick={() => setMonthKey((key) => shiftMonthKey(key, 1))}
           >
             <span className="rtl:-scale-x-100">‹</span>
           </Button>
           {monthKey !== monthKeyOf(now) ? (
             <Button variant="ghost" size="sm" onClick={() => setMonthKey(monthKeyOf(now))}>
-              {ar.performance.monthNow}
+              {t.performance.monthNow}
             </Button>
           ) : null}
           <Link
@@ -315,14 +320,14 @@ export function TeamPerformancePage() {
             className="inline-flex h-9 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-50"
           >
             <ReportsIcon className="h-3.5 w-3.5" />
-            {ar.performance.weekly.link}
+            {t.performance.weekly.link}
           </Link>
           <Link
             to="/team/performance/report"
             className="inline-flex h-9 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-50"
           >
             <ReportsIcon className="h-3.5 w-3.5" />
-            {ar.performance.reportLink}
+            {t.performance.reportLink}
           </Link>
         </div>
       </div>
@@ -331,7 +336,7 @@ export function TeamPerformancePage() {
         <div className="crm-card rounded-xl border-t-3 border-t-blue-500 p-5">
           <p className="text-xs font-semibold text-slate-500">
             {fillTemplate(
-              leader ? ar.performance.score.leaderLabel : ar.performance.bestActiveLabel,
+              leader ? t.performance.score.leaderLabel : t.performance.bestActiveLabel,
               { month: monthLabel(monthKey) }
             )}
           </p>
@@ -353,7 +358,7 @@ export function TeamPerformancePage() {
       ) : (
         <div className="crm-card rounded-xl p-5">
           <p className="text-sm text-slate-600">
-            {fillTemplate(ar.performance.bestEmpty, { month: monthLabel(monthKey) })}
+            {fillTemplate(t.performance.bestEmpty, { month: monthLabel(monthKey) })}
           </p>
         </div>
       )}
@@ -361,14 +366,14 @@ export function TeamPerformancePage() {
       {idle.length > 0 ? (
         <div className="crm-card rounded-xl border-t-3 border-t-amber-500 p-4">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-sm font-bold text-slate-900">{ar.performance.idleTitle}</h2>
+            <h2 className="text-sm font-bold text-slate-900">{t.performance.idleTitle}</h2>
             <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 tabular-nums">
               {idle.length}
             </span>
           </div>
           <p className="mt-1 text-[11px] text-slate-500">
-            {fillTemplate(ar.performance.idleHint, {
-              days: countPhrase(IDLE_AFTER_DAYS, ar.performance.plural.days),
+            {fillTemplate(t.performance.idleHint, {
+              days: countPhrase(IDLE_AFTER_DAYS, t.performance.plural.days),
             })}
           </p>
           <div className="mt-2.5 flex flex-wrap gap-1.5">
@@ -389,17 +394,17 @@ export function TeamPerformancePage() {
       <div className="crm-card overflow-hidden rounded-xl">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
           <div className="min-w-0">
-            <h2 className="text-sm font-bold text-slate-900">{ar.performance.rosterTitle}</h2>
+            <h2 className="text-sm font-bold text-slate-900">{t.performance.rosterTitle}</h2>
             <p className="text-[11px] text-slate-500">
-              {fillTemplate(ar.performance.rosterHint, {
-                members: countPhrase(ranked.length, ar.performance.plural.members),
+              {fillTemplate(t.performance.rosterHint, {
+                members: countPhrase(ranked.length, t.performance.plural.members),
               })}
             </p>
           </div>
         </div>
         {ranked.length === 0 ? (
           <div className="p-4">
-            <EmptyState message={ar.performance.rosterEmpty} />
+            <EmptyState message={t.performance.rosterEmpty} />
           </div>
         ) : (
           ranked.map((member) => (
@@ -416,9 +421,7 @@ export function TeamPerformancePage() {
 
       <WeightsCard rows={rows} />
 
-      <p className="text-[11px] leading-relaxed text-slate-400">
-        {ar.performance.weights.rescale}
-      </p>
+      <p className="text-[11px] leading-relaxed text-slate-400">{t.performance.weights.rescale}</p>
     </section>
   );
 }

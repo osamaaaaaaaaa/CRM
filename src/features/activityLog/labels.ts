@@ -1,4 +1,4 @@
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import {
   formatCairoDate,
@@ -9,7 +9,7 @@ import {
 
 /**
  * Reading a log row: the audited table, the record it points at, the field names and the
- * values, in Arabic. Everything user-visible comes from `ar.ts`; this file only decides
+ * values, in Arabic. Everything user-visible comes from `t.ts`; this file only decides
  * which string or formatter applies.
  */
 
@@ -41,10 +41,10 @@ const RECORD_PATHS: Record<string, string> = {
 };
 
 export function tableLabel(table: string): string {
-  const map: Record<string, string> = ar.activityLog.tables;
+  const map: Record<string, string> = t.activityLog.tables;
   // An audited table with no Arabic name yet reads as "سجل" rather than as its English name
   // dropped into the middle of an Arabic sentence.
-  return map[table] ?? ar.activityLog.unknownTable;
+  return map[table] ?? t.activityLog.unknownTable;
 }
 
 /** The record's own screen, when it has one. Payment plans and installments live inside a deal. */
@@ -54,7 +54,7 @@ export function recordPath(table: string, id: string): string | null {
 }
 
 export function actionLabel(action: string): string {
-  const map: Record<string, string> = ar.activityLog.actions;
+  const map: Record<string, string> = t.activityLog.actions;
   return map[action] ?? action;
 }
 
@@ -70,20 +70,20 @@ export function actionTone(action: string): string {
 }
 
 export function fieldLabel(field: string): string {
-  const map: Record<string, string> = ar.activityLog.fields;
-  return map[field] ?? ar.activityLog.unknownField;
+  const map: Record<string, string> = t.activityLog.fields;
+  return map[field] ?? t.activityLog.unknownField;
 }
 
 const ENUM_LABELS: Record<string, Record<string, string>> = {
-  'leads.status': ar.leads.statuses,
-  'invoices.status': ar.invoices.statuses,
-  'quotations.status': ar.quotations.statuses,
-  'units.status': ar.units.statuses,
-  'units.unit_type': ar.units.types,
-  'invoices.eta_status': ar.invoices.eta.statuses,
-  'installments.kind': ar.activityLog.kinds,
-  'payment_plans.frequency': ar.paymentPlans.frequencies,
-  'call_recordings.status': ar.calls.statuses,
+  'leads.status': t.leads.statuses,
+  'invoices.status': t.invoices.statuses,
+  'quotations.status': t.quotations.statuses,
+  'units.status': t.units.statuses,
+  'units.unit_type': t.units.types,
+  'invoices.eta_status': t.invoices.eta.statuses,
+  'installments.kind': t.activityLog.kinds,
+  'payment_plans.frequency': t.paymentPlans.frequencies,
+  'call_recordings.status': t.calls.statuses,
 };
 
 const PRIORITY_TABLES = new Set(['leads', 'deals', 'activities']);
@@ -100,12 +100,12 @@ function objectValue(field: string, value: Record<string, unknown>): string {
     const parts: string[] = [];
     const tone = value.tone;
     if (typeof tone === 'string' && tone.trim() !== '') {
-      const tones: Record<string, string> = ar.calls.tones;
-      parts.push(fillTemplate(ar.activityLog.analysisTone, { tone: tones[tone] ?? tone }));
+      const tones: Record<string, string> = t.calls.tones;
+      parts.push(fillTemplate(t.activityLog.analysisTone, { tone: tones[tone] ?? tone }));
     }
     const intent = value.intent_score;
     if (typeof intent === 'number') {
-      parts.push(fillTemplate(ar.activityLog.analysisIntent, { score: String(intent) }));
+      parts.push(fillTemplate(t.activityLog.analysisIntent, { score: String(intent) }));
     }
     const summary = value.summary;
     if (typeof summary === 'string' && summary.trim() !== '') {
@@ -113,11 +113,11 @@ function objectValue(field: string, value: Record<string, unknown>): string {
         summary.length > TEXT_LIMIT ? `${summary.slice(0, TEXT_LIMIT).trimEnd()}…` : summary
       );
     }
-    if (parts.length > 0) return parts.join(ar.common.listSeparator);
+    if (parts.length > 0) return parts.join(t.common.listSeparator);
   }
 
   const entries = Object.entries(value).filter(([, item]) => item !== null && item !== undefined);
-  return fillTemplate(ar.activityLog.objectValue, { count: String(entries.length) });
+  return fillTemplate(t.activityLog.objectValue, { count: String(entries.length) });
 }
 
 /** A uuid in the before/after values, shown as the person it names when we know them. */
@@ -131,18 +131,18 @@ export function formatFieldValue(
   value: unknown,
   people: Record<string, string> = {}
 ): string {
-  if (value === null || value === undefined) return ar.activityLog.valueEmpty;
+  if (value === null || value === undefined) return t.activityLog.valueEmpty;
 
   if (typeof value === 'boolean') {
-    return value ? ar.activityLog.yes : ar.activityLog.no;
+    return value ? t.activityLog.yes : t.activityLog.no;
   }
 
   if (Array.isArray(value)) {
-    if (value.length === 0) return ar.activityLog.valueEmpty;
+    if (value.length === 0) return t.activityLog.valueEmpty;
     if (value.some((item) => typeof item === 'object' && item !== null)) {
-      return fillTemplate(ar.activityLog.objectValue, { count: String(value.length) });
+      return fillTemplate(t.activityLog.objectValue, { count: String(value.length) });
     }
-    return value.map((item) => String(item)).join(ar.common.listSeparator);
+    return value.map((item) => String(item)).join(t.common.listSeparator);
   }
 
   if (typeof value === 'object') {
@@ -155,13 +155,13 @@ export function formatFieldValue(
 
   const text = String(value);
 
-  if (text === '') return ar.activityLog.valueEmpty;
+  if (text === '') return t.activityLog.valueEmpty;
 
   const enumMap = ENUM_LABELS[`${table}.${field}`];
   if (enumMap && enumMap[text]) return enumMap[text];
 
   if (field === 'priority' && PRIORITY_TABLES.has(table)) {
-    const priorities: Record<string, string> = ar.common.priorities;
+    const priorities: Record<string, string> = t.common.priorities;
     if (priorities[text]) return priorities[text];
   }
 
@@ -173,7 +173,7 @@ export function formatFieldValue(
   if (field.endsWith('_id')) return personOrId(text, people);
 
   if (field === 'tone') {
-    const tones: Record<string, string> = ar.calls.tones;
+    const tones: Record<string, string> = t.calls.tones;
     if (tones[text]) return tones[text];
   }
 

@@ -1,15 +1,12 @@
 import { supabase } from '../../lib/supabase';
+import { t } from '../../i18n';
 
 /**
  * The units a hold or a visit can point at. The units slice owns the table; until its migration
  * lands the read fails with "relation does not exist" (42P01) or PostgREST's missing-table code,
  * and the pickers simply show no units instead of breaking the screen.
  */
-const UNIT_TYPE_LABELS: Record<string, string> = {
-  residential: 'سكني',
-  commercial: 'تجاري',
-  administrative: 'إداري',
-};
+const UNIT_TYPE_LABELS = (): Record<string, string> => t.units.types;
 
 export interface UnitOption {
   id: string;
@@ -45,7 +42,7 @@ export async function listUnitOptions(): Promise<UnitOption[]> {
     const code = typeof row.code === 'string' ? row.code : '';
     const kind = typeof row.unit_type === 'string' ? row.unit_type : '';
     const label =
-      [code, UNIT_TYPE_LABELS[kind] ?? kind].filter(Boolean).join(' — ') || String(row.id);
+      [code, UNIT_TYPE_LABELS()[kind] ?? kind].filter(Boolean).join(' — ') || String(row.id);
     return {
       id: String(row.id),
       label,

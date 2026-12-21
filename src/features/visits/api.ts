@@ -113,7 +113,9 @@ export async function countUnitVisitsByTab(): Promise<Record<VisitTab, number>> 
   const results = await Promise.all(
     tabs.map(async (tab) => {
       const window = visitWindow(tab, now);
-      let query = supabase.from(table as 'unit_visits').select('id', { count: 'exact', head: true });
+      let query = supabase
+        .from(table as 'unit_visits')
+        .select('id', { count: 'exact', head: true });
       if (window.gte) query = query.gte(column, window.gte);
       if (window.lt) query = query.lt(column, window.lt);
       const { count, error } = await query;

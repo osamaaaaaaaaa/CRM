@@ -1,7 +1,8 @@
-import { ar } from '../../../i18n/ar';
+import { t } from '../../../i18n';
 import { fillTemplate } from '../../../lib/template';
 import { PAGE_SIZES, pageCount, pageWindow, rangeLabel, type PageSize } from '../../../lib/paging';
 import { ChevronEndIcon, ChevronStartIcon } from '../Icons';
+import { numberLocale } from '../../../lib/locale';
 
 interface PagerProps {
   page: number;
@@ -12,7 +13,7 @@ interface PagerProps {
   disabled?: boolean;
 }
 
-const numberFormat = new Intl.NumberFormat('ar-EG-u-nu-latn');
+const numberFormat = new Intl.NumberFormat(numberLocale());
 
 /**
  * The row the bottom of every list carries: what is on screen, out of how many, and the two
@@ -26,21 +27,21 @@ export function Pager({ page, pageSize, total, onPage, onPageSize, disabled = fa
 
   return (
     <nav
-      aria-label={ar.list.pageOf}
+      aria-label={t.list.pageOf}
       className="flex flex-col gap-3 border-t border-slate-200 bg-slate-50/60 px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-4"
     >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <p className="text-xs font-medium text-slate-600 tabular-nums">
           {total === 0
-            ? ar.list.rangeLineEmpty
-            : fillTemplate(ar.list.rangeLine, {
+            ? t.list.rangeLineEmpty
+            : fillTemplate(t.list.rangeLine, {
                 from: numberFormat.format(from),
                 to: numberFormat.format(to),
                 total: numberFormat.format(total),
               })}
         </p>
         <label className="inline-flex items-center gap-1.5 text-xs text-slate-500">
-          <span>{ar.list.rowsPerPage}</span>
+          <span>{t.list.rowsPerPage}</span>
           <select
             value={pageSize}
             disabled={disabled}
@@ -61,11 +62,11 @@ export function Pager({ page, pageSize, total, onPage, onPageSize, disabled = fa
           type="button"
           onClick={() => onPage(page - 1)}
           disabled={disabled || page <= 1}
-          aria-label={ar.list.previous}
+          aria-label={t.list.previous}
           className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-slate-200 bg-white px-2 text-xs font-medium text-slate-600 transition-colors hover:border-slate-300 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <ChevronStartIcon className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">{ar.list.previous}</span>
+          <span className="hidden sm:inline">{t.list.previous}</span>
         </button>
 
         <ul className="hidden items-center gap-1 sm:flex">
@@ -95,17 +96,17 @@ export function Pager({ page, pageSize, total, onPage, onPageSize, disabled = fa
         </ul>
 
         <p className="text-xs text-slate-500 tabular-nums sm:hidden">
-          {fillTemplate(ar.list.pageOf, { page, pages })}
+          {fillTemplate(t.list.pageOf, { page, pages })}
         </p>
 
         <button
           type="button"
           onClick={() => onPage(page + 1)}
           disabled={disabled || page >= pages}
-          aria-label={ar.list.next}
+          aria-label={t.list.next}
           className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-slate-200 bg-white px-2 text-xs font-medium text-slate-600 transition-colors hover:border-slate-300 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
         >
-          <span className="hidden sm:inline">{ar.list.next}</span>
+          <span className="hidden sm:inline">{t.list.next}</span>
           <ChevronEndIcon className="h-3.5 w-3.5" />
         </button>
       </div>

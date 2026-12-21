@@ -6,6 +6,7 @@ import { useToast } from '../../../components/ui/useToast';
 import { usePushAccountingMutation } from '../mutations';
 import { arIntegrations } from '../strings';
 import { NotConnectedNotice } from './NotConnectedNotice';
+import { t } from '../../../i18n';
 
 type Kind = 'customers' | 'invoices' | 'payments';
 
@@ -72,7 +73,7 @@ export function AccountingTab({
             label={arIntegrations.payments.provider}
             value={provider}
             options={[
-              { value: 'daftra', label: 'دفترة' },
+              { value: 'daftra', label: t.integrationsCatalog.daftraName },
               { value: 'qeed', label: 'Qeed' },
             ]}
             disabled={!canManage}

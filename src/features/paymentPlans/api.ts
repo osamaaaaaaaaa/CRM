@@ -1,4 +1,4 @@
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { supabase } from '../../lib/supabase';
 import type { Invoice } from '../invoices/types';
 import type { Installment, PaymentPlan, PaymentPlanInput } from './types';
@@ -7,14 +7,14 @@ import type { Installment, PaymentPlan, PaymentPlanInput } from './types';
  * The schedule and the invoices are written by the RPCs in
  * `supabase/migrations/20261216003000_payment_plans.sql`; this module only calls them.
  *
- * The invoice line is a whole Arabic sentence from `ar.ts` with `{n}`, `{count}` and `{deal}`
+ * The invoice line is a whole Arabic sentence from `t.ts` with `{n}`, `{count}` and `{deal}`
  * placeholders, filled in the database for each installment, so the text a customer reads on
  * the invoice is translated in the same file as the rest of the app.
  */
 function lineTemplates() {
   return {
-    p_line_template: ar.paymentPlans.invoiceLineInstallment,
-    p_down_line_template: ar.paymentPlans.invoiceLineDownPayment,
+    p_line_template: t.paymentPlans.invoiceLineInstallment,
+    p_down_line_template: t.paymentPlans.invoiceLineDownPayment,
   };
 }
 

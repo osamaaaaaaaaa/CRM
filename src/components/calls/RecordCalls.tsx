@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../../lib/supabase';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import { formatCairoDateTime } from '../../lib/format';
 import {
@@ -33,11 +33,11 @@ import { ErrorState } from '../ui/StateView';
 type Phase = 'idle' | 'uploading' | 'transcribing' | 'analysing' | 'saving';
 
 function durationLabel(seconds: number | null): string {
-  if (seconds === null || seconds === undefined) return ar.calls.durationUnknown;
+  if (seconds === null || seconds === undefined) return t.calls.durationUnknown;
   const minutes = Math.floor(seconds / 60);
   const rest = seconds % 60;
-  if (minutes === 0) return fillTemplate(ar.calls.durationSeconds, { seconds: String(rest) });
-  return fillTemplate(ar.calls.durationMinutes, {
+  if (minutes === 0) return fillTemplate(t.calls.durationSeconds, { seconds: String(rest) });
+  return fillTemplate(t.calls.durationMinutes, {
     minutes: String(minutes),
     seconds: String(rest),
   });
@@ -47,20 +47,20 @@ function errorText(error: unknown): string {
   if (error instanceof CallsError) {
     switch (error.code) {
       case 'timeout':
-        return ar.calls.errors.timeout;
+        return t.calls.errors.timeout;
       case 'too_large':
-        return ar.calls.errors.tooLarge;
+        return t.calls.errors.tooLarge;
       case 'not_configured':
-        return ar.calls.errors.notConfigured;
+        return t.calls.errors.notConfigured;
       case 'unauthorized':
-        return ar.calls.errors.unauthorized;
+        return t.calls.errors.unauthorized;
       case 'network':
-        return ar.calls.errors.network;
+        return t.calls.errors.network;
       default:
-        return ar.calls.errors.generic;
+        return t.calls.errors.generic;
     }
   }
-  return ar.calls.errors.generic;
+  return t.calls.errors.generic;
 }
 
 function CallRow({
@@ -89,7 +89,7 @@ function CallRow({
       <div className="flex flex-wrap items-center justify-between gap-2 p-3">
         <div className="min-w-0 space-y-1">
           <p className="truncate text-xs font-semibold text-slate-800">
-            {call.title ?? call.file_name ?? ar.calls.untitled}
+            {call.title ?? call.file_name ?? t.calls.untitled}
           </p>
           <p className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
             <span>{formatCairoDateTime(call.recorded_at)}</span>
@@ -101,32 +101,32 @@ function CallRow({
             {call.status === 'analysed' ? <CallToneBadge tone={call.tone} /> : null}
             {call.intent_score !== null ? (
               <span className="font-medium text-slate-600">
-                {ar.calls.analysis.intent}: {call.intent_score}/100
+                {t.calls.analysis.intent}: {call.intent_score}/100
               </span>
             ) : null}
           </p>
         </div>
         <Button variant="ghost" size="sm" onClick={onToggleWithAudio}>
-          {open ? ar.calls.hideTranscript : ar.calls.showTranscript}
+          {open ? t.calls.hideTranscript : t.calls.showTranscript}
         </Button>
       </div>
 
       {call.transcription_error ? (
         <p className="mx-3 mb-3 rounded-md border border-rose-200 bg-rose-50 p-2 text-[11px] leading-relaxed text-rose-700">
-          {ar.calls.transcriptionFailed}: {call.transcription_error}
+          {t.calls.transcriptionFailed}: {call.transcription_error}
         </p>
       ) : null}
 
       {open ? (
         <div className="space-y-3 border-t border-slate-100 p-3">
           {loadingAudio ? (
-            <p className="text-[11px] text-slate-400">{ar.calls.loadingAudio}</p>
+            <p className="text-[11px] text-slate-400">{t.calls.loadingAudio}</p>
           ) : null}
           {audioUrl ? <audio controls src={audioUrl} className="w-full" /> : null}
           <div>
-            <p className="mb-1 text-[11px] font-semibold text-slate-500">{ar.calls.transcript}</p>
+            <p className="mb-1 text-[11px] font-semibold text-slate-500">{t.calls.transcript}</p>
             <p className="max-h-64 overflow-auto whitespace-pre-wrap rounded-md border border-slate-200 bg-slate-50 p-3 text-xs leading-loose text-slate-700">
-              {call.transcript ?? ar.calls.noTranscript}
+              {call.transcript ?? t.calls.noTranscript}
             </p>
           </div>
           {call.status === 'analysed' ? <CallAnalysisCard call={call} /> : null}
@@ -178,18 +178,18 @@ export function RecordCalls({
       return;
     }
     if (!isSupportedAudio(picked)) {
-      setError(ar.calls.errors.badType);
+      setError(t.calls.errors.badType);
       setFile(null);
       return;
     }
     if (picked.size > MAX_AUDIO_BYTES) {
-      setError(ar.calls.errors.tooLarge);
+      setError(t.calls.errors.tooLarge);
       setFile(null);
       return;
     }
     const seconds = await readAudioDuration(picked);
     if (seconds !== null && seconds > MAX_AUDIO_SECONDS) {
-      setError(ar.calls.errors.tooLong);
+      setError(t.calls.errors.tooLong);
       setFile(null);
       return;
     }
@@ -220,7 +220,7 @@ export function RecordCalls({
         lead_id: target.kind === 'lead' ? target.id : null,
         deal_id: target.kind === 'deal' ? target.id : null,
         owner_id: userId,
-        title: fillTemplate(ar.calls.callTitle, { name: target.name }),
+        title: fillTemplate(t.calls.callTitle, { name: target.name }),
         recorded_at: new Date().toISOString(),
         duration_seconds: duration,
         file_path: path,
@@ -251,7 +251,7 @@ export function RecordCalls({
           status: 'failed',
           transcription_error: message.slice(0, 400),
         }).catch(() => undefined);
-        setError(`${ar.calls.transcriptionFailed} ${message}`);
+        setError(`${t.calls.transcriptionFailed} ${message}`);
         return;
       }
 
@@ -259,7 +259,7 @@ export function RecordCalls({
       try {
         const reading = await analyseCallTranscript({
           transcript,
-          context: fillTemplate(ar.calls.analysisContext, { name: target.name }),
+          context: fillTemplate(t.calls.analysisContext, { name: target.name }),
           callDate: new Date().toISOString().slice(0, 10),
         });
         setPhase('saving');
@@ -280,16 +280,13 @@ export function RecordCalls({
         });
       } catch (analyseError) {
         await updateCall(callId, {
-          transcription_error: `${ar.calls.analysisFailed} ${errorText(analyseError)}`.slice(
-            0,
-            400
-          ),
+          transcription_error: `${t.calls.analysisFailed} ${errorText(analyseError)}`.slice(0, 400),
         }).catch(() => undefined);
-        setError(ar.calls.analysisFailed);
+        setError(t.calls.analysisFailed);
         return;
       }
 
-      notify(ar.calls.uploadDone);
+      notify(t.calls.uploadDone);
       reset();
     } catch (uploadError) {
       setError(errorText(uploadError));
@@ -307,10 +304,10 @@ export function RecordCalls({
 
   const phaseLabel: Record<Phase, string> = {
     idle: '',
-    uploading: ar.calls.phases.uploading,
-    transcribing: ar.calls.phases.transcribing,
-    analysing: ar.calls.phases.analysing,
-    saving: ar.calls.phases.saving,
+    uploading: t.calls.phases.uploading,
+    transcribing: t.calls.phases.transcribing,
+    analysing: t.calls.phases.analysing,
+    saving: t.calls.phases.saving,
   };
 
   const calls = callsQuery.data ?? [];
@@ -321,19 +318,19 @@ export function RecordCalls({
         <div>
           <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
             <PhoneIcon className="h-4 w-4" />
-            {ar.calls.sectionTitle}
+            {t.calls.sectionTitle}
           </h3>
-          <p className="text-xs text-slate-500">{ar.calls.sectionHint}</p>
+          <p className="text-xs text-slate-500">{t.calls.sectionHint}</p>
         </div>
-        <span className="text-[11px] text-slate-400">{ar.calls.consentShort}</span>
+        <span className="text-[11px] text-slate-400">{t.calls.consentShort}</span>
       </div>
 
       <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-800">
-        {ar.calls.consent}
+        {t.calls.consent}
       </div>
 
       <div className="space-y-2">
-        <p className="text-[11px] text-slate-500">{ar.calls.limits}</p>
+        <p className="text-[11px] text-slate-500">{t.calls.limits}</p>
         <div className="flex flex-wrap items-center gap-2">
           <input
             ref={inputRef}
@@ -345,12 +342,12 @@ export function RecordCalls({
           />
           <Button size="sm" onClick={run} disabled={busy || !file}>
             <UploadIcon className="h-3.5 w-3.5" />
-            {ar.calls.upload}
+            {t.calls.upload}
           </Button>
         </div>
         {file ? (
           <p className="text-[11px] text-slate-600">
-            {fillTemplate(ar.calls.picked, {
+            {fillTemplate(t.calls.picked, {
               name: file.name,
               size: (file.size / 1024 / 1024).toFixed(2),
               duration: durationLabel(duration),
@@ -371,14 +368,14 @@ export function RecordCalls({
       </div>
 
       <div className="space-y-2">
-        <p className="text-[11px] font-semibold text-slate-500">{ar.calls.listTitle}</p>
+        <p className="text-[11px] font-semibold text-slate-500">{t.calls.listTitle}</p>
         {callsQuery.isLoading ? (
-          <p className="text-xs text-slate-400">{ar.calls.loading}</p>
+          <p className="text-xs text-slate-400">{t.calls.loading}</p>
         ) : callsQuery.isError ? (
-          <ErrorState message={ar.calls.errors.generic} onRetry={() => void callsQuery.refetch()} />
+          <ErrorState message={t.calls.errors.generic} onRetry={() => void callsQuery.refetch()} />
         ) : calls.length === 0 ? (
           <p className="rounded-lg border border-dashed border-slate-200 p-4 text-center text-xs text-slate-400">
-            {ar.calls.empty}
+            {t.calls.empty}
           </p>
         ) : (
           calls.map((call) => (

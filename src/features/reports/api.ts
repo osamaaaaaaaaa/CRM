@@ -64,12 +64,14 @@ export async function loadReportSnapshot(
 ): Promise<{ snapshot: ReportSnapshotPayload; days: ReportDayRow[] }> {
   const [snapshot, daily] = await Promise.all([
     callRpc<ReportSnapshotPayload>('report_snapshot', { p_from: fromIso, p_to: toIso }),
-    callRpc<Array<{
-      day: string;
-      leads_created: number;
-      deals_created: number;
-      won_value_minor: number;
-    }>>('report_daily', { p_from: fromIso, p_to: toIso }),
+    callRpc<
+      Array<{
+        day: string;
+        leads_created: number;
+        deals_created: number;
+        won_value_minor: number;
+      }>
+    >('report_daily', { p_from: fromIso, p_to: toIso }),
   ]);
 
   return {

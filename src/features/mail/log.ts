@@ -1,4 +1,4 @@
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import type { ActivityInsert } from '../activities/types';
 import type { MailTarget } from './types';
@@ -39,9 +39,9 @@ export function buildEmailActivity(
   mail: LoggedMail,
   now: Date = new Date()
 ): ActivityInsert {
-  const fallback = fillTemplate(ar.mail.activitySubject, { name: target.recordName });
+  const fallback = fillTemplate(t.mail.activitySubject, { name: target.recordName });
   const subject = mail.subject.trim() || fallback;
-  const description = fillTemplate(ar.mail.activityBody, {
+  const description = fillTemplate(t.mail.activityBody, {
     to: mail.to.trim(),
     body: mail.body.trim(),
   });
@@ -62,11 +62,11 @@ export function buildMailClientActivity(
   mail: LoggedMail,
   now: Date = new Date()
 ): ActivityInsert {
-  const subject = fillTemplate(ar.mail.clientActivitySubject, {
+  const subject = fillTemplate(t.mail.clientActivitySubject, {
     name: target.recordName,
-    subject: mail.subject.trim() || ar.mail.activityFallbackSubject,
+    subject: mail.subject.trim() || t.mail.activityFallbackSubject,
   });
-  const description = fillTemplate(ar.mail.activityBody, {
+  const description = fillTemplate(t.mail.activityBody, {
     to: mail.to.trim(),
     body: mail.body.trim(),
   });

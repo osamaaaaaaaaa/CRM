@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import { countPhrase } from '../../lib/plural';
 import { formatCairoDate, formatMoneyEGP } from '../../lib/format';
@@ -56,7 +56,7 @@ export function TeamPerformanceReportPage() {
   const teamQuery = useTeamQuery();
 
   const rows = useMemo(
-    () => toTeamRows(performanceQuery.data, teamQuery.data, now, ar.performance.unnamed),
+    () => toTeamRows(performanceQuery.data, teamQuery.data, now, t.performance.unnamed),
     [performanceQuery.data, teamQuery.data, now]
   );
   const ranked = useMemo(() => rankTeam(rows), [rows]);
@@ -83,31 +83,31 @@ export function TeamPerformanceReportPage() {
 
   const topLine =
     best === null && mostActive === null
-      ? ar.performance.report.topNone
+      ? t.performance.report.topNone
       : best === null && mostActive !== null
-        ? fillTemplate(ar.performance.report.topActive, {
+        ? fillTemplate(t.performance.report.topActive, {
             name: mostActive.name,
             when: lastActivityText(mostActive, now),
           })
         : best === null
-          ? ar.performance.report.topNone
+          ? t.performance.report.topNone
           : best.achievedPct === null
-            ? fillTemplate(ar.performance.report.topLineNoTarget, {
+            ? fillTemplate(t.performance.report.topLineNoTarget, {
                 name: best.name,
-                deals: countPhrase(best.dealsWon, ar.performance.plural.deals),
+                deals: countPhrase(best.dealsWon, t.performance.plural.deals),
                 value: formatMoneyEGP(best.wonMinor),
               })
-            : fillTemplate(ar.performance.report.topLine, {
+            : fillTemplate(t.performance.report.topLine, {
                 name: best.name,
                 percent: best.achievedPct,
-                deals: countPhrase(best.dealsWon, ar.performance.plural.deals),
+                deals: countPhrase(best.dealsWon, t.performance.plural.deals),
                 value: formatMoneyEGP(best.wonMinor),
               });
   const idleLine =
     idle.length === 0
-      ? ar.performance.report.idleNone
-      : fillTemplate(ar.performance.report.idleLine, {
-          names: idle.map((member) => member.name).join(ar.common.listSeparator),
+      ? t.performance.report.idleNone
+      : fillTemplate(t.performance.report.idleLine, {
+          names: idle.map((member) => member.name).join(t.common.listSeparator),
         });
 
   async function exportFile(kind: 'csv' | 'xlsx') {
@@ -119,9 +119,9 @@ export function TeamPerformanceReportPage() {
         const blob = await matrixToWorkbookBlob(matrix);
         downloadBlob(blob, reportFileName(fromKey, toKey, 'xlsx'));
       }
-      notify(ar.performance.report.exported);
+      notify(t.performance.report.exported);
     } catch {
-      notify(ar.performance.report.exportFailed);
+      notify(t.performance.report.exportFailed);
     } finally {
       setExporting(null);
     }
@@ -130,7 +130,7 @@ export function TeamPerformanceReportPage() {
   const columns: Array<Column<RankedMember>> = [
     {
       key: 'member',
-      header: ar.performance.report.columns.name,
+      header: t.performance.report.columns.name,
       cell: (row) => (
         <div className="flex items-center gap-2.5">
           <span
@@ -160,19 +160,19 @@ export function TeamPerformanceReportPage() {
     },
     {
       key: 'leads',
-      header: ar.performance.report.columns.leadsOwned,
+      header: t.performance.report.columns.leadsOwned,
       cell: (row) => (
         <div className="tabular-nums">
           <p className="text-xs font-semibold text-slate-800">{row.leadsOwned}</p>
           <p className="text-[11px] text-slate-400">
-            {fillTemplate(ar.performance.statLeadsHintRange, { count: row.leadsTouched })}
+            {fillTemplate(t.performance.statLeadsHintRange, { count: row.leadsTouched })}
           </p>
         </div>
       ),
     },
     {
       key: 'followups',
-      header: ar.performance.report.columns.followupsDue,
+      header: t.performance.report.columns.followupsDue,
       cell: (row) => (
         <div className="tabular-nums">
           <p className="text-xs font-semibold text-slate-800">{row.followupsDue}</p>
@@ -180,27 +180,27 @@ export function TeamPerformanceReportPage() {
             className={`text-[11px] ${row.followupsOverdue > 0 ? 'font-semibold text-rose-600' : 'text-slate-400'}`}
           >
             {row.followupsOverdue > 0
-              ? fillTemplate(ar.performance.statFollowupsHint, { count: row.followupsOverdue })
-              : ar.performance.statFollowupsNone}
+              ? fillTemplate(t.performance.statFollowupsHint, { count: row.followupsOverdue })
+              : t.performance.statFollowupsNone}
           </p>
         </div>
       ),
     },
     {
       key: 'deals',
-      header: ar.performance.report.columns.dealsOpen,
+      header: t.performance.report.columns.dealsOpen,
       cell: (row) => (
         <div className="tabular-nums">
           <p className="text-xs font-semibold text-slate-800">{row.dealsOpen}</p>
           <p className="text-[11px] text-slate-400">
-            {fillTemplate(ar.performance.statDealsHint, { count: row.dealsWon })}
+            {fillTemplate(t.performance.statDealsHint, { count: row.dealsWon })}
           </p>
         </div>
       ),
     },
     {
       key: 'winRate',
-      header: ar.performance.report.columns.winRate,
+      header: t.performance.report.columns.winRate,
       hideBelow: 'sm',
       cell: (row) => (
         <span className="text-xs font-semibold text-slate-800 tabular-nums">
@@ -210,22 +210,22 @@ export function TeamPerformanceReportPage() {
     },
     {
       key: 'target',
-      header: ar.performance.report.columns.achieved,
+      header: t.performance.report.columns.achieved,
       hideBelow: 'sm',
       cell: (row) => (
         <div className="min-w-28 tabular-nums">
           <p className="text-xs font-semibold text-slate-800">
-            {row.achievedPct === null ? ar.performance.achievedNone : `${row.achievedPct}%`}
+            {row.achievedPct === null ? t.performance.achievedNone : `${row.achievedPct}%`}
           </p>
           <p className="text-[11px] text-slate-400">
-            {row.targetMinor > 0 ? formatMoneyEGP(row.targetMinor) : ar.performance.targetNone}
+            {row.targetMinor > 0 ? formatMoneyEGP(row.targetMinor) : t.performance.targetNone}
           </p>
         </div>
       ),
     },
     {
       key: 'won',
-      header: ar.performance.report.columns.won,
+      header: t.performance.report.columns.won,
       hideBelow: 'md',
       cell: (row) => (
         <span className="text-xs font-semibold text-slate-800 tabular-nums">
@@ -235,7 +235,7 @@ export function TeamPerformanceReportPage() {
     },
     {
       key: 'last',
-      header: ar.performance.report.columns.lastActivity,
+      header: t.performance.report.columns.lastActivity,
       hideBelow: 'md',
       cell: (row) => (
         <span className="text-[11px] text-slate-500">{lastActivityText(row, now)}</span>
@@ -268,11 +268,11 @@ export function TeamPerformanceReportPage() {
         </div>
         <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px]">
           <p className="text-slate-500">
-            {ar.performance.statLeads}{' '}
+            {t.performance.statLeads}{' '}
             <span className="font-semibold text-slate-800 tabular-nums">{row.leadsOwned}</span>
           </p>
           <p className="text-slate-500">
-            {ar.performance.statFollowups}{' '}
+            {t.performance.statFollowups}{' '}
             <span className="font-semibold text-slate-800 tabular-nums">{row.followupsDue}</span>
             {row.followupsOverdue > 0 ? (
               <span className="font-semibold text-rose-600 tabular-nums">
@@ -282,23 +282,23 @@ export function TeamPerformanceReportPage() {
             ) : null}
           </p>
           <p className="text-slate-500">
-            {ar.performance.statDeals}{' '}
+            {t.performance.statDeals}{' '}
             <span className="font-semibold text-slate-800 tabular-nums">{row.dealsOpen}</span>
           </p>
           <p className="text-slate-500">
-            {ar.performance.report.columns.won}{' '}
+            {t.performance.report.columns.won}{' '}
             <span className="font-semibold text-slate-800 tabular-nums">
               {formatMoneyEGP(row.wonMinor)}
             </span>
           </p>
           <p className="text-slate-500">
-            {ar.performance.targetLabel}{' '}
+            {t.performance.targetLabel}{' '}
             <span className="font-semibold text-slate-800 tabular-nums">
-              {row.achievedPct === null ? ar.performance.targetNone : `${row.achievedPct}%`}
+              {row.achievedPct === null ? t.performance.targetNone : `${row.achievedPct}%`}
             </span>
           </p>
           <p className="text-slate-500">
-            {ar.performance.report.columns.lastActivity}{' '}
+            {t.performance.report.columns.lastActivity}{' '}
             <span className="font-semibold text-slate-800">{lastActivityText(row, now)}</span>
           </p>
         </div>
@@ -315,16 +315,16 @@ export function TeamPerformanceReportPage() {
             className="mb-1 inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:underline"
           >
             <ArrowBackIcon />
-            {ar.performance.report.back}
+            {t.performance.report.back}
           </Link>
-          <h1 className="text-lg font-bold text-slate-900">{ar.performance.report.title}</h1>
-          <p className="text-xs text-slate-500">{ar.performance.report.subtitle}</p>
+          <h1 className="text-lg font-bold text-slate-900">{t.performance.report.title}</h1>
+          <p className="text-xs text-slate-500">{t.performance.report.subtitle}</p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <Button
             variant="secondary"
             size="sm"
-            aria-label={ar.performance.monthPrev}
+            aria-label={t.performance.monthPrev}
             onClick={() => setMonthKey((key) => shiftMonthKey(key, -1))}
           >
             <span className="rtl:-scale-x-100">›</span>
@@ -335,14 +335,14 @@ export function TeamPerformanceReportPage() {
           <Button
             variant="secondary"
             size="sm"
-            aria-label={ar.performance.monthNext}
+            aria-label={t.performance.monthNext}
             onClick={() => setMonthKey((key) => shiftMonthKey(key, 1))}
           >
             <span className="rtl:-scale-x-100">‹</span>
           </Button>
           {monthKey !== monthKeyOf(now) ? (
             <Button variant="ghost" size="sm" onClick={() => setMonthKey(monthKeyOf(now))}>
-              {ar.performance.monthNow}
+              {t.performance.monthNow}
             </Button>
           ) : null}
         </div>
@@ -364,7 +364,7 @@ export function TeamPerformanceReportPage() {
                     : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                 }`}
               >
-                {ar.performance.report.periods[key]}
+                {t.performance.report.periods[key]}
               </button>
             );
           })}
@@ -376,7 +376,7 @@ export function TeamPerformanceReportPage() {
             disabled={exporting !== null || ranked.length === 0}
             onClick={() => void exportFile('csv')}
           >
-            {ar.performance.report.exportCsv}
+            {t.performance.report.exportCsv}
           </Button>
           <Button
             variant="secondary"
@@ -384,13 +384,13 @@ export function TeamPerformanceReportPage() {
             disabled={exporting !== null || ranked.length === 0}
             onClick={() => void exportFile('xlsx')}
           >
-            {ar.performance.report.exportXlsx}
+            {t.performance.report.exportXlsx}
           </Button>
         </div>
       </div>
 
       <p className="text-[11px] text-slate-500 tabular-nums">
-        {fillTemplate(ar.performance.report.periodLabel, {
+        {fillTemplate(t.performance.report.periodLabel, {
           from: formatCairoDate(fromKey),
           to: formatCairoDate(toKey),
         })}
@@ -402,14 +402,14 @@ export function TeamPerformanceReportPage() {
       </div>
 
       {ranked.length === 0 ? (
-        <EmptyState message={ar.performance.report.empty} />
+        <EmptyState message={t.performance.report.empty} />
       ) : (
         <DataTable
           columns={columns}
           rows={ranked}
           total={ranked.length}
           isLoading={false}
-          emptyMessage={ar.performance.report.empty}
+          emptyMessage={t.performance.report.empty}
           rowKey={(row) => row.userId}
           sort=""
           dir="asc"
@@ -418,7 +418,7 @@ export function TeamPerformanceReportPage() {
         />
       )}
 
-      <p className="text-[11px] leading-relaxed text-slate-400">{ar.performance.report.basis}</p>
+      <p className="text-[11px] leading-relaxed text-slate-400">{t.performance.report.basis}</p>
     </section>
   );
 }

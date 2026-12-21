@@ -1,4 +1,4 @@
-import { ar } from '../../../i18n/ar';
+import { t } from '../../../i18n';
 import { SearchIcon } from '../Icons';
 
 interface SearchFieldProps {
@@ -26,8 +26,8 @@ export function SearchField({
         type="search"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        placeholder={placeholder ?? ar.common.searchPlaceholder}
-        aria-label={label ?? ar.list.searchLabel}
+        placeholder={placeholder ?? t.common.searchPlaceholder}
+        aria-label={label ?? t.list.searchLabel}
         className="h-8 w-full rounded-md border border-slate-200 bg-slate-50/70 pe-3 ps-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none"
       />
       <SearchIcon className="pointer-events-none absolute start-2.5 top-2 h-4 w-4 text-slate-400" />

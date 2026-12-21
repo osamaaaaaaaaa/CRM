@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import type { ProviderId } from './types';
 
 /**
@@ -35,22 +36,22 @@ export interface IntegrationDef {
 
 const ENVIRONMENT_FIELD: IntegrationField = {
   key: 'environment',
-  label: 'البيئة',
+  label: t.integrationsCatalog.environmentLabel,
   required: true,
   kind: 'select',
   defaultValue: 'production',
   options: [
-    { value: 'production', label: 'الإنتاج' },
-    { value: 'sandbox', label: 'التجربة' },
+    { value: 'production', label: t.integrationsCatalog.environmentProduction },
+    { value: 'sandbox', label: t.integrationsCatalog.environmentSandbox },
   ],
 };
 
 export const INTEGRATIONS: IntegrationDef[] = [
   {
     id: 'whatsapp',
-    name: 'واتساب بزنس',
+    name: t.integrationsCatalog.whatsappName,
     vendor: 'Meta — WhatsApp Business Cloud API',
-    summary: 'تبعت رسالة من جوه النظام على رقم العميل، والرد يرجع يتسجل على نفس السجل.',
+    summary: t.integrationsCatalog.whatsappSummary,
     config: [
       {
         key: 'phone_number_id',
@@ -58,12 +59,12 @@ export const INTEGRATIONS: IntegrationDef[] = [
         required: true,
         ltr: true,
         placeholder: '123456789012345',
-        help: 'من WhatsApp Manager ← API Setup. مش رقم الموبايل نفسه.',
+        help: t.integrationsCatalog.whatsappPhoneHelp,
       },
       { key: 'waba_id', label: 'WABA ID', required: false, ltr: true },
       {
         key: 'api_version',
-        label: 'إصدار الـAPI',
+        label: t.integrationsCatalog.whatsappApiVersionLabel,
         required: false,
         ltr: true,
         defaultValue: 'v23.0',
@@ -74,7 +75,7 @@ export const INTEGRATIONS: IntegrationDef[] = [
         label: 'Verify token (Webhook)',
         required: false,
         ltr: true,
-        help: 'كلمة سر تختارها انت وتحطها في إعداد الـWebhook عند ميتا.',
+        help: t.integrationsCatalog.whatsappVerifyHelp,
       },
     ],
     secrets: [
@@ -84,7 +85,7 @@ export const INTEGRATIONS: IntegrationDef[] = [
         required: true,
         secret: true,
         ltr: true,
-        help: 'توكن من System User في Business Settings، مش التوكن المؤقت اللي في لوحة التجربة.',
+        help: t.integrationsCatalog.whatsappTokenHelp,
       },
       {
         key: 'app_secret',
@@ -92,23 +93,22 @@ export const INTEGRATIONS: IntegrationDef[] = [
         required: false,
         secret: true,
         ltr: true,
-        help: 'اختياري. بيتحقق إن الإشعارات جاية من ميتا فعلاً.',
+        help: t.integrationsCatalog.whatsappAppSecretHelp,
       },
     ],
     features: [
-      'إرسال رسالة نصية على العميل من ليد أو صفقة أو فاتورة، وتتسجل على السجل.',
-      'الرد الوارد من العميل ينزل على نفس السجل في السجل الزمني.',
-      'كل رسالة بحالة التوصيل والخطأ لو حصل.',
+      t.integrationsCatalog.whatsappFeatureOne,
+      t.integrationsCatalog.whatsappFeatureTwo,
+      t.integrationsCatalog.whatsappFeatureThree,
     ],
-    needs:
-      'حساب WhatsApp Business معتمد ورقم مربوط بيه. الرسالة النصية الحرة مسموحة ٢٤ ساعة من آخر رسالة من العميل، وبعدها لازم قالب معتمد.',
+    needs: t.integrationsCatalog.whatsappNeeds,
     webhook: 'whatsapp',
   },
   {
     id: 'paymob',
     name: 'Paymob',
     vendor: 'Accept',
-    summary: 'لينك دفع على الفاتورة، والإشعار يعلّمها مدفوعة بالمرجع.',
+    summary: t.integrationsCatalog.paymobSummary,
     config: [
       { key: 'integration_id', label: 'Integration ID', required: true, ltr: true },
       {
@@ -116,7 +116,7 @@ export const INTEGRATIONS: IntegrationDef[] = [
         label: 'Iframe ID',
         required: true,
         ltr: true,
-        help: 'من لوحة Paymob ← Developers ← iFrames.',
+        help: t.integrationsCatalog.paymobIframeHelp,
       },
     ],
     secrets: [
@@ -127,34 +127,34 @@ export const INTEGRATIONS: IntegrationDef[] = [
         required: true,
         secret: true,
         ltr: true,
-        help: 'بيه نتحقق من توقيع الإشعار قبل ما نعلّم الفاتورة مدفوعة.',
+        help: t.integrationsCatalog.paymobHmacHelp,
       },
     ],
     features: [
-      'لينك دفع بالمبلغ على أي فاتورة غير مدفوعة.',
-      'إشعار Paymob يتحقق توقيعه، والفاتورة تتعلم مدفوعة بالمرجع وطريقة الدفع.',
-      'كل محاولة بحالتها في سجل الطلبات.',
+      t.integrationsCatalog.paymobFeatureOne,
+      t.integrationsCatalog.paymobFeatureTwo,
+      t.integrationsCatalog.paymobFeatureThree,
     ],
-    needs: 'حساب Paymob مفعّل للتحصيل، والـIntegration ID والـIframe من حساب الشركة.',
+    needs: t.integrationsCatalog.paymobNeeds,
     webhook: 'paymob',
   },
   {
     id: 'fawry',
-    name: 'فوري',
+    name: t.integrationsCatalog.fawryName,
     vendor: 'FawryPay',
-    summary: 'رقم مرجعي أو لينك دفع على الفاتورة، والإشعار يعلّمها مدفوعة.',
+    summary: t.integrationsCatalog.fawrySummary,
     config: [
       { key: 'merchant_code', label: 'Merchant code', required: true, ltr: true },
       ENVIRONMENT_FIELD,
       {
         key: 'payment_method',
-        label: 'طريقة الدفع',
+        label: t.integrationsCatalog.fawryMethodLabel,
         required: true,
         kind: 'select',
         defaultValue: 'PayAtFawry',
         options: [
-          { value: 'PayAtFawry', label: 'رقم مرجعي يدفع في أي فرع فوري' },
-          { value: 'CARD', label: 'كارت أونلاين' },
+          { value: 'PayAtFawry', label: t.integrationsCatalog.fawryMethodReference },
+          { value: 'CARD', label: t.integrationsCatalog.fawryMethodCard },
         ],
       },
     ],
@@ -165,26 +165,23 @@ export const INTEGRATIONS: IntegrationDef[] = [
         required: true,
         secret: true,
         ltr: true,
-        help: 'مفتاح التوقيع من حساب التاجر عند فوري.',
+        help: t.integrationsCatalog.fawrySecureHelp,
       },
     ],
-    features: [
-      'رقم مرجعي أو لينك دفع على الفاتورة.',
-      'إشعار فوري (Server Notification v2) يتحقق توقيعه، والفاتورة تتعلم مدفوعة.',
-    ],
-    needs: 'حساب تاجر عند فوري مع الـMerchant code والـSecure key.',
+    features: [t.integrationsCatalog.fawryFeatureOne, t.integrationsCatalog.fawryFeatureTwo],
+    needs: t.integrationsCatalog.fawryNeeds,
     webhook: 'fawry',
   },
   {
     id: 'eta',
-    name: 'الفاتورة الإلكترونية',
-    vendor: 'مصلحة الضرائب المصرية (ETA)',
-    summary: 'نبعت مستند الفاتورة للمصلحة، ونحفظ الـUUID والـQR والرد.',
+    name: t.integrationsCatalog.etaName,
+    vendor: t.integrationsCatalog.etaVendor,
+    summary: t.integrationsCatalog.etaSummary,
     config: [
       { key: 'client_id', label: 'Client ID', required: true, ltr: true },
       {
         key: 'tax_registration_number',
-        label: 'الرقم الضريبي للشركة',
+        label: t.integrationsCatalog.etaTaxLabel,
         required: true,
         ltr: true,
         placeholder: '700000000',
@@ -192,30 +189,29 @@ export const INTEGRATIONS: IntegrationDef[] = [
       ENVIRONMENT_FIELD,
       {
         key: 'activity_code',
-        label: 'كود النشاط (Taxpayer activity code)',
+        label: t.integrationsCatalog.etaActivityLabel,
         required: false,
         ltr: true,
         placeholder: '4620',
-        help: 'كود النشاط اللي المصلحة مسجلاه للشركة.',
+        help: t.integrationsCatalog.etaActivityHelp,
       },
     ],
     secrets: [
       { key: 'client_secret', label: 'Client secret', required: true, secret: true, ltr: true },
     ],
     features: [
-      'اختبار الاتصال بالمصلحة.',
-      'بناء مستند الفاتورة من بيانات الفاتورة وبنودها.',
-      'إرسال المستند وحفظ رد المصلحة: الـUUID والـQR والأخطاء.',
+      t.integrationsCatalog.etaFeatureOne,
+      t.integrationsCatalog.etaFeatureTwo,
+      t.integrationsCatalog.etaFeatureThree,
     ],
-    needs:
-      'المصلحة بتقبل المستند بعد توقيعه بشهادة الختم الإلكتروني للشركة، ومن غيرها الطلب بيترفض ورسالة المصلحة بتظهر زي ما هي.',
+    needs: t.integrationsCatalog.etaNeeds,
     webhook: null,
   },
   {
     id: 'daftra',
-    name: 'دفترة',
+    name: t.integrationsCatalog.daftraName,
     vendor: 'Daftra',
-    summary: 'العملاء والفواتير والمدفوعات تروح لدفترة.',
+    summary: t.integrationsCatalog.daftraSummary,
     config: [
       {
         key: 'subdomain',
@@ -223,19 +219,19 @@ export const INTEGRATIONS: IntegrationDef[] = [
         required: true,
         ltr: true,
         placeholder: 'company',
-        help: 'الجزء اللي قبل .daftara.com في رابط حسابكم.',
+        help: t.integrationsCatalog.daftraSubdomainHelp,
       },
     ],
     secrets: [{ key: 'api_key', label: 'API key', required: true, secret: true, ltr: true }],
-    features: ['اختبار الاتصال بقراءة أول عميل.', 'تصدير العملاء والفواتير والمدفوعات.'],
-    needs: 'مفتاح API من دفترة (Settings ← API) مع صلاحية على clients و invoice.',
+    features: [t.integrationsCatalog.daftraFeatureOne, t.integrationsCatalog.daftraFeatureTwo],
+    needs: t.integrationsCatalog.daftraNeeds,
     webhook: null,
   },
   {
     id: 'qeed',
     name: 'Qeed',
     vendor: 'Qeed',
-    summary: 'تصدير العملاء والفواتير والمدفوعات لـQeed.',
+    summary: t.integrationsCatalog.qeedSummary,
     config: [
       {
         key: 'base_url',
@@ -246,21 +242,21 @@ export const INTEGRATIONS: IntegrationDef[] = [
       },
       {
         key: 'customers_path',
-        label: 'مسار العملاء',
+        label: t.integrationsCatalog.qeedCustomersPath,
         required: false,
         ltr: true,
         defaultValue: '/customers',
       },
       {
         key: 'invoices_path',
-        label: 'مسار الفواتير',
+        label: t.integrationsCatalog.qeedInvoicesPath,
         required: false,
         ltr: true,
         defaultValue: '/invoices',
       },
       {
         key: 'payments_path',
-        label: 'مسار المدفوعات',
+        label: t.integrationsCatalog.qeedPaymentsPath,
         required: false,
         ltr: true,
         defaultValue: '/payments',
@@ -273,14 +269,11 @@ export const INTEGRATIONS: IntegrationDef[] = [
         required: true,
         secret: true,
         ltr: true,
-        help: 'بيتبعت في هيدر Authorization: Bearer.',
+        help: t.integrationsCatalog.qeedKeyHelp,
       },
     ],
-    features: [
-      'اختبار الاتصال بالعنوان المحفوظ، وبيقول رد Qeed زي ما هو.',
-      'تصدير العملاء والفواتير والمدفوعات على المسارات المحفوظة.',
-    ],
-    needs: 'اضبط المسارات من توثيق Qeed. لو مش متأكد منها، استخدم تصدير المحاسبة من النظام.',
+    features: [t.integrationsCatalog.qeedFeatureOne, t.integrationsCatalog.qeedFeatureTwo],
+    needs: t.integrationsCatalog.qeedNeeds,
     webhook: null,
   },
 ];

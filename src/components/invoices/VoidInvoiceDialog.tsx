@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { mapErrorToArabic } from '../../lib/errors';
 import type { Invoice } from '../../features/invoices/types';
 import { useVoidInvoiceMutation } from '../../features/invoices/mutations';
@@ -28,12 +28,12 @@ export function VoidInvoiceDialog({ invoice, onClose }: VoidInvoiceDialogProps) 
   async function submit() {
     setError(null);
     if (reason.trim().length < 3) {
-      setError(ar.invoices.voidReasonRequired);
+      setError(t.invoices.voidReasonRequired);
       return;
     }
     try {
       await voidInvoice.mutateAsync({ id: invoice.id, reason });
-      notify(ar.invoices.toastVoided);
+      notify(t.invoices.toastVoided);
       onClose();
     } catch (submitError) {
       setError(mapErrorToArabic(submitError, 'save'));
@@ -50,16 +50,16 @@ export function VoidInvoiceDialog({ invoice, onClose }: VoidInvoiceDialogProps) 
       <div className="animate-popover-in w-full max-w-md space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-6">
         <div className="space-y-1.5">
           <h2 id="void-dialog-title" className="text-sm font-semibold text-slate-900 text-start">
-            {ar.invoices.voidTitle}
+            {t.invoices.voidTitle}
           </h2>
           <p className="text-xs leading-relaxed text-slate-500 text-start">
-            {ar.invoices.voidMessage}
+            {t.invoices.voidMessage}
           </p>
         </div>
 
         <Textarea
-          label={ar.invoices.voidReasonLabel}
-          placeholder={ar.invoices.voidReasonPlaceholder}
+          label={t.invoices.voidReasonLabel}
+          placeholder={t.invoices.voidReasonPlaceholder}
           rows={3}
           value={reason}
           onChange={(event) => setReason(event.target.value)}
@@ -67,11 +67,11 @@ export function VoidInvoiceDialog({ invoice, onClose }: VoidInvoiceDialogProps) 
           autoFocus
         />
 
-        <p className="text-[11px] text-slate-400">{ar.invoices.voidKeepsNumberHint}</p>
+        <p className="text-[11px] text-slate-400">{t.invoices.voidKeepsNumberHint}</p>
 
         <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
           <Button variant="secondary" size="sm" onClick={onClose} disabled={voidInvoice.isPending}>
-            {ar.common.cancel}
+            {t.common.cancel}
           </Button>
           <Button
             variant="danger"
@@ -79,7 +79,7 @@ export function VoidInvoiceDialog({ invoice, onClose }: VoidInvoiceDialogProps) 
             onClick={() => void submit()}
             disabled={voidInvoice.isPending}
           >
-            {ar.invoices.voidConfirm}
+            {t.invoices.voidConfirm}
           </Button>
         </div>
       </div>

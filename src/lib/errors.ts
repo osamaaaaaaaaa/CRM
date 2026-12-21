@@ -1,4 +1,4 @@
-import { ar } from '../i18n/ar';
+import { t } from '../i18n';
 
 interface DatabaseErrorLike {
   code?: string;
@@ -32,61 +32,61 @@ export function isPermissionError(error: unknown): boolean {
  */
 const CAUSE_RULES: Array<[string, string]> = [
   // Copy that already lives in a feature section, keyed by the message that raises it.
-  ['plan_limit_users', ar.errors.planLimitUsers],
-  ['plan_limit_leads', ar.errors.planLimitLeads],
-  ['subscription_inactive', ar.errors.subscriptionReadOnly],
-  ['unknown_plan', ar.errors.unknownPlan],
-  ['unknown_business_type', ar.errors.unknownBusinessType],
-  ['not_platform_admin', ar.errors.notPlatformAdmin],
-  ['display_name_too_long', ar.errors.displayNameTooLong],
-  ['member_not_found', ar.errors.memberNotFound],
-  ['user_not_found', ar.errors.userNotFound],
-  ['already_in_tenant', ar.errors.alreadyInTenant],
-  ['payment_plan_exists', ar.paymentPlans.errors.exists],
-  ['payment_plan_invoices_issued', ar.paymentPlans.errors.locked],
-  ['payment_plan_not_found', ar.paymentPlans.errors.planMissing],
-  ['payment_plan_installments_too_small', ar.paymentPlans.errors.tooSmall],
-  ['payment_plan_invalid_total', ar.paymentPlans.errors.invalidTotal],
-  ['payment_plan_invalid_down_payment', ar.paymentPlans.errors.invalidDownPayment],
-  ['payment_plan_invalid_count', ar.paymentPlans.errors.invalidCount],
-  ['payment_plan_invalid_frequency', ar.paymentPlans.errors.invalidFrequency],
-  ['payment_plan_invalid_start', ar.paymentPlans.errors.invalidStart],
-  ['payment_plan_invalid_vat', ar.paymentPlans.errors.invalidVat],
-  ['purchase_order_already_received', ar.purchaseOrders.errors.alreadyReceived],
-  ['purchase_order_not_approved', ar.purchaseOrders.errors.notApproved],
-  ['purchase_order_is_closed', ar.purchaseOrders.errors.closed],
-  ['purchase_order_received_is_immutable', ar.purchaseOrders.errors.closed],
-  ['purchase_order_lines_locked', ar.purchaseOrders.errors.linesLocked],
-  ['purchase_order_not_found', ar.purchaseOrders.notFound],
-  ['invoice_lines_locked_when_issued', ar.invoices.linesLockedWhenIssued],
-  ['invoice_is_draft', ar.invoices.errors.draftNotPayable],
-  ['invoice_is_void', ar.invoices.errors.voidNotPayable],
-  ['invoice_already_void', ar.invoices.errors.voidNotPayable],
-  ['payment_exceeds_invoice', ar.invoices.errors.overPayment],
-  ['invoice_has_payments', ar.invoices.errors.hasPayments],
-  ['void_reason_required', ar.invoices.errors.voidReason],
-  ['invoice_needs_lines', ar.invoices.errors.needsLines],
-  ['invoice_due_date_required', ar.invoices.errors.dueDate],
-  ['invoice_must_start_as_draft', ar.invoices.errors.mustStartDraft],
-  ['invoice_paid_needs_payments', ar.invoices.errors.paidFromPayments],
-  ['invoice_delete_not_allowed', ar.invoices.errors.noDelete],
-  ['quotation_already_converted', ar.quotations.errorAlreadyConverted],
-  ['quotation_needs_deal', ar.quotations.errorNeedsDeal],
-  ['quotation_rejected', ar.quotations.errorRejected],
-  ['quotation_has_no_lines', ar.quotations.errorNoLines],
-  ['quotation_not_accepted', ar.quotations.errorNotAccepted],
-  ['quotation_not_found', ar.quotations.notFound],
-  ['stock_adjustment_needs_reason', ar.inventory.errors.invalidReason],
-  ['stock_movement_is_immutable', ar.inventory.errors.inUse],
-  ['stock_receipt_needs_order', ar.inventory.errors.inUse],
-  ['stock_movement_needs_invoice', ar.inventory.errors.inUse],
+  ['plan_limit_users', t.errors.planLimitUsers],
+  ['plan_limit_leads', t.errors.planLimitLeads],
+  ['subscription_inactive', t.errors.subscriptionReadOnly],
+  ['unknown_plan', t.errors.unknownPlan],
+  ['unknown_business_type', t.errors.unknownBusinessType],
+  ['not_platform_admin', t.errors.notPlatformAdmin],
+  ['display_name_too_long', t.errors.displayNameTooLong],
+  ['member_not_found', t.errors.memberNotFound],
+  ['user_not_found', t.errors.userNotFound],
+  ['already_in_tenant', t.errors.alreadyInTenant],
+  ['payment_plan_exists', t.paymentPlans.errors.exists],
+  ['payment_plan_invoices_issued', t.paymentPlans.errors.locked],
+  ['payment_plan_not_found', t.paymentPlans.errors.planMissing],
+  ['payment_plan_installments_too_small', t.paymentPlans.errors.tooSmall],
+  ['payment_plan_invalid_total', t.paymentPlans.errors.invalidTotal],
+  ['payment_plan_invalid_down_payment', t.paymentPlans.errors.invalidDownPayment],
+  ['payment_plan_invalid_count', t.paymentPlans.errors.invalidCount],
+  ['payment_plan_invalid_frequency', t.paymentPlans.errors.invalidFrequency],
+  ['payment_plan_invalid_start', t.paymentPlans.errors.invalidStart],
+  ['payment_plan_invalid_vat', t.paymentPlans.errors.invalidVat],
+  ['purchase_order_already_received', t.purchaseOrders.errors.alreadyReceived],
+  ['purchase_order_not_approved', t.purchaseOrders.errors.notApproved],
+  ['purchase_order_is_closed', t.purchaseOrders.errors.closed],
+  ['purchase_order_received_is_immutable', t.purchaseOrders.errors.closed],
+  ['purchase_order_lines_locked', t.purchaseOrders.errors.linesLocked],
+  ['purchase_order_not_found', t.purchaseOrders.notFound],
+  ['invoice_lines_locked_when_issued', t.invoices.linesLockedWhenIssued],
+  ['invoice_is_draft', t.invoices.errors.draftNotPayable],
+  ['invoice_is_void', t.invoices.errors.voidNotPayable],
+  ['invoice_already_void', t.invoices.errors.voidNotPayable],
+  ['payment_exceeds_invoice', t.invoices.errors.overPayment],
+  ['invoice_has_payments', t.invoices.errors.hasPayments],
+  ['void_reason_required', t.invoices.errors.voidReason],
+  ['invoice_needs_lines', t.invoices.errors.needsLines],
+  ['invoice_due_date_required', t.invoices.errors.dueDate],
+  ['invoice_must_start_as_draft', t.invoices.errors.mustStartDraft],
+  ['invoice_paid_needs_payments', t.invoices.errors.paidFromPayments],
+  ['invoice_delete_not_allowed', t.invoices.errors.noDelete],
+  ['quotation_already_converted', t.quotations.errorAlreadyConverted],
+  ['quotation_needs_deal', t.quotations.errorNeedsDeal],
+  ['quotation_rejected', t.quotations.errorRejected],
+  ['quotation_has_no_lines', t.quotations.errorNoLines],
+  ['quotation_not_accepted', t.quotations.errorNotAccepted],
+  ['quotation_not_found', t.quotations.notFound],
+  ['stock_adjustment_needs_reason', t.inventory.errors.invalidReason],
+  ['stock_movement_is_immutable', t.inventory.errors.inUse],
+  ['stock_receipt_needs_order', t.inventory.errors.inUse],
+  ['stock_movement_needs_invoice', t.inventory.errors.inUse],
 
   // The rest of the messages the migrations raise, with their own sentence.
-  ...Object.entries(ar.errors.causes).map(([fragment, copy]): [string, string] => [fragment, copy]),
+  ...Object.entries(t.errors.causes).map(([fragment, copy]): [string, string] => [fragment, copy]),
 
   // Nothing specific matched: the two generic refusals.
-  ['not_found', ar.errors.notFoundRecord],
-  ['not_allowed', ar.errors.notPermitted],
+  ['not_found', t.errors.notFoundRecord],
+  ['not_allowed', t.errors.notPermitted],
 ];
 
 function causeFor(message: string): string | null {
@@ -98,7 +98,7 @@ function causeFor(message: string): string | null {
 }
 
 export function mapErrorToArabic(error: unknown, context: ErrorContext = 'load'): string {
-  const fallback = context === 'save' ? ar.errors.refusedSave : ar.errors.genericLoad;
+  const fallback = context === 'save' ? t.errors.refusedSave : t.errors.genericLoad;
 
   if (!error || typeof error !== 'object') {
     return fallback;
@@ -111,7 +111,7 @@ export function mapErrorToArabic(error: unknown, context: ErrorContext = 'load')
 
   if (code === '42P17') {
     console.error('RLS policy recursion detected (42P17):', err);
-    return ar.errors.genericLoad;
+    return t.errors.genericLoad;
   }
 
   // The request never reached the database: that is the connection, not a refusal.
@@ -123,7 +123,7 @@ export function mapErrorToArabic(error: unknown, context: ErrorContext = 'load')
       text.includes('network request failed') ||
       text.includes('load failed'))
   ) {
-    return ar.errors.network;
+    return t.errors.network;
   }
 
   const cause = causeFor(msg);
@@ -136,46 +136,46 @@ export function mapErrorToArabic(error: unknown, context: ErrorContext = 'load')
     text.includes('could not find the function') ||
     text.includes('schema cache')
   ) {
-    return ar.errors.migrationMissing;
+    return t.errors.migrationMissing;
   }
 
   if (code === 'PGRST116' || err.status === 406) {
-    return ar.errors.notFoundRecord;
+    return t.errors.notFoundRecord;
   }
 
   if (code === 'PGRST301' || text.includes('jwt expired')) {
-    return ar.errors.sessionExpired;
+    return t.errors.sessionExpired;
   }
 
   if (code === '23503') {
     // A delete the deals still point at is the stage case; anything else is a missing or
     // still-used record, and says so instead of talking about sales stages.
-    if (text.includes('deal_stages')) return ar.errors.stageInUse;
-    return ar.errors.linkedRecord;
+    if (text.includes('deal_stages')) return t.errors.stageInUse;
+    return t.errors.linkedRecord;
   }
 
   if (code === '23514') {
-    return ar.errors.checkRefused;
+    return t.errors.checkRefused;
   }
 
   if (code === '22023' || code === '22007' || code === '22P02') {
-    return ar.errors.invalidValue;
+    return t.errors.invalidValue;
   }
 
   if (code === '22001') {
-    return ar.errors.textTooLong;
+    return t.errors.textTooLong;
   }
 
   if (code === '53400') {
-    return ar.errors.planLimitReached;
+    return t.errors.planLimitReached;
   }
 
   if (code === '53401') {
-    return ar.errors.subscriptionReadOnly;
+    return t.errors.subscriptionReadOnly;
   }
 
   if (code === '23505') {
-    return ar.errors.duplicate;
+    return t.errors.duplicate;
   }
 
   if (
@@ -183,11 +183,11 @@ export function mapErrorToArabic(error: unknown, context: ErrorContext = 'load')
     text.includes('permission denied') ||
     text.includes('row-level security')
   ) {
-    return ar.errors.notPermitted;
+    return t.errors.notPermitted;
   }
 
   if (code === '28000' || code === 'P0002') {
-    return code === 'P0002' ? ar.errors.notFoundRecord : ar.errors.sessionExpired;
+    return code === 'P0002' ? t.errors.notFoundRecord : t.errors.sessionExpired;
   }
 
   return fallback;
@@ -210,7 +210,7 @@ interface AuthErrorLike {
  */
 export function mapAuthErrorToArabic(error: unknown): string {
   if (!error || typeof error !== 'object') {
-    return ar.auth.errors.generic;
+    return t.auth.errors.generic;
   }
 
   const err = error as AuthErrorLike;
@@ -227,7 +227,7 @@ export function mapAuthErrorToArabic(error: unknown): string {
     msg.includes('networkerror') ||
     msg.includes('network request failed')
   ) {
-    return ar.auth.errors.unreachable;
+    return t.auth.errors.unreachable;
   }
 
   if (
@@ -235,11 +235,11 @@ export function mapAuthErrorToArabic(error: unknown): string {
     msg.includes('invalid login credentials') ||
     msg.includes('invalid credentials')
   ) {
-    return ar.auth.errors.wrongCredentials;
+    return t.auth.errors.wrongCredentials;
   }
 
   if (code === 'email_not_confirmed' || msg.includes('email not confirmed')) {
-    return ar.auth.errors.emailNotConfirmed;
+    return t.auth.errors.emailNotConfirmed;
   }
 
   if (
@@ -248,7 +248,7 @@ export function mapAuthErrorToArabic(error: unknown): string {
     msg.includes('already registered') ||
     msg.includes('already been registered')
   ) {
-    return ar.auth.errors.emailTaken;
+    return t.auth.errors.emailTaken;
   }
 
   if (
@@ -256,7 +256,7 @@ export function mapAuthErrorToArabic(error: unknown): string {
     msg.includes('weak password') ||
     msg.includes('password should be at least')
   ) {
-    return ar.auth.errors.weakPassword;
+    return t.auth.errors.weakPassword;
   }
 
   if (
@@ -265,7 +265,7 @@ export function mapAuthErrorToArabic(error: unknown): string {
     msg.includes('invalid email') ||
     msg.includes('unable to validate email')
   ) {
-    return ar.auth.errors.badEmail;
+    return t.auth.errors.badEmail;
   }
 
   if (
@@ -273,7 +273,7 @@ export function mapAuthErrorToArabic(error: unknown): string {
     code === 'over_email_send_rate_limit' ||
     status === 429
   ) {
-    return ar.auth.errors.tooManyTries;
+    return t.auth.errors.tooManyTries;
   }
 
   if (
@@ -281,11 +281,11 @@ export function mapAuthErrorToArabic(error: unknown): string {
     code === 'email_provider_disabled' ||
     code === 'provider_disabled'
   ) {
-    return ar.auth.errors.signUpClosed;
+    return t.auth.errors.signUpClosed;
   }
 
   if (code === 'user_banned') {
-    return ar.auth.errors.accountStopped;
+    return t.auth.errors.accountStopped;
   }
 
   if (
@@ -293,8 +293,8 @@ export function mapAuthErrorToArabic(error: unknown): string {
     code === 'session_not_found' ||
     code === 'refresh_token_not_found'
   ) {
-    return ar.auth.errors.sessionOver;
+    return t.auth.errors.sessionOver;
   }
 
-  return ar.auth.errors.generic;
+  return t.auth.errors.generic;
 }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDate, formatMoneyEGP, parseEgpToMinor } from '../../lib/format';
 import { useTeamQuery } from '../../features/team/queries';
@@ -30,8 +30,8 @@ import {
   NoPermissionState,
 } from '../../components/ui/StateView';
 
-const KIND_OPTIONS: SelectOption[] = (Object.keys(ar.approvals.kinds) as ApprovalKind[]).map(
-  (key) => ({ value: key, label: ar.approvals.kinds[key] })
+const KIND_OPTIONS: SelectOption[] = (Object.keys(t.approvals.kinds) as ApprovalKind[]).map(
+  (key) => ({ value: key, label: t.approvals.kinds[key] })
 );
 
 function StatusBadge({ status }: { status: ApprovalRow['status'] }) {
@@ -45,7 +45,7 @@ function StatusBadge({ status }: { status: ApprovalRow['status'] }) {
     <span
       className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium ${tone}`}
     >
-      {ar.approvals.statuses[status]}
+      {t.approvals.statuses[status]}
     </span>
   );
 }
@@ -99,7 +99,7 @@ export function ApprovalsPage({ tenantRole }: { tenantRole: string | null }) {
     setError(null);
     try {
       await decide.mutateAsync({ id: decision.row.id, approve: decision.approve, note });
-      notify(ar.approvals.decided);
+      notify(t.approvals.decided);
       setDecision(null);
       setNote('');
     } catch (caught) {
@@ -110,8 +110,8 @@ export function ApprovalsPage({ tenantRole }: { tenantRole: string | null }) {
   const header = (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h2 className="text-lg font-bold text-slate-900">{ar.approvals.title}</h2>
-        <p className="text-xs text-slate-500">{ar.approvals.subtitle}</p>
+        <h2 className="text-lg font-bold text-slate-900">{t.approvals.title}</h2>
+        <p className="text-xs text-slate-500">{t.approvals.subtitle}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <div className="inline-flex overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xs">
@@ -128,14 +128,14 @@ export function ApprovalsPage({ tenantRole }: { tenantRole: string | null }) {
               }`}
             >
               {option === 'pending'
-                ? `${ar.approvals.tabPending} (${pending.length})`
-                : ar.approvals.tabDecided}
+                ? `${t.approvals.tabPending} (${pending.length})`
+                : t.approvals.tabDecided}
             </button>
           ))}
         </div>
         <Button size="sm" onClick={() => setRequestOpen(true)}>
           <PlusIcon />
-          {ar.approvals.requestButton}
+          {t.approvals.requestButton}
         </Button>
       </div>
     </div>
@@ -170,7 +170,7 @@ export function ApprovalsPage({ tenantRole }: { tenantRole: string | null }) {
       {header}
 
       {visible.length === 0 ? (
-        <EmptyState message={ar.approvals.emptyFiltered} />
+        <EmptyState message={t.approvals.emptyFiltered} />
       ) : (
         <div className="crm-card overflow-hidden rounded-xl">
           <ul className="divide-y divide-slate-100">
@@ -185,7 +185,7 @@ export function ApprovalsPage({ tenantRole }: { tenantRole: string | null }) {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 space-y-1">
                     <p className="text-sm font-semibold text-slate-900">
-                      {ar.approvals.kinds[row.kind]}
+                      {t.approvals.kinds[row.kind]}
                       {row.unit_code ? ` · ${row.unit_code}` : ''}
                     </p>
                     <p className="text-[11px] text-slate-500">
@@ -194,16 +194,16 @@ export function ApprovalsPage({ tenantRole }: { tenantRole: string | null }) {
                         ? ` · ${formatMoneyEGP(row.amount_minor)}`
                         : ''}
                       {row.kind === 'hold_extension' && row.extended_to
-                        ? ` · ${ar.approvals.extendedToLabel} ${formatCairoDate(row.extended_to)}`
+                        ? ` · ${t.approvals.extendedToLabel} ${formatCairoDate(row.extended_to)}`
                         : ''}
                     </p>
                     <p className="text-xs text-slate-700">{row.reason}</p>
                     <p className="text-[11px] text-slate-400">
-                      {ar.approvals.requestedBy}: {names.get(row.requested_by) ?? '—'}
+                      {t.approvals.requestedBy}: {names.get(row.requested_by) ?? '—'}
                       {' · '}
                       {formatCairoDate(row.created_at)}
                       {row.decided_by
-                        ? ` · ${ar.approvals.decidedBy}: ${names.get(row.decided_by) ?? '—'}`
+                        ? ` · ${t.approvals.decidedBy}: ${names.get(row.decided_by) ?? '—'}`
                         : ''}
                     </p>
                     {row.decision_note ? (
@@ -225,7 +225,7 @@ export function ApprovalsPage({ tenantRole }: { tenantRole: string | null }) {
                       }}
                     >
                       <CloseIcon />
-                      {ar.approvals.refuse}
+                      {t.approvals.refuse}
                     </Button>
                     <Button
                       size="sm"
@@ -236,7 +236,7 @@ export function ApprovalsPage({ tenantRole }: { tenantRole: string | null }) {
                       }}
                     >
                       <CheckIcon />
-                      {ar.approvals.approve}
+                      {t.approvals.approve}
                     </Button>
                   </div>
                 ) : null}
@@ -250,7 +250,7 @@ export function ApprovalsPage({ tenantRole }: { tenantRole: string | null }) {
         open={requestOpen}
         onClose={() => setRequestOpen(false)}
         onSaved={() => {
-          notify(ar.approvals.saved);
+          notify(t.approvals.saved);
           setRequestOpen(false);
         }}
       />
@@ -258,19 +258,19 @@ export function ApprovalsPage({ tenantRole }: { tenantRole: string | null }) {
       <Sheet
         open={Boolean(decision)}
         onClose={() => setDecision(null)}
-        title={ar.approvals.decideTitle}
+        title={t.approvals.decideTitle}
         subtitle={decision?.row.reason}
         footer={
           <>
             <Button variant="secondary" onClick={() => setDecision(null)}>
-              {ar.common.cancel}
+              {t.common.cancel}
             </Button>
             <Button
               onClick={() => void submitDecision()}
               disabled={decide.isPending}
               variant={decision?.approve ? 'primary' : 'danger'}
             >
-              {decision?.approve ? ar.approvals.approve : ar.approvals.refuse}
+              {decision?.approve ? t.approvals.approve : t.approvals.refuse}
             </Button>
           </>
         }
@@ -285,7 +285,7 @@ export function ApprovalsPage({ tenantRole }: { tenantRole: string | null }) {
             </div>
           ) : null}
           <Textarea
-            label={ar.approvals.decisionNote}
+            label={t.approvals.decisionNote}
             rows={3}
             value={note}
             onChange={(event) => setNote(event.target.value)}
@@ -342,7 +342,7 @@ function RequestApprovalSheet({
       (kind === 'discount' && (!unitId || !amount)) ||
       (kind === 'hold_extension' && (!holdId || !extendedTo))
     ) {
-      setError(ar.approvals.missingFields);
+      setError(t.approvals.missingFields);
       return;
     }
     try {
@@ -370,22 +370,22 @@ function RequestApprovalSheet({
     <Sheet
       open={open}
       onClose={onClose}
-      title={ar.approvals.requestTitle}
-      subtitle={ar.approvals.requestBody}
+      title={t.approvals.requestTitle}
+      subtitle={t.approvals.requestBody}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            {ar.common.cancel}
+            {t.common.cancel}
           </Button>
           <Button onClick={() => void submit()} disabled={request.isPending}>
-            {ar.approvals.submit}
+            {t.approvals.submit}
           </Button>
         </>
       }
     >
       <div className="space-y-3">
         <SearchableSelect
-          label={ar.approvals.kindLabel}
+          label={t.approvals.kindLabel}
           value={kind}
           onChange={(value) => setKind(value as ApprovalKind)}
           options={KIND_OPTIONS}
@@ -393,40 +393,40 @@ function RequestApprovalSheet({
         {kind === 'discount' ? (
           <>
             <SearchableSelect
-              label={ar.approvals.unitLabel}
+              label={t.approvals.unitLabel}
               value={unitId}
               onChange={setUnitId}
               options={unitOptions}
-              placeholder={ar.approvals.unitPlaceholder}
+              placeholder={t.approvals.unitPlaceholder}
             />
             <Input
-              label={ar.approvals.amountLabel}
+              label={t.approvals.amountLabel}
               value={amount}
               inputMode="decimal"
-              suffix={ar.common.egpUnit}
+              suffix={t.common.egpUnit}
               onChange={(event) => setAmount(event.target.value)}
             />
           </>
         ) : (
           <>
             <SearchableSelect
-              label={ar.approvals.holdLabel}
+              label={t.approvals.holdLabel}
               value={holdId}
               onChange={setHoldId}
               options={holdOptions}
-              placeholder={ar.approvals.holdPlaceholder}
+              placeholder={t.approvals.holdPlaceholder}
             />
             <DateField
-              label={ar.approvals.extendedToLabel}
+              label={t.approvals.extendedToLabel}
               value={extendedTo}
               onChange={setExtendedTo}
             />
           </>
         )}
         <Textarea
-          label={ar.approvals.reasonLabel}
+          label={t.approvals.reasonLabel}
           rows={3}
-          placeholder={ar.approvals.reasonPlaceholder}
+          placeholder={t.approvals.reasonPlaceholder}
           value={reason}
           onChange={(event) => setReason(event.target.value)}
         />

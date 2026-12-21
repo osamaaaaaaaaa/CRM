@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDate } from '../../lib/format';
 import { useTeamQuery } from '../../features/team/queries';
@@ -78,7 +78,7 @@ export function TeamPage({ currentUserId, tenantRole }: TeamPageProps) {
     try {
       await removeMutation.mutateAsync(removeTargetId);
       setRemoveTargetId(null);
-      notify(ar.common.toastDeleted);
+      notify(t.common.toastDeleted);
     } catch (error) {
       setActionError(mapErrorToArabic(error, 'save'));
       setRemoveTargetId(null);
@@ -96,7 +96,7 @@ export function TeamPage({ currentUserId, tenantRole }: TeamPageProps) {
     try {
       await setNameMutation.mutateAsync({ membershipId: member.id, name: nameDraft });
       setNameEditId(null);
-      notify(nameDraft.trim() ? ar.team.displayNameSaved : ar.team.displayNameCleared);
+      notify(nameDraft.trim() ? t.team.displayNameSaved : t.team.displayNameCleared);
     } catch (error) {
       setActionError(mapErrorToArabic(error, 'save'));
     }
@@ -106,7 +106,7 @@ export function TeamPage({ currentUserId, tenantRole }: TeamPageProps) {
     // The chain's naming rule: membership name, then the account's full name, then the local
     // part of the address. The address itself is never printed where a person is shown.
     const name = (member.display_name ?? '').trim();
-    const shown = personName(member, ar.team.displayNameEmpty);
+    const shown = personName(member, t.team.displayNameEmpty);
     const editing = nameEditId === member.id;
     if (editing) {
       return (
@@ -116,8 +116,8 @@ export function TeamPage({ currentUserId, tenantRole }: TeamPageProps) {
             onChange={(event) => setNameDraft(event.target.value)}
             maxLength={60}
             autoFocus
-            aria-label={ar.team.displayNameLabel}
-            placeholder={ar.team.displayNamePlaceholder}
+            aria-label={t.team.displayNameLabel}
+            placeholder={t.team.displayNamePlaceholder}
             className="h-8 w-full min-w-40 rounded-md border border-slate-200 bg-white px-2.5 text-xs text-slate-900 shadow-2xs placeholder:text-slate-400 focus:border-blue-500 focus:ring-3 focus:ring-blue-500/12 focus:outline-none"
           />
           <div className="flex flex-wrap gap-1.5">
@@ -126,13 +126,13 @@ export function TeamPage({ currentUserId, tenantRole }: TeamPageProps) {
               disabled={setNameMutation.isPending}
               onClick={() => void saveName(member)}
             >
-              {ar.team.saveButton}
+              {t.team.saveButton}
             </Button>
             <Button variant="secondary" size="sm" onClick={() => setNameEditId(null)}>
-              {ar.team.cancelButton}
+              {t.team.cancelButton}
             </Button>
           </div>
-          <p className="text-xs text-slate-400">{ar.team.displayNameHint}</p>
+          <p className="text-xs text-slate-400">{t.team.displayNameHint}</p>
         </div>
       );
     }
@@ -148,8 +148,8 @@ export function TeamPage({ currentUserId, tenantRole }: TeamPageProps) {
               <button
                 type="button"
                 onClick={() => startNameEdit(member)}
-                aria-label={ar.team.displayNameEdit}
-                title={ar.team.displayNameEdit}
+                aria-label={t.team.displayNameEdit}
+                title={t.team.displayNameEdit}
                 className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
               >
                 <EditIcon className="h-3 w-3" />
@@ -173,7 +173,7 @@ export function TeamPage({ currentUserId, tenantRole }: TeamPageProps) {
     return (
       <Button variant="danger" size="sm" onClick={() => setRemoveTargetId(member.id)}>
         <TrashIcon />
-        {ar.team.removeButton}
+        {t.team.removeButton}
       </Button>
     );
   }
@@ -196,16 +196,16 @@ export function TeamPage({ currentUserId, tenantRole }: TeamPageProps) {
   }
 
   const columns: Array<Column<TeamMember>> = [
-    { key: 'member', header: ar.team.memberLabel, sortKey: 'member', cell: memberCell },
+    { key: 'member', header: t.team.memberLabel, sortKey: 'member', cell: memberCell },
     {
       key: 'role',
-      header: ar.team.roleLabel,
+      header: t.team.roleLabel,
       sortKey: 'role',
       cell: (member) => <RoleBadge role={member.role} />,
     },
     {
       key: 'joined',
-      header: ar.team.joinedAtLabel,
+      header: t.team.joinedAtLabel,
       sortKey: 'joined',
       hideBelow: 'sm',
       cell: (member) => (
@@ -216,7 +216,7 @@ export function TeamPage({ currentUserId, tenantRole }: TeamPageProps) {
     },
     {
       key: 'actions',
-      header: ar.common.actions,
+      header: t.common.actions,
       align: 'end',
       cell: removeCell,
     },
@@ -228,13 +228,13 @@ export function TeamPage({ currentUserId, tenantRole }: TeamPageProps) {
     <section className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">{ar.team.title}</h2>
-          <p className="text-xs text-slate-500">{ar.team.subtitle}</p>
+          <h2 className="text-lg font-bold text-slate-900">{t.team.title}</h2>
+          <p className="text-xs text-slate-500">{t.team.subtitle}</p>
         </div>
         {canManageTeam ? (
           <Button onClick={() => setInviteOpen(true)}>
             <PlusIcon />
-            {ar.team.inviteButton}
+            {t.team.inviteButton}
           </Button>
         ) : null}
       </div>
@@ -258,8 +258,8 @@ export function TeamPage({ currentUserId, tenantRole }: TeamPageProps) {
         )
       ) : members.length <= 1 ? (
         <EmptyState
-          message={ar.team.empty}
-          actionLabel={canManageTeam ? ar.team.inviteButton : undefined}
+          message={t.team.empty}
+          actionLabel={canManageTeam ? t.team.inviteButton : undefined}
           onAction={canManageTeam ? () => setInviteOpen(true) : undefined}
         />
       ) : (
@@ -270,7 +270,7 @@ export function TeamPage({ currentUserId, tenantRole }: TeamPageProps) {
           isLoading={false}
           isFetching={false}
           isFiltered={false}
-          emptyMessage={ar.team.empty}
+          emptyMessage={t.team.empty}
           rowKey={(member) => member.id}
           sort={state.sort}
           dir={state.dir}
@@ -290,7 +290,7 @@ export function TeamPage({ currentUserId, tenantRole }: TeamPageProps) {
 
       {/* Role Permissions Guide */}
       <div className="crm-card animate-card-rise stagger-2 rounded-xl p-6 space-y-3.5">
-        <h3 className="text-sm font-bold text-slate-900">{ar.team.permissionsGuideTitle}</h3>
+        <h3 className="text-sm font-bold text-slate-900">{t.team.permissionsGuideTitle}</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
           {roleGuideKeys.map((roleKey) => (
             <div
@@ -299,7 +299,7 @@ export function TeamPage({ currentUserId, tenantRole }: TeamPageProps) {
             >
               <RoleBadge role={roleKey} />
               <p className="text-xs leading-relaxed text-slate-600">
-                {ar.team.roleDescriptions[roleKey]}
+                {t.team.roleDescriptions[roleKey]}
               </p>
             </div>
           ))}
@@ -309,8 +309,8 @@ export function TeamPage({ currentUserId, tenantRole }: TeamPageProps) {
       {/* Inviting happens over the list: the person already in it never loses his place. */}
       <Sheet
         open={inviteOpen}
-        title={ar.team.inviteButton}
-        subtitle={ar.team.inviteSheetSubtitle}
+        title={t.team.inviteButton}
+        subtitle={t.team.inviteSheetSubtitle}
         onClose={() => setInviteOpen(false)}
       >
         <InviteMemberSheet onDone={() => setInviteOpen(false)} />
@@ -318,9 +318,9 @@ export function TeamPage({ currentUserId, tenantRole }: TeamPageProps) {
 
       <ConfirmDialog
         open={Boolean(removeTargetId)}
-        title={ar.team.removeConfirmTitle}
-        message={ar.team.removeConfirmMessage}
-        confirmLabel={ar.team.removeButton}
+        title={t.team.removeConfirmTitle}
+        message={t.team.removeConfirmMessage}
+        confirmLabel={t.team.removeButton}
         isPending={removeMutation.isPending}
         onConfirm={() => void handleConfirmRemove()}
         onCancel={() => setRemoveTargetId(null)}

@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import { useRepPerformanceQuery } from '../../features/calls/queries';
 import type { RepPerformanceRow } from '../../features/calls/types';
@@ -51,8 +51,8 @@ function durationLabel(seconds: number | null): string {
   if (seconds === null) return '—';
   const minutes = Math.floor(seconds / 60);
   const rest = seconds % 60;
-  if (minutes === 0) return fillTemplate(ar.calls.durationSeconds, { seconds: String(rest) });
-  return fillTemplate(ar.calls.durationMinutes, {
+  if (minutes === 0) return fillTemplate(t.calls.durationSeconds, { seconds: String(rest) });
+  return fillTemplate(t.calls.durationMinutes, {
     minutes: String(minutes),
     seconds: String(rest),
   });
@@ -85,7 +85,7 @@ export function RepPerformancePage({ tenantRole }: { tenantRole: string | null }
   if (!allowed) {
     return (
       <section className="max-w-5xl mx-auto space-y-5">
-        <h1 className="text-lg font-bold text-slate-900">{ar.calls.reportTitle}</h1>
+        <h1 className="text-lg font-bold text-slate-900">{t.calls.reportTitle}</h1>
         <NoPermissionState />
       </section>
     );
@@ -113,22 +113,22 @@ export function RepPerformancePage({ tenantRole }: { tenantRole: string | null }
     <section className="max-w-5xl mx-auto space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-lg font-bold text-slate-900">{ar.calls.reportTitle}</h1>
-          <p className="text-xs text-slate-500">{ar.calls.reportHint}</p>
+          <h1 className="text-lg font-bold text-slate-900">{t.calls.reportTitle}</h1>
+          <p className="text-xs text-slate-500">{t.calls.reportHint}</p>
         </div>
         <Link
           to="/calls"
           className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
         >
           <ArrowBackIcon />
-          <span>{ar.calls.backToList}</span>
+          <span>{t.calls.backToList}</span>
         </Link>
       </div>
 
       <div className="crm-card rounded-xl p-4 flex flex-wrap items-end gap-3">
         <div className="w-40">
           <Input
-            label={ar.calls.from}
+            label={t.calls.from}
             type="date"
             value={from}
             onChange={(event) => setFrom(event.target.value)}
@@ -136,26 +136,26 @@ export function RepPerformancePage({ tenantRole }: { tenantRole: string | null }
         </div>
         <div className="w-40">
           <Input
-            label={ar.calls.to}
+            label={t.calls.to}
             type="date"
             value={to}
             onChange={(event) => setTo(event.target.value)}
           />
         </div>
         <Button variant="secondary" size="sm" onClick={() => void reportQuery.refetch()}>
-          {ar.calls.refresh}
+          {t.calls.refresh}
         </Button>
       </div>
 
       {reportQuery.isLoading ? <LoadingState /> : null}
       {reportQuery.isError ? (
-        <ErrorState message={ar.calls.reportFailed} onRetry={() => void reportQuery.refetch()} />
+        <ErrorState message={t.calls.reportFailed} onRetry={() => void reportQuery.refetch()} />
       ) : null}
 
       {!reportQuery.isLoading && !reportQuery.isError && rows.length === 0 ? (
         <EmptyState
-          message={ar.calls.reportEmpty}
-          actionLabel={ar.calls.reportEmptyAction}
+          message={t.calls.reportEmpty}
+          actionLabel={t.calls.reportEmptyAction}
           onAction={() => undefined}
         />
       ) : null}
@@ -164,27 +164,27 @@ export function RepPerformancePage({ tenantRole }: { tenantRole: string | null }
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <KpiCard
-              label={ar.calls.kpiAnalysed}
+              label={t.calls.kpiAnalysed}
               value={analysedCalls}
-              hint={ar.calls.kpiAnalysedHint}
+              hint={t.calls.kpiAnalysedHint}
               accent="border-t-blue-500"
             />
             <KpiCard
-              label={ar.calls.kpiAvgLength}
+              label={t.calls.kpiAvgLength}
               value={durationLabel(avgLength)}
-              hint={ar.calls.kpiAvgLengthHint}
+              hint={t.calls.kpiAvgLengthHint}
               accent="border-t-sky-500"
             />
             <KpiCard
-              label={ar.calls.kpiTalkRatio}
-              value={avgRatio === null ? ar.calls.notEnough : `${avgRatio}%`}
-              hint={ar.calls.kpiTalkRatioHint}
+              label={t.calls.kpiTalkRatio}
+              value={avgRatio === null ? t.calls.notEnough : `${avgRatio}%`}
+              hint={t.calls.kpiTalkRatioHint}
               accent="border-t-emerald-500"
             />
             <KpiCard
-              label={ar.calls.kpiObjections}
+              label={t.calls.kpiObjections}
               value={percent(objectionsAnswered, objectionsTotal)}
-              hint={fillTemplate(ar.calls.kpiObjectionsHint, {
+              hint={fillTemplate(t.calls.kpiObjectionsHint, {
                 answered: String(objectionsAnswered),
                 total: String(objectionsTotal),
               })}
@@ -193,17 +193,17 @@ export function RepPerformancePage({ tenantRole }: { tenantRole: string | null }
           </div>
 
           <div className="crm-card overflow-x-auto rounded-xl">
-            <table className="w-full text-right text-xs">
+            <table className="w-full text-start text-xs">
               <thead className="bg-slate-50 text-slate-500">
                 <tr>
-                  <th className="px-3 py-2 font-semibold">{ar.calls.tableRep}</th>
-                  <th className="px-3 py-2 font-semibold">{ar.calls.colAnalysed}</th>
-                  <th className="px-3 py-2 font-semibold">{ar.calls.colAvgLength}</th>
-                  <th className="px-3 py-2 font-semibold">{ar.calls.colTalkRatio}</th>
-                  <th className="px-3 py-2 font-semibold">{ar.calls.colQuestions}</th>
-                  <th className="px-3 py-2 font-semibold">{ar.calls.colObjections}</th>
-                  <th className="px-3 py-2 font-semibold">{ar.calls.colWon}</th>
-                  <th className="px-3 py-2 font-semibold">{ar.calls.colIntent}</th>
+                  <th className="px-3 py-2 font-semibold">{t.calls.tableRep}</th>
+                  <th className="px-3 py-2 font-semibold">{t.calls.colAnalysed}</th>
+                  <th className="px-3 py-2 font-semibold">{t.calls.colAvgLength}</th>
+                  <th className="px-3 py-2 font-semibold">{t.calls.colTalkRatio}</th>
+                  <th className="px-3 py-2 font-semibold">{t.calls.colQuestions}</th>
+                  <th className="px-3 py-2 font-semibold">{t.calls.colObjections}</th>
+                  <th className="px-3 py-2 font-semibold">{t.calls.colWon}</th>
+                  <th className="px-3 py-2 font-semibold">{t.calls.colIntent}</th>
                 </tr>
               </thead>
               <tbody>
@@ -223,7 +223,7 @@ export function RepPerformancePage({ tenantRole }: { tenantRole: string | null }
                       </td>
                       <td className="px-3 py-2 text-slate-600">
                         {row.avg_talk_ratio === null
-                          ? ar.calls.notEnough
+                          ? t.calls.notEnough
                           : `${Math.round(Number(row.avg_talk_ratio) * 100)}%`}
                       </td>
                       <td className="px-3 py-2 text-slate-600">
@@ -246,10 +246,10 @@ export function RepPerformancePage({ tenantRole }: { tenantRole: string | null }
           </div>
 
           <div className="crm-card rounded-xl p-4 space-y-1">
-            <p className="text-[11px] font-semibold text-slate-500">{ar.calls.reportNotesTitle}</p>
-            <p className="text-xs leading-relaxed text-slate-600">{ar.calls.reportNotesBody}</p>
+            <p className="text-[11px] font-semibold text-slate-500">{t.calls.reportNotesTitle}</p>
+            <p className="text-xs leading-relaxed text-slate-600">{t.calls.reportNotesBody}</p>
             <p className="text-[11px] text-slate-400">
-              {fillTemplate(ar.calls.reportLeadsLine, {
+              {fillTemplate(t.calls.reportLeadsLine, {
                 won: String(leadsWon),
                 called: String(leadsCalled),
               })}

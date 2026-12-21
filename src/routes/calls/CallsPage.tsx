@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import { formatCairoDateTime } from '../../lib/format';
 import { mapErrorToArabic } from '../../lib/errors';
@@ -19,8 +19,8 @@ function durationLabel(seconds: number | null): string {
   if (seconds === null) return '—';
   const minutes = Math.floor(seconds / 60);
   const rest = seconds % 60;
-  if (minutes === 0) return fillTemplate(ar.calls.durationSeconds, { seconds: String(rest) });
-  return fillTemplate(ar.calls.durationMinutes, {
+  if (minutes === 0) return fillTemplate(t.calls.durationSeconds, { seconds: String(rest) });
+  return fillTemplate(t.calls.durationMinutes, {
     minutes: String(minutes),
     seconds: String(rest),
   });
@@ -64,27 +64,25 @@ export function CallsPage() {
   for (const member of teamQuery.data ?? []) repNameById.set(member.user_id, member.email);
 
   function recordName(call: CallListRow): string {
-    if (call.lead_id) return call.lead?.name ?? ar.calls.leadFallback;
-    if (call.deal_id) return call.deal?.title ?? ar.calls.dealFallback;
-    return ar.calls.recordMissing;
+    if (call.lead_id) return call.lead?.name ?? t.calls.leadFallback;
+    if (call.deal_id) return call.deal?.title ?? t.calls.dealFallback;
+    return t.calls.recordMissing;
   }
 
   const columns: Array<Column<CallListRow>> = [
     {
       key: 'record',
-      header: ar.calls.tableRecord,
+      header: t.calls.tableRecord,
       cell: (call) => (
         <div className="min-w-0">
           <p className="font-semibold text-slate-900">{recordName(call)}</p>
-          <p className="text-[11px] text-slate-400">
-            {call.lead_id ? ar.calls.lead : ar.calls.deal}
-          </p>
+          <p className="text-[11px] text-slate-400">{call.lead_id ? t.calls.lead : t.calls.deal}</p>
         </div>
       ),
     },
     {
       key: 'rep',
-      header: ar.calls.tableRep,
+      header: t.calls.tableRep,
       hideBelow: 'sm',
       cell: (call) => (
         <span className="text-xs text-slate-600">
@@ -94,7 +92,7 @@ export function CallsPage() {
     },
     {
       key: 'when',
-      header: ar.calls.tableWhen,
+      header: t.calls.tableWhen,
       sortKey: 'recorded_at',
       cell: (call) => (
         <span className="text-xs text-slate-600 tabular-nums">
@@ -104,7 +102,7 @@ export function CallsPage() {
     },
     {
       key: 'duration',
-      header: ar.calls.tableDuration,
+      header: t.calls.tableDuration,
       sortKey: 'duration_seconds',
       hideBelow: 'md',
       cell: (call) => (
@@ -115,14 +113,14 @@ export function CallsPage() {
     },
     {
       key: 'tone',
-      header: ar.calls.tableTone,
+      header: t.calls.tableTone,
       hideBelow: 'lg',
       cell: (call) =>
         call.tone ? <CallToneBadge tone={call.tone} /> : <span className="text-slate-400">—</span>,
     },
     {
       key: 'intent',
-      header: ar.calls.tableIntent,
+      header: t.calls.tableIntent,
       sortKey: 'intent_score',
       hideBelow: 'lg',
       cell: (call) => (
@@ -133,7 +131,7 @@ export function CallsPage() {
     },
     {
       key: 'status',
-      header: ar.calls.tableStatus,
+      header: t.calls.tableStatus,
       cell: (call) => <CallStatusBadge status={call.status} />,
     },
     {
@@ -142,7 +140,7 @@ export function CallsPage() {
       align: 'end',
       cell: (call) => (
         <Button variant="ghost" size="sm" onClick={() => navigate(`/calls/${call.id}`)}>
-          {ar.calls.open}
+          {t.calls.open}
         </Button>
       ),
     },
@@ -154,16 +152,16 @@ export function CallsPage() {
         <div>
           <h1 className="flex items-center gap-2 text-lg font-bold text-slate-900">
             <PhoneIcon className="h-5 w-5 text-blue-600" />
-            {ar.calls.pageTitle}
+            {t.calls.pageTitle}
           </h1>
-          <p className="text-xs text-slate-500">{ar.calls.pageHint}</p>
+          <p className="text-xs text-slate-500">{t.calls.pageHint}</p>
         </div>
         <Link
           to="/calls/report"
           className="inline-flex h-9 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 shadow-2xs hover:bg-slate-50"
         >
           <ReportsIcon className="h-4 w-4" />
-          {ar.calls.reportLink}
+          {t.calls.reportLink}
         </Link>
       </div>
 
@@ -171,15 +169,15 @@ export function CallsPage() {
         <SearchField
           value={state.searchInput}
           onChange={state.setSearchInput}
-          placeholder={ar.common.searchPlaceholder}
+          placeholder={t.common.searchPlaceholder}
         />
         <select
-          aria-label={ar.calls.repFilter}
+          aria-label={t.calls.repFilter}
           value={ownerId}
           onChange={(event) => state.setFilter('owner', event.target.value)}
           className="h-8 w-full rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-700"
         >
-          <option value="">{ar.calls.allReps}</option>
+          <option value="">{t.calls.allReps}</option>
           {(teamQuery.data ?? []).map((member) => (
             <option key={member.user_id} value={member.user_id}>
               {member.email}
@@ -187,15 +185,15 @@ export function CallsPage() {
           ))}
         </select>
         <select
-          aria-label={ar.calls.tableStatus}
+          aria-label={t.calls.tableStatus}
           value={status}
           onChange={(event) => state.setFilter('status', event.target.value)}
           className="h-8 w-full rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-700"
         >
-          <option value="">{ar.common.all}</option>
+          <option value="">{t.common.all}</option>
           {STATUS_OPTIONS.map((value) => (
             <option key={value} value={value}>
-              {ar.calls.statuses[value as keyof typeof ar.calls.statuses] ?? value}
+              {t.calls.statuses[value as keyof typeof t.calls.statuses] ?? value}
             </option>
           ))}
         </select>
@@ -203,7 +201,7 @@ export function CallsPage() {
 
       <p className="text-[11px] text-slate-500 tabular-nums">
         {counts
-          ? fillTemplate(ar.calls.counts, {
+          ? fillTemplate(t.calls.counts, {
               total: String(counts.all ?? 0),
               analysed: String(counts.analysed ?? 0),
             })
@@ -217,8 +215,8 @@ export function CallsPage() {
         />
       ) : counts && counts.all === 0 ? (
         <EmptyState
-          message={ar.calls.pageEmpty}
-          actionLabel={ar.calls.pageEmptyAction}
+          message={t.calls.pageEmpty}
+          actionLabel={t.calls.pageEmptyAction}
           onAction={() => navigate('/leads')}
         />
       ) : (
@@ -229,7 +227,7 @@ export function CallsPage() {
           isLoading={callsQuery.isPending}
           isFetching={callsQuery.isFetching}
           isFiltered={state.isFiltered}
-          emptyMessage={ar.calls.pageEmpty}
+          emptyMessage={t.calls.pageEmpty}
           rowKey={(call) => call.id}
           sort={state.sort}
           dir={state.dir}
@@ -240,7 +238,7 @@ export function CallsPage() {
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-slate-900">{recordName(call)}</p>
                   <p className="text-[11px] text-slate-400">
-                    {call.lead_id ? ar.calls.lead : ar.calls.deal} ·{' '}
+                    {call.lead_id ? t.calls.lead : t.calls.deal} ·{' '}
                     {call.owner_id ? (repNameById.get(call.owner_id) ?? '—') : '—'}
                   </p>
                 </div>
@@ -255,7 +253,7 @@ export function CallsPage() {
                 </span>
               </div>
               <Button variant="ghost" size="sm" onClick={() => navigate(`/calls/${call.id}`)}>
-                {ar.calls.open}
+                {t.calls.open}
               </Button>
             </div>
           )}
@@ -273,20 +271,20 @@ export function CallsPage() {
       )}
 
       <div className="crm-card rounded-xl p-4">
-        <p className="mb-2 text-[11px] font-semibold text-slate-500">{ar.calls.addHintTitle}</p>
-        <p className="text-xs leading-relaxed text-slate-600">{ar.calls.addHintBody}</p>
+        <p className="mb-2 text-[11px] font-semibold text-slate-500">{t.calls.addHintTitle}</p>
+        <p className="text-xs leading-relaxed text-slate-600">{t.calls.addHintBody}</p>
         <div className="mt-2 flex flex-wrap gap-2">
           <Link
             to="/leads"
             className="text-xs font-semibold text-blue-600 hover:text-blue-500 hover:underline"
           >
-            {ar.calls.goLeads}
+            {t.calls.goLeads}
           </Link>
           <Link
             to="/deals"
             className="text-xs font-semibold text-blue-600 hover:text-blue-500 hover:underline"
           >
-            {ar.calls.goDeals}
+            {t.calls.goDeals}
           </Link>
         </div>
       </div>

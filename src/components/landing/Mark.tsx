@@ -1,4 +1,4 @@
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 
 /**
  * The mark is the identity in one glyph: three streams from one edge, joining a
@@ -38,8 +38,8 @@ export function Brand() {
     <span className="rw-brand">
       <TributaryMark className="rw-brand__mark" />
       <span>
-        <span className="rw-brand__name">{ar.app.title}</span>
-        <span className="rw-brand__sub">{ar.app.subtitle}</span>
+        <span className="rw-brand__name">{t.app.title}</span>
+        <span className="rw-brand__sub">{t.app.subtitle}</span>
       </span>
     </span>
   );

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatMoneyEGP, minorToEgpInput, parseEgpToMinor } from '../../lib/format';
 import { fillTemplate } from '../../lib/template';
@@ -39,20 +39,20 @@ import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui
 const quotationFormSchema = z.object({
   company_id: z.string(),
   contact_id: z.string(),
-  deal_id: z.string().min(1, ar.quotations.dealRequired),
-  buyer_name: z.string().trim().min(1, ar.quotations.errorBuyer).max(200),
+  deal_id: z.string().min(1, t.quotations.dealRequired),
+  buyer_name: z.string().trim().min(1, t.quotations.errorBuyer).max(200),
   buyer_tax_number: z.string().trim(),
   buyer_address: z.string().trim(),
   seller_name: z.string().trim().max(200),
   seller_tax_number: z.string().trim(),
   seller_address: z.string().trim(),
-  issue_date: z.string().min(1, ar.quotations.errorIssueDate),
+  issue_date: z.string().min(1, t.quotations.errorIssueDate),
   valid_until: z.string(),
   discount_egp: z
     .string()
     .trim()
     .refine((value) => value === '' || parseEgpToMinor(value) !== null, {
-      message: ar.validation.invalidAmount,
+      message: t.validation.invalidAmount,
     }),
   notes: z.string().trim(),
 });
@@ -140,7 +140,7 @@ export function QuotationFormPage() {
     setValue('seller_tax_number', tenant.tax_number ?? '');
     setValue(
       'seller_address',
-      [tenant.address, tenant.city].filter(Boolean).join(ar.common.listSeparator)
+      [tenant.address, tenant.city].filter(Boolean).join(t.common.listSeparator)
     );
   }, [isEdit, tenantQuery.data, setValue]);
 
@@ -200,7 +200,7 @@ export function QuotationFormPage() {
     setLines([
       {
         key: 1,
-        description: fillTemplate(ar.matching.quotationLine, {
+        description: fillTemplate(t.matching.quotationLine, {
           code: unit.code,
           project: project?.name ?? '—',
         }),
@@ -277,7 +277,7 @@ export function QuotationFormPage() {
 
   const companyOptions = useMemo(
     () => [
-      { value: '', label: ar.common.none },
+      { value: '', label: t.common.none },
       ...(companiesQuery.data ?? []).map((company) => ({
         value: company.id,
         label: company.name,
@@ -289,7 +289,7 @@ export function QuotationFormPage() {
 
   const contactOptions = useMemo(
     () => [
-      { value: '', label: ar.common.none },
+      { value: '', label: t.common.none },
       ...(contactsQuery.data ?? []).map((contact) => ({
         value: contact.id,
         label: contact.name,
@@ -375,12 +375,12 @@ export function QuotationFormPage() {
       if (!line.description.trim()) continue;
       const quantity = parseQuantityToMilli(line.quantity);
       if (quantity === null) {
-        setLineError(ar.quotations.errorQuantity);
+        setLineError(t.quotations.errorQuantity);
         return;
       }
       const price = parseEgpToMinor(line.unitPrice);
       if (price === null) {
-        setLineError(ar.quotations.errorPrice);
+        setLineError(t.quotations.errorPrice);
         return;
       }
       prepared.push({
@@ -392,7 +392,7 @@ export function QuotationFormPage() {
     }
 
     if (prepared.length === 0 || prepared.every((line) => line.unit_price_minor === 0)) {
-      setLineError(ar.quotations.errorLines);
+      setLineError(t.quotations.errorLines);
       return;
     }
 
@@ -402,12 +402,12 @@ export function QuotationFormPage() {
       0
     );
     if (discountMinor > subtotalMinor) {
-      setLineError(ar.quotations.errorDiscount);
+      setLineError(t.quotations.errorDiscount);
       return;
     }
 
     if (values.valid_until && values.valid_until < values.issue_date) {
-      setLineError(ar.quotations.errorValidUntil);
+      setLineError(t.quotations.errorValidUntil);
       return;
     }
 
@@ -432,12 +432,12 @@ export function QuotationFormPage() {
     try {
       if (isEdit && id) {
         const saved = await updateQuotation.mutateAsync({ id, input: payload });
-        notify(ar.quotations.toastUpdated);
+        notify(t.quotations.toastUpdated);
         navigate(`/quotations/${saved.id}`);
         return;
       }
       const created = await createQuotation.mutateAsync(payload);
-      notify(ar.quotations.toastCreated);
+      notify(t.quotations.toastCreated);
       navigate(`/quotations/${created.id}`);
     } catch (error) {
       setServerError(mapErrorToArabic(error, 'save'));
@@ -466,10 +466,10 @@ export function QuotationFormPage() {
           className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
         >
           <ArrowBackIcon />
-          <span>{ar.quotations.backToQuotations}</span>
+          <span>{t.quotations.backToQuotations}</span>
         </Link>
         <h2 className="text-lg font-bold text-slate-900">
-          {isEdit ? ar.quotations.editPageTitle : ar.quotations.newPageTitle}
+          {isEdit ? t.quotations.editPageTitle : t.quotations.newPageTitle}
         </h2>
       </div>
 
@@ -481,93 +481,89 @@ export function QuotationFormPage() {
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
         <div className="crm-card animate-card-rise space-y-4 rounded-xl p-5">
-          <h3 className="text-sm font-bold text-slate-900">{ar.quotations.sectionCustomer}</h3>
+          <h3 className="text-sm font-bold text-slate-900">{t.quotations.sectionCustomer}</h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <SearchableSelect
-              label={ar.quotations.dealLabel}
+              label={t.quotations.dealLabel}
               value={dealId}
               onChange={handleDealChange}
               options={dealOptions}
-              placeholder={ar.quotations.dealPlaceholder}
+              placeholder={t.quotations.dealPlaceholder}
               error={errors.deal_id?.message}
             />
             <SearchableSelect
-              label={ar.quotations.companyLabel}
+              label={t.quotations.companyLabel}
               value={companyId}
               onChange={handleCompanyChange}
               options={companyOptions}
             />
             <SearchableSelect
-              label={ar.quotations.contactLabel}
+              label={t.quotations.contactLabel}
               value={contactId}
               onChange={handleContactChange}
               options={contactOptions}
             />
             <Input
-              label={ar.quotations.buyerNameLabel}
+              label={t.quotations.buyerNameLabel}
               error={errors.buyer_name?.message}
               {...register('buyer_name')}
             />
-            <Input
-              label={ar.quotations.buyerTaxLabel}
-              dir="ltr"
-              {...register('buyer_tax_number')}
-            />
+            <Input label={t.quotations.buyerTaxLabel} dir="ltr" {...register('buyer_tax_number')} />
           </div>
-          <Input label={ar.quotations.buyerAddressLabel} {...register('buyer_address')} />
+          <Input label={t.quotations.buyerAddressLabel} {...register('buyer_address')} />
           <p className="text-[11px] text-slate-400">
-            {watch('buyer_name').trim() === '' ? ar.quotations.customerHint : null}
+            {watch('buyer_name').trim() === '' ? t.quotations.customerHint : null}
           </p>
         </div>
 
         <div className="crm-card animate-card-rise stagger-1 space-y-4 rounded-xl p-5">
-          <h3 className="text-sm font-bold text-slate-900">{ar.quotations.sectionDetails}</h3>
+          <h3 className="text-sm font-bold text-slate-900">{t.quotations.sectionDetails}</h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <DateField
-              label={ar.quotations.issueDateLabel}
+              label={t.quotations.issueDateLabel}
               value={issueDate ?? ''}
               onChange={(day) => setValue('issue_date', day, { shouldDirty: true })}
               error={errors.issue_date?.message}
             />
             <DateField
-              label={ar.quotations.validUntilLabel}
+              label={t.quotations.validUntilLabel}
               value={validUntil ?? ''}
               onChange={(day) => setValue('valid_until', day, { shouldDirty: true })}
               error={
                 errors.valid_until?.message ??
                 (validUntil && issueDate && validUntil < issueDate
-                  ? ar.quotations.errorValidUntil
+                  ? t.quotations.errorValidUntil
                   : undefined)
               }
             />
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <Input label={ar.quotations.sellerNameLabel} {...register('seller_name')} />
+            <Input label={t.quotations.sellerNameLabel} {...register('seller_name')} />
             <Input
-              label={ar.quotations.sellerTaxLabel}
+              label={t.quotations.sellerTaxLabel}
               dir="ltr"
               {...register('seller_tax_number')}
             />
-            <Input label={ar.quotations.sellerAddressLabel} {...register('seller_address')} />
+            <Input label={t.quotations.sellerAddressLabel} {...register('seller_address')} />
           </div>
-          <p className="text-[11px] text-slate-400">{ar.quotations.sellerHint}</p>
+          <p className="text-[11px] text-slate-400">{t.quotations.sellerHint}</p>
         </div>
 
         <div className="crm-card animate-card-rise stagger-2 space-y-4 rounded-xl p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-slate-900">{ar.quotations.sectionLines}</h3>
+            <h3 className="text-sm font-bold text-slate-900">{t.quotations.sectionLines}</h3>
             <Button
               variant="secondary"
               size="sm"
               onClick={() => setLines((current) => [...current, emptyLine(nextKey.current++)])}
             >
               <PlusIcon />
-              {ar.quotations.addLineButton}
+              {t.quotations.addLineButton}
             </Button>
           </div>
 
           {lines.length === 0 ? (
-            <p className="py-4 text-xs text-slate-400">{ar.quotations.emptyLines}</p>
+            <p className="py-4 text-xs text-slate-400">{t.quotations.emptyLines}</p>
           ) : (
             <div className="space-y-3">
               {lines.map((line, index) => {
@@ -581,12 +577,12 @@ export function QuotationFormPage() {
                   >
                     <div className="flex items-center justify-between">
                       <p className="text-[11px] font-semibold text-slate-500">
-                        {fillTemplate(ar.quotations.lineNumber, { index: index + 1 })}
+                        {fillTemplate(t.quotations.lineNumber, { index: index + 1 })}
                       </p>
                       <button
                         type="button"
                         onClick={() => removeLine(line.key)}
-                        aria-label={ar.quotations.removeLineAria}
+                        aria-label={t.quotations.removeLineAria}
                         disabled={lines.length === 1}
                         className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-400 hover:border-rose-300 hover:text-rose-600 disabled:opacity-40"
                       >
@@ -597,8 +593,8 @@ export function QuotationFormPage() {
                       <div className="sm:col-span-5">
                         <Input
                           id={`line-description-${line.key}`}
-                          label={ar.quotations.lineDescriptionLabel}
-                          placeholder={ar.quotations.lineDescriptionPlaceholder}
+                          label={t.quotations.lineDescriptionLabel}
+                          placeholder={t.quotations.lineDescriptionPlaceholder}
                           value={line.description}
                           onChange={(event) =>
                             updateLine(line.key, { description: event.target.value })
@@ -608,7 +604,7 @@ export function QuotationFormPage() {
                       <div className="sm:col-span-2">
                         <Input
                           id={`line-quantity-${line.key}`}
-                          label={ar.quotations.lineQuantityLabel}
+                          label={t.quotations.lineQuantityLabel}
                           inputMode="decimal"
                           value={line.quantity}
                           onChange={(event) =>
@@ -619,9 +615,9 @@ export function QuotationFormPage() {
                       <div className="sm:col-span-2">
                         <Input
                           id={`line-unit-price-${line.key}`}
-                          label={ar.quotations.lineUnitPriceLabel}
+                          label={t.quotations.lineUnitPriceLabel}
                           inputMode="decimal"
-                          suffix={ar.common.egpUnit}
+                          suffix={t.common.egpUnit}
                           value={line.unitPrice}
                           onChange={(event) =>
                             updateLine(line.key, { unitPrice: event.target.value })
@@ -631,7 +627,7 @@ export function QuotationFormPage() {
                       <div className="sm:col-span-3">
                         <Input
                           id={`line-item-code-${line.key}`}
-                          label={ar.quotations.lineItemCodeLabel}
+                          label={t.quotations.lineItemCodeLabel}
                           dir="ltr"
                           value={line.itemCode}
                           onChange={(event) =>
@@ -641,7 +637,7 @@ export function QuotationFormPage() {
                       </div>
                     </div>
                     <div className="flex items-center justify-between border-t border-slate-200 pt-2 text-xs">
-                      <span className="text-slate-500">{ar.quotations.lineTotalLabel}</span>
+                      <span className="text-slate-500">{t.quotations.lineTotalLabel}</span>
                       <span className="font-bold text-slate-900 tabular-nums">
                         {formatMoneyEGP(lineTotal)}
                       </span>
@@ -657,52 +653,52 @@ export function QuotationFormPage() {
 
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
           <div className="crm-card animate-card-rise stagger-3 space-y-4 rounded-xl p-5 lg:col-span-2">
-            <h3 className="text-sm font-bold text-slate-900">{ar.quotations.sectionTotals}</h3>
+            <h3 className="text-sm font-bold text-slate-900">{t.quotations.sectionTotals}</h3>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Input
-                label={ar.quotations.discountLabel}
+                label={t.quotations.discountLabel}
                 inputMode="decimal"
-                suffix={ar.common.egpUnit}
+                suffix={t.common.egpUnit}
                 error={errors.discount_egp?.message}
                 {...register('discount_egp')}
               />
             </div>
-            <Textarea label={ar.quotations.notesLabel} rows={3} {...register('notes')} />
-            <p className="text-[11px] text-slate-400">{ar.quotations.vatHint}</p>
+            <Textarea label={t.quotations.notesLabel} rows={3} {...register('notes')} />
+            <p className="text-[11px] text-slate-400">{t.quotations.vatHint}</p>
           </div>
 
           <div className="crm-card animate-card-rise stagger-3 space-y-3 rounded-xl p-5">
-            <h3 className="text-sm font-bold text-slate-900">{ar.quotations.totalsTitle}</h3>
+            <h3 className="text-sm font-bold text-slate-900">{t.quotations.totalsTitle}</h3>
             <dl className="space-y-2 text-xs">
               <div className="flex items-center justify-between">
-                <dt className="text-slate-500">{ar.quotations.subtotalLabel}</dt>
+                <dt className="text-slate-500">{t.quotations.subtotalLabel}</dt>
                 <dd className="font-semibold text-slate-800 tabular-nums">
                   {formatMoneyEGP(totals.subtotalMinor)}
                 </dd>
               </div>
               <div className="flex items-center justify-between">
-                <dt className="text-slate-500">{ar.quotations.discountLabel}</dt>
+                <dt className="text-slate-500">{t.quotations.discountLabel}</dt>
                 <dd className="font-semibold text-slate-800 tabular-nums">
                   {formatMoneyEGP(totals.discountMinor)}
                 </dd>
               </div>
               <div className="flex items-center justify-between">
-                <dt className="text-slate-500">{ar.quotations.vatLabel}</dt>
+                <dt className="text-slate-500">{t.quotations.vatLabel}</dt>
                 <dd className="font-semibold text-slate-800 tabular-nums">
                   {formatMoneyEGP(totals.vatMinor)}
                 </dd>
               </div>
               <div className="flex items-center justify-between border-t border-slate-200 pt-2">
-                <dt className="font-bold text-slate-900">{ar.quotations.totalLabel}</dt>
+                <dt className="font-bold text-slate-900">{t.quotations.totalLabel}</dt>
                 <dd className="text-base font-bold text-blue-600 tabular-nums">
                   {formatMoneyEGP(totals.totalMinor)}
                 </dd>
               </div>
             </dl>
             <Button type="submit" disabled={isSubmitting} className="w-full">
-              {isSubmitting ? ar.common.saving : ar.quotations.saveButton}
+              {isSubmitting ? t.common.saving : t.quotations.saveButton}
             </Button>
-            <p className="text-[11px] text-slate-400">{ar.quotations.saveHint}</p>
+            <p className="text-[11px] text-slate-400">{t.quotations.saveHint}</p>
           </div>
         </div>
       </form>

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDate, formatMoneyEGP } from '../../lib/format';
 import { fillTemplate } from '../../lib/template';
@@ -83,24 +83,24 @@ export function QuotationsPage() {
   }
 
   const tabLabel: Record<StatusTab, string> = {
-    all: ar.quotations.filterAll,
-    draft: ar.quotations.statuses.draft,
-    sent: ar.quotations.statuses.sent,
-    accepted: ar.quotations.statuses.accepted,
-    rejected: ar.quotations.statuses.rejected,
-    expired: ar.quotations.statuses.expired,
+    all: t.quotations.filterAll,
+    draft: t.quotations.statuses.draft,
+    sent: t.quotations.statuses.sent,
+    accepted: t.quotations.statuses.accepted,
+    rejected: t.quotations.statuses.rejected,
+    expired: t.quotations.statuses.expired,
   };
 
   return (
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">{ar.quotations.title}</h2>
-          <p className="text-xs text-slate-500">{ar.quotations.subtitle}</p>
+          <h2 className="text-lg font-bold text-slate-900">{t.quotations.title}</h2>
+          <p className="text-xs text-slate-500">{t.quotations.subtitle}</p>
         </div>
         <Button onClick={() => navigate('/quotations/new')}>
           <PlusIcon />
-          {ar.quotations.addButton}
+          {t.quotations.addButton}
         </Button>
       </div>
 
@@ -117,42 +117,44 @@ export function QuotationsPage() {
         )
       ) : counts && counts.all === 0 ? (
         <EmptyState
-          message={ar.quotations.empty}
-          actionLabel={ar.quotations.addButton}
+          message={t.quotations.empty}
+          actionLabel={t.quotations.addButton}
           onAction={() => navigate('/quotations/new')}
         />
       ) : (
         <>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="crm-card animate-card-rise rounded-xl p-4">
-              <p className="text-xs font-medium text-slate-500">{ar.quotations.kpiCount}</p>
-              <p className="mt-1 text-2xl font-bold text-slate-900 tabular-nums">{counts ? counts.all : '—'}</p>
+              <p className="text-xs font-medium text-slate-500">{t.quotations.kpiCount}</p>
+              <p className="mt-1 text-2xl font-bold text-slate-900 tabular-nums">
+                {counts ? counts.all : '—'}
+              </p>
               <p className="mt-0.5 text-[11px] text-slate-400">
-                {fillTemplate(ar.quotations.kpiCountHint, { drafts: counts?.draft ?? 0 })}
+                {fillTemplate(t.quotations.kpiCountHint, { drafts: counts?.draft ?? 0 })}
               </p>
             </div>
             <div className="crm-card animate-card-rise stagger-1 rounded-xl p-4">
-              <p className="text-xs font-medium text-slate-500">{ar.quotations.kpiAccepted}</p>
+              <p className="text-xs font-medium text-slate-500">{t.quotations.kpiAccepted}</p>
               <p className="mt-1 text-2xl font-bold text-emerald-600">
                 <AnimatedCurrency amountMinor={totals?.acceptedMinor ?? 0} />
               </p>
             </div>
             <div className="crm-card animate-card-rise stagger-2 rounded-xl p-4">
-              <p className="text-xs font-medium text-slate-500">{ar.quotations.kpiPending}</p>
+              <p className="text-xs font-medium text-slate-500">{t.quotations.kpiPending}</p>
               <p className="mt-1 text-2xl font-bold text-blue-600">
                 <AnimatedCurrency amountMinor={totals?.pendingMinor ?? 0} />
               </p>
               <p className="mt-0.5 text-[11px] text-slate-400">
-                {fillTemplate(ar.quotations.kpiPendingHint, { count: counts?.sent ?? 0 })}
+                {fillTemplate(t.quotations.kpiPendingHint, { count: counts?.sent ?? 0 })}
               </p>
             </div>
             <div className="crm-card animate-card-rise stagger-3 rounded-xl p-4">
-              <p className="text-xs font-medium text-slate-500">{ar.quotations.kpiExpired}</p>
+              <p className="text-xs font-medium text-slate-500">{t.quotations.kpiExpired}</p>
               <p className="mt-1 text-2xl font-bold text-amber-600 tabular-nums">
                 {counts ? counts.all : '—'}
               </p>
               <p className="mt-0.5 text-[11px] text-slate-400">
-                {fillTemplate(ar.quotations.kpiExpiredHint, { count: counts?.expired ?? 0 })}
+                {fillTemplate(t.quotations.kpiExpiredHint, { count: counts?.expired ?? 0 })}
               </p>
             </div>
           </div>
@@ -183,12 +185,12 @@ export function QuotationsPage() {
             <SearchField
               value={state.searchInput}
               onChange={state.setSearchInput}
-              placeholder={ar.quotations.searchPlaceholder}
+              placeholder={t.quotations.searchPlaceholder}
             />
           </div>
 
           {filtered.length === 0 ? (
-            <EmptyState message={ar.common.noResults} />
+            <EmptyState message={t.common.noResults} />
           ) : (
             <>
               <div className="space-y-2.5 md:hidden">
@@ -209,14 +211,14 @@ export function QuotationsPage() {
                     <div className="flex items-end justify-between gap-2 border-t border-slate-100 pt-2">
                       <div className="text-[11px] text-slate-500">
                         <p>
-                          {ar.quotations.columns.issueDate}: {formatCairoDate(quotation.issue_date)}
+                          {t.quotations.columns.issueDate}: {formatCairoDate(quotation.issue_date)}
                         </p>
                         <p
                           className={
                             isExpired(quotation, today) ? 'font-semibold text-amber-600' : ''
                           }
                         >
-                          {ar.quotations.columns.validUntil}:{' '}
+                          {t.quotations.columns.validUntil}:{' '}
                           {quotation.valid_until ? formatCairoDate(quotation.valid_until) : '—'}
                         </p>
                       </div>
@@ -226,7 +228,7 @@ export function QuotationsPage() {
                         </p>
                         <Link
                           to={`/quotations/${quotation.id}/print`}
-                          title={ar.quotations.printButton}
+                          title={t.quotations.printButton}
                           className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-900"
                         >
                           <PrintIcon />
@@ -242,24 +244,24 @@ export function QuotationsPage() {
                   <thead className="border-b border-slate-200 bg-slate-50/70 text-xs text-slate-500">
                     <tr>
                       <th className="px-4 py-3 font-semibold text-start">
-                        {ar.quotations.columns.number}
+                        {t.quotations.columns.number}
                       </th>
                       <th className="px-4 py-3 font-semibold text-start">
-                        {ar.quotations.columns.buyer}
+                        {t.quotations.columns.buyer}
                       </th>
                       <th className="px-4 py-3 font-semibold text-start">
-                        {ar.quotations.columns.issueDate}
+                        {t.quotations.columns.issueDate}
                       </th>
                       <th className="px-4 py-3 font-semibold text-start">
-                        {ar.quotations.columns.validUntil}
+                        {t.quotations.columns.validUntil}
                       </th>
                       <th className="px-4 py-3 font-semibold text-start">
-                        {ar.quotations.columns.status}
+                        {t.quotations.columns.status}
                       </th>
                       <th className="px-4 py-3 font-semibold text-start">
-                        {ar.quotations.columns.total}
+                        {t.quotations.columns.total}
                       </th>
-                      <th className="px-4 py-3 font-semibold text-end">{ar.common.actions}</th>
+                      <th className="px-4 py-3 font-semibold text-end">{t.common.actions}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -305,7 +307,7 @@ export function QuotationsPage() {
                           <div className="flex items-center justify-end gap-1.5">
                             <Link
                               to={`/quotations/${quotation.id}/print`}
-                              title={ar.quotations.printButton}
+                              title={t.quotations.printButton}
                               className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-900"
                             >
                               <PrintIcon />
@@ -314,7 +316,7 @@ export function QuotationsPage() {
                               to={`/quotations/${quotation.id}`}
                               className="inline-flex h-7 items-center rounded-md border border-slate-200 bg-white px-2.5 text-[11px] font-medium text-slate-600 hover:border-slate-300 hover:text-slate-900"
                             >
-                              {ar.quotations.viewButton}
+                              {t.quotations.viewButton}
                             </Link>
                           </div>
                         </td>

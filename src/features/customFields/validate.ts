@@ -1,4 +1,5 @@
 import { formatCairoDate } from '../../lib/format';
+import { numberLocale } from '../../lib/locale';
 import type {
   CustomField,
   CustomFieldEntity,
@@ -13,7 +14,7 @@ const NUMBER_PATTERN = /^-?[0-9]{1,14}(\.[0-9]{1,4})?$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const TEXT_MAX_LENGTH = 500;
 
-const numberFormatter = new Intl.NumberFormat('ar-EG-u-nu-latn', {
+const numberFormatter = new Intl.NumberFormat(numberLocale(), {
   maximumFractionDigits: 4,
 });
 

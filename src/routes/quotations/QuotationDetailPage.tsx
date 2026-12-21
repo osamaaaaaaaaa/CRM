@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDate, formatCairoDateTime, formatMoneyEGP } from '../../lib/format';
@@ -80,17 +80,17 @@ export function QuotationDetailPage() {
   const moves = allowedStatusMoves(quotation);
 
   const moveLabels: Record<'draft' | 'sent' | 'accepted' | 'rejected', string> = {
-    draft: ar.quotations.backToDraft,
-    sent: ar.quotations.markSent,
-    accepted: ar.quotations.markAccepted,
-    rejected: ar.quotations.markRejected,
+    draft: t.quotations.backToDraft,
+    sent: t.quotations.markSent,
+    accepted: t.quotations.markAccepted,
+    rejected: t.quotations.markRejected,
   };
 
   async function setStatus(next: 'draft' | 'sent' | 'accepted' | 'rejected') {
     setActionError(null);
     try {
       await updateStatus.mutateAsync({ id: quotation.id, status: next });
-      notify(ar.quotations.toastStatus);
+      notify(t.quotations.toastStatus);
     } catch (error) {
       setActionError(mapErrorToArabic(error, 'save'));
     }
@@ -101,7 +101,7 @@ export function QuotationDetailPage() {
     try {
       const invoiceId = await convert.mutateAsync(quotation.id);
       setConvertOpen(false);
-      notify(ar.quotations.toastConverted);
+      notify(t.quotations.toastConverted);
       navigate(`/invoices/${invoiceId}`);
     } catch (error) {
       setConvertOpen(false);
@@ -116,7 +116,7 @@ export function QuotationDetailPage() {
   async function handleLinkDeal() {
     setActionError(null);
     if (!dealDraft) {
-      setActionError(ar.quotations.errorDealRequired);
+      setActionError(t.quotations.errorDealRequired);
       return;
     }
     try {
@@ -145,7 +145,7 @@ export function QuotationDetailPage() {
           })),
         },
       });
-      notify(ar.quotations.toastDealLinked);
+      notify(t.quotations.toastDealLinked);
     } catch (error) {
       setActionError(mapErrorToArabic(error, 'save'));
     }
@@ -155,7 +155,7 @@ export function QuotationDetailPage() {
     setActionError(null);
     try {
       await deleteQuotation.mutateAsync(quotation.id);
-      notify(ar.quotations.toastDeleted);
+      notify(t.quotations.toastDeleted);
       navigate('/quotations', { replace: true });
     } catch (error) {
       setActionError(mapErrorToArabic(error, 'save'));
@@ -171,7 +171,7 @@ export function QuotationDetailPage() {
           className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-2xs hover:bg-slate-50 hover:text-slate-900"
         >
           <ArrowBackIcon />
-          <span>{ar.quotations.backToQuotations}</span>
+          <span>{t.quotations.backToQuotations}</span>
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -180,7 +180,7 @@ export function QuotationDetailPage() {
             className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 shadow-2xs hover:bg-slate-50"
           >
             <PrintIcon />
-            {ar.quotations.printButton}
+            {t.quotations.printButton}
           </Link>
           {editable ? (
             <Button
@@ -189,18 +189,18 @@ export function QuotationDetailPage() {
               onClick={() => navigate(`/quotations/${quotation.id}/edit`)}
             >
               <EditIcon />
-              {ar.common.edit}
+              {t.common.edit}
             </Button>
           ) : null}
           <Button
             variant="danger"
             size="sm"
             disabled={converted}
-            title={converted ? ar.quotations.deleteBlockedHint : undefined}
+            title={converted ? t.quotations.deleteBlockedHint : undefined}
             onClick={() => setDeleteOpen(true)}
           >
             <TrashIcon />
-            {ar.common.delete}
+            {t.common.delete}
           </Button>
         </div>
       </div>
@@ -219,7 +219,7 @@ export function QuotationDetailPage() {
               <QuotationStatusBadge status={status} />
             </div>
             <p className="text-xs text-slate-500">
-              {ar.quotations.billTo}: {quotation.buyer_name || '—'}
+              {t.quotations.billTo}: {quotation.buyer_name || '—'}
             </p>
           </div>
 
@@ -242,15 +242,15 @@ export function QuotationDetailPage() {
                 disabled={quotation.deal_id === null || lines.length === 0}
                 title={
                   quotation.deal_id === null
-                    ? ar.quotations.convertNeedsDealHint
+                    ? t.quotations.convertNeedsDealHint
                     : lines.length === 0
-                      ? ar.quotations.convertNeedsLinesHint
+                      ? t.quotations.convertNeedsLinesHint
                       : undefined
                 }
                 onClick={() => setConvertOpen(true)}
               >
                 <ConvertToInvoiceIcon />
-                {ar.quotations.convertButton}
+                {t.quotations.convertButton}
               </Button>
             ) : null}
             {converted ? (
@@ -259,7 +259,7 @@ export function QuotationDetailPage() {
                 className="inline-flex h-8 items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-3 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
               >
                 <ConvertToInvoiceIcon />
-                {ar.quotations.openInvoice}
+                {t.quotations.openInvoice}
               </Link>
             ) : null}
           </div>
@@ -267,11 +267,11 @@ export function QuotationDetailPage() {
 
         {!converted && quotation.deal_id === null ? (
           <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5">
-            <p className="text-xs text-amber-800">{ar.quotations.convertNeedsDealHint}</p>
+            <p className="text-xs text-amber-800">{t.quotations.convertNeedsDealHint}</p>
             <div className="flex flex-wrap items-end gap-2">
               <div className="min-w-[220px] flex-1">
                 <SearchableSelect
-                  label={ar.quotations.linkDealTitle}
+                  label={t.quotations.linkDealTitle}
                   value={dealDraft}
                   onChange={setDealDraft}
                   options={(dealsQuery.data ?? []).map((deal) => ({
@@ -287,7 +287,7 @@ export function QuotationDetailPage() {
                 disabled={updateQuotation.isPending}
                 onClick={() => void handleLinkDeal()}
               >
-                {ar.quotations.linkDealButton}
+                {t.quotations.linkDealButton}
               </Button>
             </div>
           </div>
@@ -295,23 +295,23 @@ export function QuotationDetailPage() {
 
         {!converted && quotation.deal_id !== null && quotation.status !== 'rejected' ? (
           <p className="rounded-lg border border-emerald-200 bg-emerald-50 p-2.5 text-xs text-emerald-800">
-            {ar.quotations.convertNeedsAcceptHint}
+            {t.quotations.convertNeedsAcceptHint}
           </p>
         ) : null}
 
         {converted ? (
           <p className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-xs text-slate-600">
-            {ar.quotations.convertedHint}
+            {t.quotations.convertedHint}
           </p>
         ) : null}
 
         <div className="grid grid-cols-1 gap-4 text-xs sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <p className="text-slate-400">{ar.quotations.issueDateLabel}</p>
+            <p className="text-slate-400">{t.quotations.issueDateLabel}</p>
             <p className="font-semibold text-slate-800">{formatCairoDate(quotation.issue_date)}</p>
           </div>
           <div>
-            <p className="text-slate-400">{ar.quotations.validUntilLabel}</p>
+            <p className="text-slate-400">{t.quotations.validUntilLabel}</p>
             <p
               className={`font-semibold ${
                 status === 'expired' ? 'text-amber-600' : 'text-slate-800'
@@ -321,13 +321,13 @@ export function QuotationDetailPage() {
             </p>
           </div>
           <div>
-            <p className="text-slate-400">{ar.quotations.buyerTaxLabel}</p>
+            <p className="text-slate-400">{t.quotations.buyerTaxLabel}</p>
             <p className="font-semibold text-slate-800 tabular-nums" dir="ltr">
               {quotation.buyer_tax_number ?? '—'}
             </p>
           </div>
           <div>
-            <p className="text-slate-400">{ar.quotations.acceptedAtLabel}</p>
+            <p className="text-slate-400">{t.quotations.acceptedAtLabel}</p>
             <p className="font-semibold text-slate-800">
               {quotation.accepted_at ? formatCairoDateTime(quotation.accepted_at) : '—'}
             </p>
@@ -341,7 +341,7 @@ export function QuotationDetailPage() {
               className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2 py-1 text-slate-600 hover:text-blue-600"
             >
               <CompaniesIcon className="h-3.5 w-3.5" />
-              {ar.quotations.linkedCompany}
+              {t.quotations.linkedCompany}
             </Link>
           ) : null}
           {quotation.contact_id ? (
@@ -350,7 +350,7 @@ export function QuotationDetailPage() {
               className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2 py-1 text-slate-600 hover:text-blue-600"
             >
               <ContactsIcon className="h-3.5 w-3.5" />
-              {ar.quotations.linkedContact}
+              {t.quotations.linkedContact}
             </Link>
           ) : null}
           {quotation.deal_id ? (
@@ -359,11 +359,11 @@ export function QuotationDetailPage() {
               className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2 py-1 text-slate-600 hover:text-blue-600"
             >
               <DealsIcon className="h-3.5 w-3.5" />
-              {ar.quotations.linkedDeal}
+              {t.quotations.linkedDeal}
             </Link>
           ) : null}
           {!editable ? (
-            <span className="text-slate-400">{ar.quotations.editDisabledHint}</span>
+            <span className="text-slate-400">{t.quotations.editDisabledHint}</span>
           ) : null}
         </div>
       </div>
@@ -373,16 +373,16 @@ export function QuotationDetailPage() {
           <thead className="border-b border-slate-200 bg-slate-50/70 text-xs text-slate-500">
             <tr>
               <th className="px-4 py-3 font-semibold text-start">
-                {ar.quotations.print.tableDescription}
+                {t.quotations.print.tableDescription}
               </th>
               <th className="px-4 py-3 font-semibold text-start">
-                {ar.quotations.print.tableQuantity}
+                {t.quotations.print.tableQuantity}
               </th>
               <th className="px-4 py-3 font-semibold text-start">
-                {ar.quotations.print.tableUnitPrice}
+                {t.quotations.print.tableUnitPrice}
               </th>
               <th className="px-4 py-3 font-semibold text-start">
-                {ar.quotations.print.tableLineTotal}
+                {t.quotations.print.tableLineTotal}
               </th>
             </tr>
           </thead>
@@ -390,7 +390,7 @@ export function QuotationDetailPage() {
             {lines.length === 0 ? (
               <tr>
                 <td colSpan={4} className="px-4 py-6 text-center text-xs text-slate-400">
-                  {ar.quotations.emptyLines}
+                  {t.quotations.emptyLines}
                 </td>
               </tr>
             ) : (
@@ -421,41 +421,41 @@ export function QuotationDetailPage() {
         {lines.length > PREVIEW_LINES ? (
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-4 py-2.5">
             <p className="text-[11px] text-slate-500">
-              {fillTemplate(ar.list.previewHidden, { count: lines.length - PREVIEW_LINES })}
+              {fillTemplate(t.list.previewHidden, { count: lines.length - PREVIEW_LINES })}
             </p>
             <Link
               to={`/quotations/${quotation.id}/print`}
               className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:underline"
             >
-              {ar.list.showAll}
+              {t.list.showAll}
             </Link>
           </div>
         ) : null}
       </div>
 
       <div className="crm-card animate-card-rise stagger-2 space-y-3 rounded-xl p-5">
-        <h3 className="text-sm font-bold text-slate-900">{ar.quotations.totalsTitle}</h3>
+        <h3 className="text-sm font-bold text-slate-900">{t.quotations.totalsTitle}</h3>
         <dl className="space-y-2 text-xs">
           <div className="flex items-center justify-between">
-            <dt className="text-slate-500">{ar.quotations.subtotalLabel}</dt>
+            <dt className="text-slate-500">{t.quotations.subtotalLabel}</dt>
             <dd className="font-semibold text-slate-800 tabular-nums">
               {formatMoneyEGP(quotation.subtotal_minor)}
             </dd>
           </div>
           <div className="flex items-center justify-between">
-            <dt className="text-slate-500">{ar.quotations.discountLabel}</dt>
+            <dt className="text-slate-500">{t.quotations.discountLabel}</dt>
             <dd className="font-semibold text-slate-800 tabular-nums">
               {formatMoneyEGP(quotation.discount_minor)}
             </dd>
           </div>
           <div className="flex items-center justify-between">
-            <dt className="text-slate-500">{ar.quotations.vatLabel}</dt>
+            <dt className="text-slate-500">{t.quotations.vatLabel}</dt>
             <dd className="font-semibold text-slate-800 tabular-nums">
               {formatMoneyEGP(quotation.vat_minor)}
             </dd>
           </div>
           <div className="flex items-center justify-between border-t border-slate-200 pt-2">
-            <dt className="font-bold text-slate-900">{ar.quotations.totalLabel}</dt>
+            <dt className="font-bold text-slate-900">{t.quotations.totalLabel}</dt>
             <dd className="text-base font-bold text-blue-600 tabular-nums">
               {formatMoneyEGP(quotation.total_minor)}
             </dd>
@@ -470,9 +470,9 @@ export function QuotationDetailPage() {
 
       <ConfirmDialog
         open={convertOpen}
-        title={ar.quotations.convertConfirmTitle}
-        message={ar.quotations.convertConfirmMessage}
-        confirmLabel={ar.quotations.convertButton}
+        title={t.quotations.convertConfirmTitle}
+        message={t.quotations.convertConfirmMessage}
+        confirmLabel={t.quotations.convertButton}
         isPending={convert.isPending}
         onConfirm={() => void handleConvert()}
         onCancel={() => setConvertOpen(false)}
@@ -480,8 +480,8 @@ export function QuotationDetailPage() {
 
       <ConfirmDialog
         open={deleteOpen}
-        title={ar.quotations.deleteConfirmTitle}
-        message={ar.quotations.deleteConfirmMessage}
+        title={t.quotations.deleteConfirmTitle}
+        message={t.quotations.deleteConfirmMessage}
         isPending={deleteQuotation.isPending}
         onConfirm={() => void handleDelete()}
         onCancel={() => setDeleteOpen(false)}
