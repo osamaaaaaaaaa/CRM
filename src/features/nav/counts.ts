@@ -53,15 +53,7 @@ export async function navCounts(): Promise<NavCounts> {
     quotationsResult,
     invoicesResult,
     collectionsResult,
-  ] = await Promise.all([
-    leads,
-    deals,
-    openTasks,
-    dueReminders,
-    quotations,
-    invoices,
-    collections,
-  ]);
+  ] = await Promise.all([leads, deals, openTasks, dueReminders, quotations, invoices, collections]);
 
   for (const result of [
     leadsResult,

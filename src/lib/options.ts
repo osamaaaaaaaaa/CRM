@@ -1,4 +1,4 @@
-import { ar } from '../i18n/ar';
+import { t } from '../i18n';
 import type { SelectOption } from '../components/ui/SearchableSelect';
 import {
   getLeadStatusDotClass,
@@ -7,122 +7,127 @@ import {
 } from '../components/ui/Badge';
 
 export const PRIORITY_OPTIONS: SelectOption[] = [
-  { value: 'high', label: ar.common.priorities.high, dotClass: 'bg-amber-400' },
-  { value: 'medium', label: ar.common.priorities.medium, dotClass: 'bg-teal-400' },
-  { value: 'low', label: ar.common.priorities.low, dotClass: 'bg-zinc-500' },
+  { value: 'high', label: t.common.priorities.high, dotClass: 'bg-amber-400' },
+  { value: 'medium', label: t.common.priorities.medium, dotClass: 'bg-teal-400' },
+  { value: 'low', label: t.common.priorities.low, dotClass: 'bg-zinc-500' },
 ];
 
 export const LEAD_STATUS_OPTIONS: SelectOption[] = (
-  Object.keys(ar.leads.statuses) as Array<keyof typeof ar.leads.statuses>
+  Object.keys(t.leads.statuses) as Array<keyof typeof t.leads.statuses>
 ).map((key) => ({
   value: key,
-  label: ar.leads.statuses[key],
+  label: t.leads.statuses[key],
   dotClass: getLeadStatusDotClass(key),
 }));
 
 export const SOURCE_OPTIONS: SelectOption[] = (
-  Object.keys(ar.common.sources) as Array<keyof typeof ar.common.sources>
+  Object.keys(t.common.sources) as Array<keyof typeof t.common.sources>
 ).map((key) => ({
   value: key,
-  label: ar.common.sources[key],
+  label: t.common.sources[key],
 }));
 
 export const CITY_OPTIONS: SelectOption[] = (
-  Object.keys(ar.common.cities) as Array<keyof typeof ar.common.cities>
+  Object.keys(t.common.cities) as Array<keyof typeof t.common.cities>
 ).map((key) => ({
   value: key,
-  label: ar.common.cities[key],
+  label: t.common.cities[key],
 }));
 
 export const INDUSTRY_OPTIONS: SelectOption[] = (
-  Object.keys(ar.common.industries) as Array<keyof typeof ar.common.industries>
+  Object.keys(t.common.industries) as Array<keyof typeof t.common.industries>
 ).map((key) => ({
   value: key,
-  label: ar.common.industries[key],
+  label: t.common.industries[key],
 }));
 
 export const BUSINESS_TYPE_OPTIONS: SelectOption[] = (
-  Object.keys(ar.businessTypes) as Array<keyof typeof ar.businessTypes>
+  Object.keys(t.businessTypes) as Array<keyof typeof t.businessTypes>
 ).map((key) => ({
   value: key,
-  label: ar.businessTypes[key],
+  label: t.businessTypes[key],
 }));
 
 export const ACTIVITY_KIND_OPTIONS: SelectOption[] = (
-  Object.keys(ar.activities.kinds) as Array<keyof typeof ar.activities.kinds>
+  Object.keys(t.activities.kinds) as Array<keyof typeof t.activities.kinds>
 ).map((key) => ({
   value: key,
-  label: ar.activities.kinds[key],
+  label: t.activities.kinds[key],
 }));
 
 export const STAGE_COLOR_OPTIONS: SelectOption[] = (
-  Object.keys(ar.deals.colors) as Array<keyof typeof ar.deals.colors>
+  Object.keys(t.deals.colors) as Array<keyof typeof t.deals.colors>
 ).map((key) => ({
   value: key,
-  label: ar.deals.colors[key],
+  label: t.deals.colors[key],
   dotClass: getStageDotClass(key),
 }));
 
 export const INVITE_ROLE_OPTIONS: SelectOption[] = [
-  { value: 'admin', label: ar.team.roles.admin, sublabel: ar.team.roleDescriptions.admin },
-  { value: 'sales', label: ar.team.roles.sales, sublabel: ar.team.roleDescriptions.sales },
-  { value: 'support', label: ar.team.roles.support, sublabel: ar.team.roleDescriptions.support },
-  { value: 'viewer', label: ar.team.roles.viewer, sublabel: ar.team.roleDescriptions.viewer },
+  { value: 'admin', label: t.team.roles.admin, sublabel: t.team.roleDescriptions.admin },
+  { value: 'sales', label: t.team.roles.sales, sublabel: t.team.roleDescriptions.sales },
+  { value: 'support', label: t.team.roles.support, sublabel: t.team.roleDescriptions.support },
+  { value: 'viewer', label: t.team.roles.viewer, sublabel: t.team.roleDescriptions.viewer },
+  {
+    value: 'marketing',
+    label: t.team.roles.marketing,
+    sublabel: t.team.roleDescriptions.marketing,
+  },
 ];
 
 export function formatSourceLabel(value: string | null | undefined): string {
   if (!value) return '—';
-  const map: Record<string, string> = ar.common.sources;
+  const map: Record<string, string> = t.common.sources;
   return map[value] ?? value;
 }
 
 export function formatCityLabel(value: string | null | undefined): string {
   if (!value) return '—';
-  const map: Record<string, string> = ar.common.cities;
+  const map: Record<string, string> = t.common.cities;
   return map[value] ?? value;
 }
 
 export function formatBusinessTypeLabel(value: string | null | undefined): string {
   if (!value) return '—';
-  const map: Record<string, string> = ar.businessTypes;
+  const map: Record<string, string> = t.businessTypes;
   return map[value] ?? value;
 }
 
 export function formatIndustryLabel(value: string | null | undefined): string {
   if (!value) return '—';
-  const map: Record<string, string> = ar.common.industries;
+  const map: Record<string, string> = t.common.industries;
   return map[value] ?? value;
 }
 
 export function formatActivityKind(value: string | null | undefined): string {
   if (!value) return '—';
-  const map: Record<string, string> = ar.activities.kinds;
+  const map: Record<string, string> = t.activities.kinds;
   return map[value] ?? value;
 }
 
 export const UNIT_TYPE_OPTIONS: SelectOption[] = (
-  Object.keys(ar.units.types) as Array<keyof typeof ar.units.types>
+  Object.keys(t.units.types) as Array<keyof typeof t.units.types>
 ).map((key) => ({
   value: key,
-  label: ar.units.types[key],
+  label: t.units.types[key],
 }));
 
 export const UNIT_STATUS_OPTIONS: SelectOption[] = (
-  Object.keys(ar.units.statuses) as Array<keyof typeof ar.units.statuses>
+  Object.keys(t.units.statuses) as Array<keyof typeof t.units.statuses>
 ).map((key) => ({
   value: key,
-  label: ar.units.statuses[key],
+  label: t.units.statuses[key],
   dotClass: getUnitStatusDotClass(key),
 }));
 
 export function formatUnitTypeLabel(value: string | null | undefined): string {
   if (!value) return '—';
-  const map: Record<string, string> = ar.units.types;
+  const map: Record<string, string> = t.units.types;
   return map[value] ?? value;
 }
 
 export function formatUnitStatusLabel(value: string | null | undefined): string {
   if (!value) return '—';
-  const map: Record<string, string> = ar.units.statuses;
+  const map: Record<string, string> = t.units.statuses;
   return map[value] ?? value;
 }
