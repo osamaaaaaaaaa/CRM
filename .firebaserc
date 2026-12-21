@@ -1,0 +1,8 @@
+{
+  "projects": { "default": "rawafed-crm" },
+  "targets": {
+    "rawafed-crm": {
+      "hosting": { "app": ["rawafed-crm"], "admin": ["rawafed-admin"] }
+    }
+  }
+}

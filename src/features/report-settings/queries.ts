@@ -81,7 +81,9 @@ export function useSaveReportSettingsMutation() {
         {
           tenant_id: tenantId,
           enabled: settings.enabled,
-          recipients: settings.recipients.map((email) => email.trim().toLowerCase()).filter(Boolean),
+          recipients: settings.recipients
+            .map((email) => email.trim().toLowerCase())
+            .filter(Boolean),
           weekday: settings.weekday,
           send_hour: settings.hour,
           send_minute: settings.minute,

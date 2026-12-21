@@ -1,14 +1,15 @@
 import { NavLink, Outlet } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
+import { LanguageSwitch } from '../../components/ui/LanguageSwitch';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { usePlatformAdminQuery } from '../../features/subscription/queries';
 import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui/StateView';
 
 const TABS = [
-  { to: '/platform', label: ar.platform.tabOverview, end: true },
-  { to: '/platform/tenants', label: ar.platform.tabTenants, end: false },
-  { to: '/platform/plans', label: ar.platform.tabPlans, end: false },
-  { to: '/platform/reports', label: ar.platform.reportMail.tabReports, end: false },
+  { to: '/platform', label: t.platform.tabOverview, end: true },
+  { to: '/platform/tenants', label: t.platform.tabTenants, end: false },
+  { to: '/platform/plans', label: t.platform.tabPlans, end: false },
+  { to: '/platform/reports', label: t.platform.reportMail.tabReports, end: false },
 ];
 
 /**
@@ -32,13 +33,16 @@ export function PlatformLayout() {
 
   return (
     <section className="mx-auto max-w-7xl space-y-6">
-      <div>
-        <h2 className="text-lg font-bold text-slate-900">{ar.platform.dashboardTitle}</h2>
-        <p className="text-xs text-slate-500">{ar.platform.dashboardSubtitle}</p>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-lg font-bold text-slate-900">{t.platform.dashboardTitle}</h2>
+          <p className="text-xs text-slate-500">{t.platform.dashboardSubtitle}</p>
+        </div>
+        <LanguageSwitch className="mt-1 h-8 shrink-0 px-3 text-xs" />
       </div>
 
       <nav
-        aria-label={ar.platform.dashboardTitle}
+        aria-label={t.platform.dashboardTitle}
         className="flex gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1"
       >
         {TABS.map((tab) => (

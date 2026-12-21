@@ -43,7 +43,8 @@ function toConnection(status: MailStatus): ReportMailConnection {
 export function useReportMailQuery() {
   return useQuery({
     queryKey: platformMailKeys.connection,
-    queryFn: async (): Promise<ReportMailConnection> => toConnection(await invokeMail({ action: 'status' })),
+    queryFn: async (): Promise<ReportMailConnection> =>
+      toConnection(await invokeMail({ action: 'status' })),
     staleTime: 30_000,
     retry: false,
   });

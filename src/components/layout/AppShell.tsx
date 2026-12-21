@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
+import { LanguageSwitch } from '../ui/LanguageSwitch';
 import { arIntegrations } from '../../features/integrations/strings';
 import { fillTemplate } from '../../lib/template';
 import { signOut } from '../../features/auth/api';
 import { useTenantModules } from '../../features/modules/api';
 import type { ModuleKey } from '../../features/modules/types';
 import { useTenantImageUrlQuery } from '../../features/storage/api';
-import { useMySubscriptionQuery, usePlatformAdminQuery } from '../../features/subscription/queries';
+import { useMySubscriptionQuery } from '../../features/subscription/queries';
 import { isReadOnly, isTrialEndingSoon } from '../../features/subscription/types';
 import { useTeamQuery } from '../../features/team/queries';
 import { emailLocalPart, personName } from '../../features/team/names';
 import { useNavCountsQuery } from '../../features/nav/counts';
+import { navRouteSetFor, type NavRoute } from '../../features/nav/roles';
 import { attentionTotal, useAttentionCountsQuery } from '../../features/alerts/alerts';
 import { useAutomationRunner } from '../../features/automation/useAutomation';
 import { NotificationBell } from './NotificationBell';
@@ -63,7 +65,7 @@ import {
 } from '../ui/Icons';
 
 interface NavItem {
-  to: string;
+  to: NavRoute;
   label: string;
   icon: ComponentType<{ className?: string }>;
   count: number | null;
@@ -201,19 +203,12 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
   // ask for what the tenant can open: a disabled module fires no query anywhere in the shell.
   const { tenant, isEnabled } = useTenantModules();
   const subscriptionQuery = useMySubscriptionQuery();
-  const platformAdminQuery = usePlatformAdminQuery();
   const subscription = subscriptionQuery.data ?? null;
   const readOnly = isReadOnly(subscription?.effective_status);
-  const platformAdmin = platformAdminQuery.data === true;
-  // The owner console is not a tenant screen: it must not queue the tenant app's counts
-  // behind its own access check, and it needs none of them. The nav and the read-only banner
-  // stay, because they are the frame this page is drawn in.
-  const inPlatformConsole =
-    location.pathname === '/platform' || location.pathname.startsWith('/platform/');
   // Counted by the database, not by loading lists to call `.length` on them: the rail needs
   // five numbers and none of them should cost a list request.
-  const navCountsQuery = useNavCountsQuery({ enabled: !inPlatformConsole });
-  const attentionQuery = useAttentionCountsQuery({ enabled: !inPlatformConsole });
+  const navCountsQuery = useNavCountsQuery({ enabled: true });
+  const attentionQuery = useAttentionCountsQuery({ enabled: true });
   const attentionCount = attentionTotal(attentionQuery.data);
 
   // The catch-up pass: rules are evaluated once when the app opens, because this project
@@ -223,11 +218,11 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
   const automationOn = isEnabled('automation');
 
   useEffect(() => {
-    if (inPlatformConsole || !automationOn || !tenant?.id) return;
+    if (!automationOn || !tenant?.id) return;
     if (ranForTenant.current === tenant.id) return;
     ranForTenant.current = tenant.id;
     void runAutomations();
-  }, [inPlatformConsole, automationOn, tenant?.id, runAutomations]);
+  }, [automationOn, tenant?.id, runAutomations]);
   const logoUrlQuery = useTenantImageUrlQuery(tenant?.logo_path);
   const tenantLogoUrl = tenant?.logo_path ? (logoUrlQuery.data ?? null) : null;
 
@@ -241,34 +236,34 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
 
   const allNavGroups: NavGroup[] = [
     {
-      label: ar.app.groupMain,
+      label: t.app.groupMain,
       items: [
         {
           // The work of the day comes before the numbers of the month: a broker opens this
           // first, and the dashboard is what a manager reads after the calls are made.
           to: '/today',
-          label: ar.app.navToday,
+          label: t.app.navToday,
           icon: TodayIcon,
           count: null,
           module: null,
         },
         {
           to: '/overview',
-          label: ar.app.navOverview,
+          label: t.app.navOverview,
           icon: OverviewIcon,
           count: null,
           module: null,
         },
         {
           to: '/reports',
-          label: ar.app.navReports,
+          label: t.app.navReports,
           icon: ReportsIcon,
           count: null,
           module: 'reports',
         },
         {
           to: '/forecast',
-          label: ar.app.navForecast,
+          label: t.app.navForecast,
           icon: ForecastIcon,
           count: null,
           module: 'forecast',
@@ -276,92 +271,92 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
       ],
     },
     {
-      label: ar.app.groupSales,
+      label: t.app.groupSales,
       items: [
         {
           to: '/leads',
-          label: ar.app.navLeads,
+          label: t.app.navLeads,
           icon: LeadsIcon,
           count: leadsCount,
           module: 'leads',
         },
         {
           to: '/leads/dormant',
-          label: ar.app.navDormant,
+          label: t.app.navDormant,
           icon: DormantIcon,
           count: null,
           module: 'leads',
         },
         {
           to: '/deals',
-          label: ar.app.navDeals,
+          label: t.app.navDeals,
           icon: DealsIcon,
           count: dealsCount,
           module: 'deals',
         },
         {
           to: '/quotations',
-          label: ar.app.navQuotations,
+          label: t.app.navQuotations,
           icon: QuotationsIcon,
           count: quotationsCount,
           module: 'quotations',
         },
         {
           to: '/invoices',
-          label: ar.app.navInvoices,
+          label: t.app.navInvoices,
           icon: InvoicesIcon,
           count: invoicesCount,
           module: 'invoices',
         },
         {
           to: '/collections',
-          label: ar.app.navCollections,
+          label: t.app.navCollections,
           icon: CollectionsIcon,
           count: collectionsCount,
           module: 'collections',
         },
         {
           to: '/commissions',
-          label: ar.app.navCommissions,
+          label: t.app.navCommissions,
           icon: CommissionsIcon,
           count: null,
         },
         {
           to: '/approvals',
-          label: ar.app.navApprovals,
+          label: t.app.navApprovals,
           icon: CheckIcon,
           count: null,
         },
         {
           to: '/alerts',
-          label: ar.app.navAlerts,
+          label: t.app.navAlerts,
           icon: AlertsIcon,
           count: attentionCount,
         },
         {
           to: '/automation',
-          label: ar.app.navAutomation,
+          label: t.app.navAutomation,
           icon: AutomationIcon,
           count: null,
           module: 'automation',
         },
         {
           to: '/reminders',
-          label: ar.app.navReminders,
+          label: t.app.navReminders,
           icon: BellIcon,
           count: dueRemindersCount,
           module: null,
         },
         {
           to: '/activities',
-          label: ar.app.navActivities,
+          label: t.app.navActivities,
           icon: ActivitiesIcon,
           count: pendingTasksCount,
           module: null,
         },
         {
           to: '/calls',
-          label: ar.app.navCalls,
+          label: t.app.navCalls,
           icon: PhoneIcon,
           count: null,
           module: null,
@@ -369,30 +364,30 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
       ],
     },
     {
-      label: ar.app.groupInventory,
+      label: t.app.groupInventory,
       items: [
-        { to: '/inventory', label: ar.app.navInventory, icon: InventoryIcon, count: null },
+        { to: '/inventory', label: t.app.navInventory, icon: InventoryIcon, count: null },
         {
           to: '/purchase-orders',
-          label: ar.app.navPurchaseOrders,
+          label: t.app.navPurchaseOrders,
           icon: PurchaseOrderIcon,
           count: null,
         },
       ],
     },
     {
-      label: ar.app.groupRelations,
+      label: t.app.groupRelations,
       items: [
         {
           to: '/contacts',
-          label: ar.app.navContacts,
+          label: t.app.navContacts,
           icon: ContactsIcon,
           count: null,
           module: null,
         },
         {
           to: '/companies',
-          label: ar.app.navCompanies,
+          label: t.app.navCompanies,
           icon: CompaniesIcon,
           count: null,
           module: null,
@@ -400,33 +395,33 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
       ],
     },
     {
-      label: ar.app.groupRealEstate,
+      label: t.app.groupRealEstate,
       items: [
         {
           to: '/projects',
-          label: ar.app.navProjects,
+          label: t.app.navProjects,
           icon: ProjectsIcon,
           count: null,
           module: 'projects',
         },
-        { to: '/units', label: ar.app.navUnits, icon: UnitsIcon, count: null, module: 'units' },
+        { to: '/units', label: t.app.navUnits, icon: UnitsIcon, count: null, module: 'units' },
         {
           to: '/reservations',
-          label: ar.realEstate.navReservations,
+          label: t.realEstate.navReservations,
           icon: HoldIcon,
           count: null,
           module: 'reservations',
         },
         {
           to: '/brokers',
-          label: ar.realEstate.navBrokers,
+          label: t.realEstate.navBrokers,
           icon: BrokerIcon,
           count: null,
           module: 'brokers',
         },
         {
           to: '/visits',
-          label: ar.realEstate.navVisits,
+          label: t.realEstate.navVisits,
           icon: VisitIcon,
           count: null,
           module: 'visits',
@@ -434,40 +429,40 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
       ],
     },
     {
-      label: ar.app.groupAdmin,
+      label: t.app.groupAdmin,
       items: [
-        { to: '/team', label: ar.app.navTeam, icon: TeamIcon, count: null, module: null },
+        { to: '/team', label: t.app.navTeam, icon: TeamIcon, count: null, module: null },
         {
           to: '/team/performance',
-          label: ar.performance.title,
+          label: t.performance.title,
           icon: PerformanceIcon,
           count: null,
           module: null,
         },
         {
           to: '/settings/fields',
-          label: ar.app.navCustomFields,
+          label: t.app.navCustomFields,
           icon: FieldsIcon,
           count: null,
           module: 'custom_fields',
         },
         {
           to: '/settings/distribution',
-          label: ar.app.navDistribution,
+          label: t.app.navDistribution,
           icon: ShuffleIcon,
           count: null,
           module: null,
         },
         {
           to: '/settings/mail',
-          label: ar.mail.personal.title,
+          label: t.mail.personal.title,
           icon: MailIcon,
           count: null,
           module: 'email',
         },
         {
           to: '/settings/reports',
-          label: ar.reportEmail.title,
+          label: t.reportEmail.title,
           icon: MailIcon,
           count: null,
           module: null,
@@ -481,44 +476,33 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
         },
         {
           to: '/settings/portals',
-          label: ar.portals.title,
+          label: t.portals.title,
           icon: SendIcon,
           count: null,
           module: null,
         },
         {
           to: '/accounting',
-          label: ar.app.navAccounting,
+          label: t.app.navAccounting,
           icon: AccountingIcon,
           count: null,
         },
         {
           to: '/activity-log',
-          label: ar.app.navActivityLog,
+          label: t.app.navActivityLog,
           icon: ActivityLogIcon,
           count: null,
         },
         {
           to: '/settings/subscription',
-          label: ar.app.navSubscription,
+          label: t.app.navSubscription,
           icon: SubscriptionIcon,
           count: null,
           module: null,
         },
-        ...(platformAdmin
-          ? [
-              {
-                to: '/platform',
-                label: ar.app.navPlatform,
-                icon: SettingsIcon,
-                count: null,
-                module: null,
-              },
-            ]
-          : []),
         {
           to: '/settings',
-          label: ar.app.navSettings,
+          label: t.app.navSettings,
           icon: SettingsIcon,
           count: null,
           module: null,
@@ -527,12 +511,19 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
     },
   ];
 
+  // Two filters, one list: the role's own set from `features/nav/roles.ts`, then the modules the
+  // tenant bought. A screen that is not in the role's set is not drawn anywhere — rail, drawer
+  // or tab bar — because all three read this one list.
+  const visibleRoutes = navRouteSetFor(tenantRole);
   const navGroups = allNavGroups
     .map((group) => ({
       ...group,
-      items: group.items.filter((item) => !item.module || isEnabled(item.module)),
+      items: group.items.filter(
+        (item) => visibleRoutes.has(item.to) && (!item.module || isEnabled(item.module))
+      ),
     }))
-    // A group whose every module is off is not a heading with nothing under it.
+    // A group whose every module is off, or whose every screen belongs to another desk, is not
+    // a heading with nothing under it.
     .filter((group) => group.items.length > 0);
 
   // The quick-add button follows the screen: a lead on leads, a deal on deals, none on reports.
@@ -541,8 +532,8 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
     const p = location.pathname;
     if (p === '/overview' || p === '/') {
       const both: { to: string; label: string }[] = [];
-      if (isEnabled('leads')) both.push({ to: '/leads/new', label: ar.overview.quickAddLead });
-      if (isEnabled('deals')) both.push({ to: '/deals/new', label: ar.overview.quickAddDeal });
+      if (isEnabled('leads')) both.push({ to: '/leads/new', label: t.overview.quickAddLead });
+      if (isEnabled('deals')) both.push({ to: '/deals/new', label: t.overview.quickAddDeal });
       return both;
     }
     // The overview has no record list of its own, so the two adds live here. Every other
@@ -555,36 +546,36 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
 
   function resolvePageTitle(): string {
     const p = location.pathname;
-    if (p.startsWith('/overview')) return ar.overview.title;
-    if (p.startsWith('/reports')) return ar.reports.title;
-    if (p.startsWith('/forecast')) return ar.forecast.title;
-    if (p.startsWith('/leads')) return ar.leads.title;
-    if (p.startsWith('/deals')) return ar.deals.title;
-    if (p.startsWith('/quotations')) return ar.quotations.title;
-    if (p.startsWith('/invoices')) return ar.invoices.title;
-    if (p.startsWith('/collections')) return ar.collections.title;
-    if (p.startsWith('/inventory')) return ar.inventory.title;
-    if (p.startsWith('/purchase-orders')) return ar.purchaseOrders.title;
-    if (p.startsWith('/accounting')) return ar.accounting.title;
-    if (p.startsWith('/automation')) return ar.automation.title;
-    if (p.startsWith('/contacts')) return ar.contacts.title;
-    if (p.startsWith('/companies')) return ar.companies.title;
-    if (p.startsWith('/activity-log')) return ar.activityLog.title;
-    if (p.startsWith('/projects')) return ar.projects.title;
-    if (p.startsWith('/units')) return ar.units.title;
-    if (p.startsWith('/reminders')) return ar.reminders.title;
-    if (p.startsWith('/activities')) return ar.activities.title;
-    if (p.startsWith('/team/performance')) return ar.performance.title;
-    if (p.startsWith('/team')) return ar.team.title;
-    if (p.startsWith('/settings/mail')) return ar.mail.personal.title;
-    if (p.startsWith('/settings/reports')) return ar.reportEmail.title;
-    if (p.startsWith('/settings/subscription')) return ar.subscription.title;
-    if (p.startsWith('/platform')) return ar.platform.dashboardTitle;
-    if (p.startsWith('/settings/fields')) return ar.customFields.title;
-    if (p.startsWith('/settings/distribution')) return ar.distribution.title;
-    if (p.startsWith('/settings')) return ar.settings.title;
-    if (p.startsWith('/calls')) return ar.calls.sectionTitle;
-    return ar.app.title;
+    if (p.startsWith('/overview')) return t.overview.title;
+    if (p.startsWith('/reports')) return t.reports.title;
+    if (p.startsWith('/forecast')) return t.forecast.title;
+    if (p.startsWith('/leads')) return t.leads.title;
+    if (p.startsWith('/deals')) return t.deals.title;
+    if (p.startsWith('/quotations')) return t.quotations.title;
+    if (p.startsWith('/invoices')) return t.invoices.title;
+    if (p.startsWith('/collections')) return t.collections.title;
+    if (p.startsWith('/inventory')) return t.inventory.title;
+    if (p.startsWith('/purchase-orders')) return t.purchaseOrders.title;
+    if (p.startsWith('/accounting')) return t.accounting.title;
+    if (p.startsWith('/automation')) return t.automation.title;
+    if (p.startsWith('/contacts')) return t.contacts.title;
+    if (p.startsWith('/companies')) return t.companies.title;
+    if (p.startsWith('/activity-log')) return t.activityLog.title;
+    if (p.startsWith('/projects')) return t.projects.title;
+    if (p.startsWith('/units')) return t.units.title;
+    if (p.startsWith('/reminders')) return t.reminders.title;
+    if (p.startsWith('/activities')) return t.activities.title;
+    if (p.startsWith('/team/performance')) return t.performance.title;
+    if (p.startsWith('/team')) return t.team.title;
+    if (p.startsWith('/settings/mail')) return t.mail.personal.title;
+    if (p.startsWith('/settings/reports')) return t.reportEmail.title;
+    if (p.startsWith('/settings/subscription')) return t.subscription.title;
+    if (p.startsWith('/platform')) return t.platform.dashboardTitle;
+    if (p.startsWith('/settings/fields')) return t.customFields.title;
+    if (p.startsWith('/settings/distribution')) return t.distribution.title;
+    if (p.startsWith('/settings')) return t.settings.title;
+    if (p.startsWith('/calls')) return t.calls.sectionTitle;
+    return t.app.title;
   }
 
   // The four screens a rep opens all day, in the order they open them; «المزيد» always closes
@@ -592,14 +583,22 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
   // «النهاردة» leads the row: it is the screen a broker opens before anything else, and a
   // screen that is only in the drawer is a screen that gets forgotten. The dashboard gives up
   // its thumb to it and stays one tap away in «المزيد».
-  const phoneTabs = ['/today', '/leads', '/deals', '/invoices', '/overview', '/quotations']
+  const phoneTabs = [
+    '/today',
+    '/leads',
+    '/deals',
+    '/invoices',
+    '/overview',
+    '/quotations',
+    '/reports',
+  ]
     .map((to) => navGroups.flatMap((group) => group.items).find((item) => item.to === to))
     .filter((item): item is NavItem => Boolean(item))
     .slice(0, 4)
     // A tab is a thumb wide, so the one screen with a sentence for a name gets a short one.
     .map((item) => ({
       ...item,
-      tabLabel: item.to === '/deals' ? ar.app.navDealsTab : item.label,
+      tabLabel: item.to === '/deals' ? t.app.navDealsTab : item.label,
     }));
 
   return (
@@ -615,15 +614,15 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
           <Link to="/overview" className="flex items-center gap-2.5 min-w-0 group">
             <img
               src={tenantLogoUrl ?? '/logo.png'}
-              alt={ar.app.title}
+              alt={t.app.title}
               className="h-8 w-8 shrink-0 rounded-lg object-cover border border-slate-200 shadow-2xs transition-transform duration-200 group-hover:scale-105"
             />
             {!collapsed ? (
               <div className="min-w-0">
                 <p className="text-sm font-bold leading-tight text-slate-900 truncate">
-                  {tenant?.name ?? ar.app.title}
+                  {tenant?.name ?? t.app.title}
                 </p>
-                <p className="text-[11px] font-medium text-blue-600 truncate">{ar.app.subtitle}</p>
+                <p className="text-[11px] font-medium text-blue-600 truncate">{t.app.subtitle}</p>
               </div>
             ) : null}
           </Link>
@@ -631,8 +630,8 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
           <button
             type="button"
             onClick={() => setCollapsed((prev) => !prev)}
-            title={ar.app.toggleSidebar}
-            aria-label={ar.app.toggleSidebar}
+            title={t.app.toggleSidebar}
+            aria-label={t.app.toggleSidebar}
             className="hidden md:inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 text-slate-400 transition-all hover:bg-slate-100 hover:text-slate-700 active:scale-95 cursor-pointer"
           >
             <ChevronToggleIcon
@@ -659,11 +658,11 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
           <button
             type="button"
             onClick={() => void signOut()}
-            title={ar.app.signOut}
+            title={t.app.signOut}
             className="flex w-full h-8 items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-600 shadow-2xs transition-all hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 active:scale-[0.98] cursor-pointer"
           >
             <LogOutIcon className="h-3.5 w-3.5 shrink-0" />
-            {!collapsed ? <span>{ar.app.signOut}</span> : null}
+            {!collapsed ? <span>{t.app.signOut}</span> : null}
           </button>
         </div>
       </aside>
@@ -677,7 +676,7 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
             <div className="flex min-w-0 items-center gap-2.5">
               <img
                 src={tenantLogoUrl ?? '/logo.png'}
-                alt={ar.app.title}
+                alt={t.app.title}
                 className="h-8 w-8 shrink-0 rounded-lg border border-slate-200 object-cover"
               />
               <div className="min-w-0">
@@ -685,11 +684,12 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
                   {resolvePageTitle()}
                 </p>
                 <p className="truncate text-[11px] font-medium text-blue-600">
-                  {tenant?.name ?? ar.app.subtitle}
+                  {tenant?.name ?? t.app.subtitle}
                 </p>
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-2">
+              <LanguageSwitch />
               <NotificationBell key={userId ?? 'anonymous'} userId={userId} />
               {quickAdds.slice(0, 1).map((action) => (
                 <button
@@ -717,6 +717,7 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
           </div>
 
           <div className="flex items-center gap-2">
+            <LanguageSwitch />
             <NotificationBell key={userId ?? 'anonymous'} userId={userId} />
             {quickAdds.map((action) => (
               <Button
@@ -735,24 +736,24 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
 
         {readOnly ? (
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rose-200 bg-rose-50 px-4 py-2 sm:px-6">
-            <p className="text-xs font-medium text-rose-700">{ar.subscription.readOnlyBanner}</p>
+            <p className="text-xs font-medium text-rose-700">{t.subscription.readOnlyBanner}</p>
             <Link
               to="/settings/subscription"
               className="text-xs font-semibold text-rose-700 underline underline-offset-2 hover:text-rose-800"
             >
-              {ar.app.navSubscription}
+              {t.app.navSubscription}
             </Link>
           </div>
         ) : isTrialEndingSoon(subscription?.effective_status, subscription?.days_left) ? (
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 sm:px-6">
             <p className="text-xs font-medium text-amber-800">
-              {fillTemplate(ar.subscription.trialLine, { days: subscription?.days_left ?? 0 })}
+              {fillTemplate(t.subscription.trialLine, { days: subscription?.days_left ?? 0 })}
             </p>
             <Link
               to="/settings/subscription"
               className="text-xs font-semibold text-amber-800 underline underline-offset-2 hover:text-amber-900"
             >
-              {ar.app.navSubscription}
+              {t.app.navSubscription}
             </Link>
           </div>
         ) : null}
@@ -768,7 +769,7 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
       {/* The phone's tab bar: four places a thumb reaches, and the drawer for everything else.
           The padding is the home bar's, so no tab is ever under it. */}
       <nav
-        aria-label={ar.app.primaryNav}
+        aria-label={t.app.primaryNav}
         className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
       >
         <ul className="flex items-stretch">
@@ -801,12 +802,12 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              aria-label={ar.app.openMenu}
+              aria-label={t.app.openMenu}
               aria-expanded={mobileOpen}
               className="flex h-14 w-full flex-col items-center justify-center gap-1 text-[11px] font-medium text-slate-500 transition-colors hover:text-slate-900 cursor-pointer"
             >
               <MenuIcon className="h-5 w-5" />
-              <span>{ar.app.more}</span>
+              <span>{t.app.more}</span>
             </button>
           </li>
         </ul>
@@ -822,7 +823,7 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
           <div
             role="dialog"
             aria-modal="true"
-            aria-label={ar.app.openMenu}
+            aria-label={t.app.openMenu}
             className="absolute inset-y-0 start-0 flex w-[86%] max-w-xs flex-col bg-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-2xl"
           >
             <div className="flex h-14 items-center justify-between gap-2 border-b border-slate-100 px-3.5">
@@ -833,22 +834,20 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
               >
                 <img
                   src={tenantLogoUrl ?? '/logo.png'}
-                  alt={ar.app.title}
+                  alt={t.app.title}
                   className="h-8 w-8 shrink-0 rounded-lg border border-slate-200 object-cover"
                 />
                 <div className="min-w-0">
                   <p className="truncate text-sm font-bold text-slate-900">
-                    {tenant?.name ?? ar.app.title}
+                    {tenant?.name ?? t.app.title}
                   </p>
-                  <p className="truncate text-[11px] font-medium text-blue-600">
-                    {ar.app.subtitle}
-                  </p>
+                  <p className="truncate text-[11px] font-medium text-blue-600">{t.app.subtitle}</p>
                 </div>
               </Link>
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
-                aria-label={ar.app.closeMenu}
+                aria-label={t.app.closeMenu}
                 className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
               >
                 <CloseIcon className="h-4 w-4" />
@@ -872,7 +871,7 @@ export function AppShell({ userEmail, userId, tenantRole, children }: AppShellPr
                 className="flex h-11 w-full items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-600 shadow-2xs transition-all hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 active:scale-[0.98] cursor-pointer"
               >
                 <LogOutIcon className="h-3.5 w-3.5 shrink-0" />
-                <span>{ar.app.signOut}</span>
+                <span>{t.app.signOut}</span>
               </button>
             </div>
           </div>

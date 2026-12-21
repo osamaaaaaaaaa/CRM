@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import { formatCairoDateTime } from '../../lib/format';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
@@ -44,11 +44,11 @@ export function PlatformReportsPage() {
   const connected = Boolean(mail?.connected);
   const providerLabel =
     mail?.provider === 'gmail_smtp'
-      ? ar.platform.reportMail.providerGmail
+      ? t.platform.reportMail.providerGmail
       : mail?.provider === 'gmail_oauth'
-        ? ar.platform.reportMail.providerGmail
+        ? t.platform.reportMail.providerGmail
         : mail?.provider === 'api_key'
-          ? ar.platform.reportMail.providerKey
+          ? t.platform.reportMail.providerKey
           : null;
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -56,11 +56,11 @@ export function PlatformReportsPage() {
     setFormError(null);
     const email = senderEmail.trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-      setFormError(ar.platform.reportMail.senderInvalid);
+      setFormError(t.platform.reportMail.senderInvalid);
       return;
     }
     if (secret.trim().length < 8) {
-      setFormError(ar.platform.reportMail.secretInvalid);
+      setFormError(t.platform.reportMail.secretInvalid);
       return;
     }
     saveMutation.mutate(
@@ -68,9 +68,9 @@ export function PlatformReportsPage() {
       {
         onSuccess: () => {
           setSecret('');
-          notify(ar.platform.reportMail.saved);
+          notify(t.platform.reportMail.saved);
         },
-        onError: () => setFormError(ar.platform.reportMail.saveFailed),
+        onError: () => setFormError(t.platform.reportMail.saveFailed),
       }
     );
   }
@@ -78,27 +78,27 @@ export function PlatformReportsPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-sm font-bold text-slate-900">{ar.platform.reportMail.title}</h2>
-        <p className="text-[11px] text-slate-500">{ar.platform.reportMail.subtitle}</p>
+        <h2 className="text-sm font-bold text-slate-900">{t.platform.reportMail.title}</h2>
+        <p className="text-[11px] text-slate-500">{t.platform.reportMail.subtitle}</p>
       </div>
 
       <div className="crm-card rounded-xl p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
             <p className="text-xs font-semibold text-slate-800">
-              {ar.platform.reportMail.providerLabel}
+              {t.platform.reportMail.providerLabel}
             </p>
             <p className="text-sm font-bold text-slate-900">
-              {providerLabel ?? ar.platform.reportMail.stateMissing}
+              {providerLabel ?? t.platform.reportMail.stateMissing}
             </p>
             {mail?.senderEmail ? (
               <p className="text-[11px] text-slate-600" dir="ltr">
-                {ar.platform.reportMail.senderLabel}: {mail.senderEmail}
+                {t.platform.reportMail.senderLabel}: {mail.senderEmail}
               </p>
             ) : null}
             {mail?.updatedAt ? (
               <p className="text-[11px] text-slate-500">
-                {fillTemplate(ar.platform.reportMail.updatedLabel, {
+                {fillTemplate(t.platform.reportMail.updatedLabel, {
                   when: formatCairoDateTime(mail.updatedAt),
                 })}
               </p>
@@ -111,30 +111,33 @@ export function PlatformReportsPage() {
                 : 'border-amber-200 bg-amber-50 text-amber-700'
             }`}
           >
-            {connected ? ar.platform.reportMail.stateConnected : ar.platform.reportMail.stateMissing}
+            {connected ? t.platform.reportMail.stateConnected : t.platform.reportMail.stateMissing}
           </span>
         </div>
         <p className="mt-3 border-t border-slate-100 pt-2.5 text-[11px] leading-relaxed text-slate-500">
-          {ar.platform.reportMail.secretNote}
+          {t.platform.reportMail.secretNote}
         </p>
       </div>
 
-      <form className="crm-card space-y-3 rounded-xl border-t-3 border-t-blue-500 p-4" onSubmit={onSubmit}>
+      <form
+        className="crm-card space-y-3 rounded-xl border-t-3 border-t-blue-500 p-4"
+        onSubmit={onSubmit}
+      >
         <div className="space-y-1">
           <Input
-            label={ar.platform.reportMail.senderField}
+            label={t.platform.reportMail.senderField}
             name="senderEmail"
             type="email"
             dir="ltr"
             autoComplete="off"
-            placeholder={ar.platform.reportMail.senderPlaceholder}
+            placeholder={t.platform.reportMail.senderPlaceholder}
             value={senderEmail}
             onChange={(event) => setSenderEmail(event.target.value)}
           />
         </div>
         <div className="space-y-1">
           <Input
-            label={ar.platform.reportMail.secretField}
+            label={t.platform.reportMail.secretField}
             name="secret"
             type="password"
             dir="ltr"
@@ -143,13 +146,13 @@ export function PlatformReportsPage() {
             onChange={(event) => setSecret(event.target.value)}
           />
           <p className="text-[11px] leading-relaxed text-slate-500">
-            {ar.platform.reportMail.secretHint}
+            {t.platform.reportMail.secretHint}
           </p>
         </div>
         {formError ? <p className="text-xs text-rose-600">{formError}</p> : null}
         <div className="flex flex-wrap gap-2">
           <Button type="submit" size="sm" disabled={saveMutation.isPending}>
-            {saveMutation.isPending ? ar.platform.reportMail.saving : ar.platform.reportMail.save}
+            {saveMutation.isPending ? t.platform.reportMail.saving : t.platform.reportMail.save}
           </Button>
           {connected ? (
             <Button
@@ -159,19 +162,21 @@ export function PlatformReportsPage() {
               disabled={clearMutation.isPending}
               onClick={() =>
                 clearMutation.mutate(undefined, {
-                  onSuccess: () => notify(ar.platform.reportMail.cleared),
-                  onError: () => setFormError(ar.platform.reportMail.clearFailed),
+                  onSuccess: () => notify(t.platform.reportMail.cleared),
+                  onError: () => setFormError(t.platform.reportMail.clearFailed),
                 })
               }
             >
-              {clearMutation.isPending ? ar.platform.reportMail.clearing : ar.platform.reportMail.clear}
+              {clearMutation.isPending
+                ? t.platform.reportMail.clearing
+                : t.platform.reportMail.clear}
             </Button>
           ) : null}
         </div>
       </form>
 
       <p className="text-[11px] leading-relaxed text-slate-400">
-        {ar.platform.reportMail.tenantNote}
+        {t.platform.reportMail.tenantNote}
       </p>
     </div>
   );

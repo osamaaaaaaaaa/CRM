@@ -1,4 +1,4 @@
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import { formatMoneyEGP } from '../../lib/format';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
@@ -30,16 +30,14 @@ export function PlatformPlansPage() {
         <table className="w-full text-sm">
           <thead className="border-b border-slate-200 bg-slate-50/70 text-xs text-slate-500">
             <tr>
-              <th className="px-4 py-3 text-start font-semibold">{ar.platform.planCol}</th>
-              <th className="px-4 py-3 text-start font-semibold">{ar.platform.monthCol}</th>
-              <th className="px-4 py-3 text-start font-semibold">{ar.platform.yearCol}</th>
-              <th className="px-4 py-3 text-start font-semibold">
-                {ar.platform.perMonthYearlyCol}
-              </th>
-              <th className="px-4 py-3 text-start font-semibold">{ar.platform.maxUsersLabel}</th>
-              <th className="px-4 py-3 text-start font-semibold">{ar.platform.maxLeadsLabel}</th>
-              <th className="px-4 py-3 text-start font-semibold">{ar.platform.modulesCol}</th>
-              <th className="px-4 py-3 text-start font-semibold">{ar.platform.activeLabel}</th>
+              <th className="px-4 py-3 text-start font-semibold">{t.platform.planCol}</th>
+              <th className="px-4 py-3 text-start font-semibold">{t.platform.monthCol}</th>
+              <th className="px-4 py-3 text-start font-semibold">{t.platform.yearCol}</th>
+              <th className="px-4 py-3 text-start font-semibold">{t.platform.perMonthYearlyCol}</th>
+              <th className="px-4 py-3 text-start font-semibold">{t.platform.maxUsersLabel}</th>
+              <th className="px-4 py-3 text-start font-semibold">{t.platform.maxLeadsLabel}</th>
+              <th className="px-4 py-3 text-start font-semibold">{t.platform.modulesCol}</th>
+              <th className="px-4 py-3 text-start font-semibold">{t.platform.activeLabel}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -59,19 +57,19 @@ export function PlatformPlansPage() {
                 </td>
                 <td className="px-4 py-3 text-xs text-slate-600">
                   {plan.max_users === null
-                    ? ar.platform.noLimitShort
-                    : fillTemplate(ar.platform.limitUsersShort, { value: plan.max_users })}
+                    ? t.platform.noLimitShort
+                    : fillTemplate(t.platform.limitUsersShort, { value: plan.max_users })}
                 </td>
                 <td className="px-4 py-3 text-xs text-slate-600">
                   {plan.max_leads === null
-                    ? ar.platform.noLimitShort
-                    : fillTemplate(ar.platform.limitLeadsShort, { value: plan.max_leads })}
+                    ? t.platform.noLimitShort
+                    : fillTemplate(t.platform.limitLeadsShort, { value: plan.max_leads })}
                 </td>
                 <td className="px-4 py-3 text-xs tabular-nums text-slate-600">
                   {plan.modules.length}
                 </td>
                 <td className="px-4 py-3 text-xs text-slate-600">
-                  {plan.is_active ? ar.platform.activeLabel : '—'}
+                  {plan.is_active ? t.platform.activeLabel : '—'}
                 </td>
               </tr>
             ))}
@@ -80,8 +78,8 @@ export function PlatformPlansPage() {
       </div>
 
       <div>
-        <h3 className="text-sm font-bold text-slate-900">{ar.platform.plansTitle}</h3>
-        <p className="text-xs text-slate-500">{ar.platform.plansSubtitle}</p>
+        <h3 className="text-sm font-bold text-slate-900">{t.platform.plansTitle}</h3>
+        <p className="text-xs text-slate-500">{t.platform.plansSubtitle}</p>
       </div>
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
@@ -90,7 +88,7 @@ export function PlatformPlansPage() {
         ))}
       </div>
 
-      <p className="text-[11px] text-slate-400">{ar.platform.pricingLiveNote}</p>
+      <p className="text-[11px] text-slate-400">{t.platform.pricingLiveNote}</p>
     </div>
   );
 }

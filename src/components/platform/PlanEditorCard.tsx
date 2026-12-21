@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { formatMoneyEGP, parseEgpToMinor } from '../../lib/format';
 import { mapErrorToArabic } from '../../lib/errors';
 import { useSavePlanMutation } from '../../features/subscription/mutations';
@@ -27,7 +27,7 @@ export function PlanEditorCard({ plan }: { plan: Plan }) {
     const monthMinor = parseEgpToMinor(priceMonth);
     const yearMinor = parseEgpToMinor(priceYear);
     if (monthMinor === null || yearMinor === null) {
-      setError(ar.validation.invalidAmount);
+      setError(t.validation.invalidAmount);
       return;
     }
 
@@ -37,7 +37,7 @@ export function PlanEditorCard({ plan }: { plan: Plan }) {
       (users !== null && (!Number.isInteger(users) || users < 1)) ||
       (leads !== null && (!Number.isInteger(leads) || leads < 1))
     ) {
-      setError(ar.platform.unlimitedHint);
+      setError(t.platform.unlimitedHint);
       return;
     }
 
@@ -50,7 +50,7 @@ export function PlanEditorCard({ plan }: { plan: Plan }) {
         maxLeads: leads,
         isActive,
       });
-      notify(ar.platform.planSaved);
+      notify(t.platform.planSaved);
     } catch (submitError) {
       setError(mapErrorToArabic(submitError, 'save'));
     }
@@ -70,17 +70,17 @@ export function PlanEditorCard({ plan }: { plan: Plan }) {
             onChange={(event) => setIsActive(event.target.checked)}
             className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600"
           />
-          {ar.platform.activeLabel}
+          {t.platform.activeLabel}
         </label>
       </div>
 
       <p className="rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-500">
-        {ar.platform.perMonthYearlyCol}: {formatMoneyEGP(Math.round(plan.price_year_minor / 12))}
+        {t.platform.perMonthYearlyCol}: {formatMoneyEGP(Math.round(plan.price_year_minor / 12))}
       </p>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Input
-          label={ar.platform.priceMonthLabel}
+          label={t.platform.priceMonthLabel}
           type="number"
           min={0}
           dir="ltr"
@@ -88,7 +88,7 @@ export function PlanEditorCard({ plan }: { plan: Plan }) {
           onChange={(event) => setPriceMonth(event.target.value)}
         />
         <Input
-          label={ar.platform.priceYearLabel}
+          label={t.platform.priceYearLabel}
           type="number"
           min={0}
           dir="ltr"
@@ -96,21 +96,21 @@ export function PlanEditorCard({ plan }: { plan: Plan }) {
           onChange={(event) => setPriceYear(event.target.value)}
         />
         <Input
-          label={ar.platform.maxUsersLabel}
+          label={t.platform.maxUsersLabel}
           type="number"
           min={1}
           dir="ltr"
           value={maxUsers}
-          placeholder={ar.platform.noLimitShort}
+          placeholder={t.platform.noLimitShort}
           onChange={(event) => setMaxUsers(event.target.value)}
         />
         <Input
-          label={ar.platform.maxLeadsLabel}
+          label={t.platform.maxLeadsLabel}
           type="number"
           min={1}
           dir="ltr"
           value={maxLeads}
-          placeholder={ar.platform.noLimitShort}
+          placeholder={t.platform.noLimitShort}
           onChange={(event) => setMaxLeads(event.target.value)}
         />
       </div>
@@ -124,7 +124,7 @@ export function PlanEditorCard({ plan }: { plan: Plan }) {
           onClick={() => void submit()}
           disabled={save.isPending}
         >
-          {ar.platform.savePlanButton}
+          {t.platform.savePlanButton}
         </Button>
       </div>
     </div>

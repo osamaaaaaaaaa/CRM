@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import { formatCairoDate } from '../../lib/format';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
@@ -15,20 +15,20 @@ import { buttonClass } from '../../components/ui/Button';
 import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui/StateView';
 
 function businessLabel(value: string): string {
-  return isBusinessType(value) ? ar.businessTypes[value] : value;
+  return isBusinessType(value) ? t.businessTypes[value] : value;
 }
 
 function usageText(used: number, limit: number | null): string {
-  if (limit === null) return fillTemplate(ar.subscription.noLimitLine, { used });
-  return fillTemplate(ar.platform.usageLine, { used, limit });
+  if (limit === null) return fillTemplate(t.subscription.noLimitLine, { used });
+  return fillTemplate(t.platform.usageLine, { used, limit });
 }
 
 function lastActivityText(
   activity: TenantActivity | undefined,
   unavailable: boolean
 ): { text: string; muted: boolean } {
-  if (unavailable) return { text: ar.platform.lastActivityUnavailable, muted: true };
-  if (!activity?.last_activity_at) return { text: ar.platform.lastActivityNone, muted: true };
+  if (unavailable) return { text: t.platform.lastActivityUnavailable, muted: true };
+  if (!activity?.last_activity_at) return { text: t.platform.lastActivityNone, muted: true };
   return { text: formatCairoDate(activity.last_activity_at), muted: false };
 }
 
@@ -57,7 +57,7 @@ export function PlatformTenantsPage() {
   const activityUnavailable = activityQuery.isError;
 
   const filters: { value: StatusFilter; label: string }[] = [
-    { value: 'all', label: ar.platform.filterAll },
+    { value: 'all', label: t.platform.filterAll },
     ...STATUS_KEYS.map((key) => ({ value: key as StatusFilter, label: statusLabel(key) })),
   ];
 
@@ -69,17 +69,17 @@ export function PlatformTenantsPage() {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder={ar.platform.searchPlaceholder}
-            aria-label={ar.platform.searchPlaceholder}
+            placeholder={t.platform.searchPlaceholder}
+            aria-label={t.platform.searchPlaceholder}
             className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-800 shadow-xs transition-colors placeholder:text-slate-400 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
           />
         </div>
         <p className="text-[11px] text-slate-400">
-          {fillTemplate(ar.platform.tenantsCount, { count: rows.length })}
+          {fillTemplate(t.platform.tenantsCount, { count: rows.length })}
         </p>
       </div>
 
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label={ar.platform.filterLabel}>
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label={t.platform.filterLabel}>
         {filters.map((filter) => (
           <button
             key={filter.value}
@@ -99,7 +99,7 @@ export function PlatformTenantsPage() {
 
       {rows.length === 0 ? (
         <div className="crm-card rounded-xl p-10 text-center text-sm text-slate-500">
-          {ar.platform.noTenantsMatch}
+          {t.platform.noTenantsMatch}
         </div>
       ) : (
         <>
@@ -107,15 +107,15 @@ export function PlatformTenantsPage() {
             <table className="w-full text-sm">
               <thead className="border-b border-slate-200 bg-slate-50/70 text-xs text-slate-500">
                 <tr>
-                  <th className="px-4 py-3 text-start font-semibold">{ar.platform.tenantCol}</th>
-                  <th className="px-4 py-3 text-start font-semibold">{ar.platform.planCol}</th>
-                  <th className="px-4 py-3 text-start font-semibold">{ar.platform.statusCol}</th>
-                  <th className="px-4 py-3 text-start font-semibold">{ar.platform.periodCol}</th>
-                  <th className="px-4 py-3 text-start font-semibold">{ar.platform.usageCol}</th>
+                  <th className="px-4 py-3 text-start font-semibold">{t.platform.tenantCol}</th>
+                  <th className="px-4 py-3 text-start font-semibold">{t.platform.planCol}</th>
+                  <th className="px-4 py-3 text-start font-semibold">{t.platform.statusCol}</th>
+                  <th className="px-4 py-3 text-start font-semibold">{t.platform.periodCol}</th>
+                  <th className="px-4 py-3 text-start font-semibold">{t.platform.usageCol}</th>
                   <th className="px-4 py-3 text-start font-semibold">
-                    {ar.platform.lastActivityCol}
+                    {t.platform.lastActivityCol}
                   </th>
-                  <th className="px-4 py-3 text-end font-semibold">{ar.platform.actionsCol}</th>
+                  <th className="px-4 py-3 text-end font-semibold">{t.platform.actionsCol}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -166,7 +166,7 @@ export function PlatformTenantsPage() {
                             to={`/platform/tenants/${tenant.tenant_id}`}
                             className={buttonClass({ variant: 'secondary', size: 'sm' })}
                           >
-                            {ar.platform.viewTenant}
+                            {t.platform.viewTenant}
                           </Link>
                         </div>
                       </td>
@@ -195,20 +195,20 @@ export function PlatformTenantsPage() {
                     <SubscriptionStatusBadge status={tenant.effective_status} />
                   </div>
                   <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px]">
-                    <Fact label={ar.platform.planCol}>
+                    <Fact label={t.platform.planCol}>
                       {planName(tenant.plan_code)} · {intervalLabel(tenant.billing_interval)}
                     </Fact>
-                    <Fact label={ar.platform.periodCol}>
+                    <Fact label={t.platform.periodCol}>
                       {formatCairoDate(
                         tenant.effective_status === 'trialing'
                           ? tenant.trial_ends_at
                           : tenant.current_period_end
                       )}
                     </Fact>
-                    <Fact label={ar.platform.usageCol}>
+                    <Fact label={t.platform.usageCol}>
                       {usageText(tenant.used_users, tenant.max_users)}
                     </Fact>
-                    <Fact label={ar.platform.lastActivityCol}>{activity.text}</Fact>
+                    <Fact label={t.platform.lastActivityCol}>{activity.text}</Fact>
                   </dl>
                   <Link
                     to={`/platform/tenants/${tenant.tenant_id}`}
@@ -218,7 +218,7 @@ export function PlatformTenantsPage() {
                       className: 'mt-3 w-full',
                     })}
                   >
-                    {ar.platform.viewTenant}
+                    {t.platform.viewTenant}
                   </Link>
                 </li>
               );
@@ -228,7 +228,7 @@ export function PlatformTenantsPage() {
       )}
 
       <p className="text-[11px] text-slate-400">
-        {activityUnavailable ? ar.platform.activityUnavailableNote : ar.platform.activityNote}
+        {activityUnavailable ? t.platform.activityUnavailableNote : t.platform.activityNote}
       </p>
     </div>
   );

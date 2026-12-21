@@ -1,4 +1,4 @@
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { usagePercent } from '../../features/subscription/types';
 
 /**
@@ -23,7 +23,7 @@ export function UsageBar({
         <span className="flex items-center gap-1.5 font-medium text-slate-600">
           {label}
           <span className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">
-            {ar.subscription.unlimitedBadge}
+            {t.subscription.unlimitedBadge}
           </span>
         </span>
         <span className="tabular-nums text-slate-500">{used}</span>

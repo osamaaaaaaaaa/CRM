@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import { formatCairoDateTime } from '../../lib/format';
 import { Button } from '../../components/ui/Button';
@@ -68,16 +68,16 @@ export function ReportEmailSettingsForm({
       <div className="crm-card rounded-xl p-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-sm font-bold text-slate-900">{ar.reportEmail.enabled}</p>
+            <p className="text-sm font-bold text-slate-900">{t.reportEmail.enabled}</p>
             <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500">
-              {ar.reportEmail.enabledHint}
+              {t.reportEmail.enabledHint}
             </p>
           </div>
           <button
             type="button"
             role="switch"
             aria-checked={settings.enabled}
-            aria-label={ar.reportEmail.enabled}
+            aria-label={t.reportEmail.enabled}
             onClick={() => onChange({ ...settings, enabled: !settings.enabled })}
             className={`mt-0.5 inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors ${
               settings.enabled ? 'border-blue-600 bg-blue-600' : 'border-slate-300 bg-slate-200'
@@ -85,7 +85,9 @@ export function ReportEmailSettingsForm({
           >
             <span
               className={`h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${
-                settings.enabled ? 'translate-x-0.5' : 'translate-x-5'
+                settings.enabled
+                  ? 'translate-x-0.5 rtl:-translate-x-0.5'
+                  : 'translate-x-5 rtl:-translate-x-5'
               }`}
             />
           </button>
@@ -95,7 +97,7 @@ export function ReportEmailSettingsForm({
       <div className="crm-card rounded-xl p-4">
         <div className="mt-4 space-y-1.5">
           <label className="block text-xs font-semibold text-slate-800" htmlFor="report-recipients">
-            {ar.reportEmail.recipients}
+            {t.reportEmail.recipients}
           </label>
           <textarea
             id="report-recipients"
@@ -103,18 +105,18 @@ export function ReportEmailSettingsForm({
             rows={3}
             className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-900 shadow-2xs outline-none focus:border-blue-400"
             value={recipientsText}
-            placeholder={ar.reportEmail.recipientPlaceholder}
+            placeholder={t.reportEmail.recipientPlaceholder}
             onChange={(event) => setRecipients(event.target.value)}
           />
           <p className="text-[11px] leading-relaxed text-slate-500">
-            {ar.reportEmail.recipientsHint}
+            {t.reportEmail.recipientsHint}
           </p>
         </div>
 
         <div className="mt-4 grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <label className="block text-xs font-semibold text-slate-800" htmlFor="report-day">
-              {ar.reportEmail.weekday}
+              {t.reportEmail.weekday}
             </label>
             <select
               id="report-day"
@@ -131,7 +133,7 @@ export function ReportEmailSettingsForm({
           </div>
           <div className="space-y-1.5">
             <label className="block text-xs font-semibold text-slate-800" htmlFor="report-time">
-              {ar.reportEmail.time}
+              {t.reportEmail.time}
             </label>
             <div className="flex items-center gap-1.5">
               <select
@@ -147,7 +149,7 @@ export function ReportEmailSettingsForm({
                 ))}
               </select>
               <select
-                aria-label={ar.reportEmail.time}
+                aria-label={t.reportEmail.time}
                 className={inputClass}
                 value={settings.minute}
                 onChange={(event) => onChange({ ...settings, minute: Number(event.target.value) })}
@@ -167,21 +169,21 @@ export function ReportEmailSettingsForm({
         </p>
         <p className="mt-1.5 text-[11px] text-slate-500">
           {settings.lastSentAt === null
-            ? ar.reportEmail.lastNever
-            : fillTemplate(ar.reportEmail.lastSent, {
+            ? t.reportEmail.lastNever
+            : fillTemplate(t.reportEmail.lastSent, {
                 when: formatCairoDateTime(settings.lastSentAt),
               })}
         </p>
       </div>
 
       <div className="crm-card rounded-xl p-4">
-        <p className="text-[11px] leading-relaxed text-slate-600">{ar.reportEmail.bodyNote}</p>
+        <p className="text-[11px] leading-relaxed text-slate-600">{t.reportEmail.bodyNote}</p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Button onClick={onSave} disabled={saving || problem !== null}>
-            {ar.reportEmail.save}
+            {t.reportEmail.save}
           </Button>
           <Button variant="secondary" onClick={onTest} disabled={testing || problem !== null}>
-            {testing ? ar.reportEmail.testSending : ar.reportEmail.testSend}
+            {testing ? t.reportEmail.testSending : t.reportEmail.testSend}
           </Button>
         </div>
         {problem ? <p className="mt-2 text-[11px] font-semibold text-rose-600">{problem}</p> : null}
@@ -229,7 +231,7 @@ export function ReportEmailSettingsPage({ tenantId }: { tenantId: string | null 
 
   function save() {
     if (!tenantId) {
-      setError(ar.reportEmail.notOnServer);
+      setError(t.reportEmail.notOnServer);
       return;
     }
     setNotice(null);
@@ -239,7 +241,7 @@ export function ReportEmailSettingsPage({ tenantId }: { tenantId: string | null 
       {
         onSuccess: () => {
           setTouched(false);
-          setNotice(ar.reportEmail.saved);
+          setNotice(t.reportEmail.saved);
         },
         onError: (mutationError) => setError(mapErrorToArabic(mutationError)),
       }
@@ -249,7 +251,7 @@ export function ReportEmailSettingsPage({ tenantId }: { tenantId: string | null 
   function sendTest() {
     const to = settings.recipients[0];
     if (!tenantId || !to) {
-      setError(ar.reportEmail.errorRecipients);
+      setError(t.reportEmail.errorRecipients);
       return;
     }
     setNotice(null);
@@ -257,8 +259,8 @@ export function ReportEmailSettingsPage({ tenantId }: { tenantId: string | null 
     testMutation.mutate(
       { tenantId, to },
       {
-        onSuccess: () => setNotice(fillTemplate(ar.reportEmail.testSent, { to })),
-        onError: () => setError(ar.reportEmail.testFailed),
+        onSuccess: () => setNotice(fillTemplate(t.reportEmail.testSent, { to })),
+        onError: () => setError(t.reportEmail.testFailed),
       }
     );
   }
@@ -269,22 +271,22 @@ export function ReportEmailSettingsPage({ tenantId }: { tenantId: string | null 
   return (
     <section className="mx-auto max-w-3xl space-y-4">
       <div>
-        <h1 className="text-lg font-bold text-slate-900">{ar.reportEmail.title}</h1>
-        <p className="text-xs text-slate-500">{ar.reportEmail.subtitle}</p>
+        <h1 className="text-lg font-bold text-slate-900">{t.reportEmail.title}</h1>
+        <p className="text-xs text-slate-500">{t.reportEmail.subtitle}</p>
       </div>
       {available ? null : (
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-[11px] leading-relaxed font-medium text-amber-800">
-          {ar.reportEmail.notOnServer}
+          {t.reportEmail.notOnServer}
         </div>
       )}
       {platformConnected === false ? (
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-[11px] leading-relaxed font-medium text-amber-800">
-          {ar.reportEmail.platformNotConnected}
+          {t.reportEmail.platformNotConnected}
         </div>
       ) : null}
       {platformConnected === true && platformSender ? (
         <p className="text-[11px] text-slate-500">
-          {fillTemplate(ar.reportEmail.platformSender, { email: platformSender })}
+          {fillTemplate(t.reportEmail.platformSender, { email: platformSender })}
         </p>
       ) : null}
       <ReportEmailSettingsForm

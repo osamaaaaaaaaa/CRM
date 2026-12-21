@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import { formatCairoDate, formatMoneyEGP } from '../../lib/format';
 import { mapErrorToArabic } from '../../lib/errors';
@@ -90,7 +90,7 @@ export function ActivationPanel({
   async function submit() {
     setError(null);
     if (!periodsValid) {
-      setError(ar.platform.periodsHint);
+      setError(t.platform.periodsHint);
       return;
     }
     try {
@@ -102,12 +102,12 @@ export function ActivationPanel({
           paymentReference: reference,
           note,
         });
-        notify(ar.platform.extendSuccess);
+        notify(t.platform.extendSuccess);
         onClose();
         return;
       }
       if (!isPlanCode(planCode) || !isBillingInterval(billingInterval)) {
-        setError(ar.errors.unknownPlan);
+        setError(t.errors.unknownPlan);
         return;
       }
       await activate.mutateAsync({
@@ -119,7 +119,7 @@ export function ActivationPanel({
         paymentReference: reference,
         note,
       });
-      notify(ar.platform.activateSuccess);
+      notify(t.platform.activateSuccess);
       onClose();
     } catch (submitError) {
       setError(mapErrorToArabic(submitError, 'save'));
@@ -130,7 +130,7 @@ export function ActivationPanel({
     setError(null);
     try {
       await setStatus.mutateAsync({ tenantId: tenant.tenant_id, status: 'past_due', note });
-      notify(ar.platform.statusSuccess);
+      notify(t.platform.statusSuccess);
       onClose();
     } catch (submitError) {
       setError(mapErrorToArabic(submitError, 'save'));
@@ -143,13 +143,13 @@ export function ActivationPanel({
         <div>
           <h3 className="text-sm font-bold text-slate-900">
             {mode === 'extend'
-              ? fillTemplate(ar.platform.extendTitle, { tenant: tenant.name })
-              : fillTemplate(ar.platform.activationTitle, { tenant: tenant.name })}
+              ? fillTemplate(t.platform.extendTitle, { tenant: tenant.name })
+              : fillTemplate(t.platform.activationTitle, { tenant: tenant.name })}
           </h3>
           <p className="text-xs text-slate-500">{tenant.slug}</p>
         </div>
         <Button variant="ghost" size="sm" onClick={onClose}>
-          {ar.common.cancel}
+          {t.common.cancel}
         </Button>
       </div>
 
@@ -157,7 +157,7 @@ export function ActivationPanel({
         <div className="rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-600">
           {planName(tenant.plan_code)} · {intervalLabel(tenant.billing_interval)}
           <span className="mx-1.5 text-slate-300">|</span>
-          {fillTemplate(ar.platform.extendFrom, { date: extendBaseDate(tenant) })}
+          {fillTemplate(t.platform.extendFrom, { date: extendBaseDate(tenant) })}
         </div>
       ) : null}
 
@@ -165,24 +165,24 @@ export function ActivationPanel({
         {mode === 'activate' ? (
           <>
             <SearchableSelect
-              label={ar.platform.planLabel}
+              label={t.platform.planLabel}
               value={planCode}
               onChange={setPlanCode}
               options={planOptions(plans)}
             />
             <SearchableSelect
-              label={ar.platform.intervalLabel}
+              label={t.platform.intervalLabel}
               value={billingInterval}
               onChange={setBillingInterval}
               options={[
-                { value: 'month', label: ar.platform.monthOption },
-                { value: 'year', label: ar.platform.yearOption },
+                { value: 'month', label: t.platform.monthOption },
+                { value: 'year', label: t.platform.yearOption },
               ]}
             />
           </>
         ) : null}
         <Input
-          label={mode === 'extend' ? ar.platform.extendPeriodsLabel : ar.platform.periodsLabel}
+          label={mode === 'extend' ? t.platform.extendPeriodsLabel : t.platform.periodsLabel}
           type="number"
           min={1}
           max={36}
@@ -191,24 +191,24 @@ export function ActivationPanel({
           onChange={(event) => setPeriods(event.target.value)}
         />
         <SearchableSelect
-          label={ar.platform.methodLabel}
+          label={t.platform.methodLabel}
           value={method}
           onChange={setMethod}
           options={[
-            { value: 'bank_transfer', label: ar.platform.methods.bank_transfer },
-            { value: 'cash', label: ar.platform.methods.cash },
-            { value: 'wallet', label: ar.platform.methods.wallet },
-            { value: 'other', label: ar.platform.methods.other },
+            { value: 'bank_transfer', label: t.platform.methods.bank_transfer },
+            { value: 'cash', label: t.platform.methods.cash },
+            { value: 'wallet', label: t.platform.methods.wallet },
+            { value: 'other', label: t.platform.methods.other },
           ]}
         />
         <Input
-          label={ar.platform.referenceLabel}
+          label={t.platform.referenceLabel}
           dir="ltr"
           value={reference}
           onChange={(event) => setReference(event.target.value)}
         />
         <Input
-          label={ar.platform.noteLabel}
+          label={t.platform.noteLabel}
           value={note}
           onChange={(event) => setNote(event.target.value)}
         />
@@ -217,12 +217,12 @@ export function ActivationPanel({
       <div className="space-y-1">
         <p className="text-xs font-medium text-slate-600">
           {previewAmount === null
-            ? ar.platform.periodsHint
-            : fillTemplate(ar.platform.amountPreview, { amount: formatMoneyEGP(previewAmount) })}
+            ? t.platform.periodsHint
+            : fillTemplate(t.platform.amountPreview, { amount: formatMoneyEGP(previewAmount) })}
         </p>
         {mode === 'extend' && isBillingInterval(effectiveInterval) ? (
           <p className="text-[11px] text-slate-400">
-            {fillTemplate(ar.platform.extendHint, {
+            {fillTemplate(t.platform.extendHint, {
               interval: intervalLabel(effectiveInterval),
             })}
           </p>
@@ -234,11 +234,11 @@ export function ActivationPanel({
       <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-3">
         {mode === 'activate' ? (
           <Button variant="secondary" size="sm" onClick={() => void markPastDue()} disabled={busy}>
-            {ar.platform.pastDueButton}
+            {t.platform.pastDueButton}
           </Button>
         ) : null}
         <Button size="sm" onClick={() => void submit()} disabled={busy}>
-          {mode === 'extend' ? ar.platform.extendButton : ar.platform.activateButton}
+          {mode === 'extend' ? t.platform.extendButton : t.platform.activateButton}
         </Button>
       </div>
     </div>

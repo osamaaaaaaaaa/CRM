@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import { formatCairoDate, formatCairoDateTime, formatMoneyEGP } from '../../lib/format';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
@@ -69,7 +69,7 @@ export function PlatformTenantDetailPage() {
     return (
       <div className="space-y-4">
         <BackLink />
-        <EmptyState message={ar.platform.tenantNotFound} />
+        <EmptyState message={t.platform.tenantNotFound} />
       </div>
     );
   }
@@ -82,13 +82,13 @@ export function PlatformTenantDetailPage() {
     try {
       if (confirm === 'suspend') {
         await setStatus.mutateAsync({ tenantId: tenant.tenant_id, status: 'canceled', note: '' });
-        notify(ar.platform.suspendSuccess);
+        notify(t.platform.suspendSuccess);
       } else if (confirm === 'resume') {
         await resume.mutateAsync({ tenantId: tenant.tenant_id, note: '' });
-        notify(ar.platform.resumeSuccess);
+        notify(t.platform.resumeSuccess);
       } else if (tenant.pending_request_id) {
         await rejectRequest.mutateAsync({ requestId: tenant.pending_request_id, note: '' });
-        notify(ar.platform.rejectSuccess);
+        notify(t.platform.rejectSuccess);
       }
       setConfirm(null);
     } catch (error) {
@@ -112,7 +112,7 @@ export function PlatformTenantDetailPage() {
           <div className="min-w-0">
             <h3 className="text-base font-bold text-slate-900">{tenant.name}</h3>
             <p className="mt-0.5 text-[11px] text-slate-400">
-              {tenant.slug} · {ar.platform.createdRow} {formatCairoDate(tenant.created_at)}
+              {tenant.slug} · {t.platform.createdRow} {formatCairoDate(tenant.created_at)}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -127,9 +127,9 @@ export function PlatformTenantDetailPage() {
       {tenant.pending_request_id ? (
         <div className="crm-card animate-card-rise flex flex-wrap items-center justify-between gap-3 rounded-xl border-amber-200 bg-amber-50/60 p-4">
           <div className="min-w-0">
-            <p className="text-xs font-bold text-amber-900">{ar.platform.pendingBannerTitle}</p>
+            <p className="text-xs font-bold text-amber-900">{t.platform.pendingBannerTitle}</p>
             <p className="mt-0.5 text-[11px] text-amber-800">
-              {fillTemplate(ar.platform.pendingBannerLine, {
+              {fillTemplate(t.platform.pendingBannerLine, {
                 plan: planName(tenant.pending_plan_code ?? ''),
                 interval: intervalLabel(tenant.pending_billing_interval ?? 'month'),
                 date: formatCairoDateTime(tenant.pending_requested_at),
@@ -141,10 +141,10 @@ export function PlatformTenantDetailPage() {
           </div>
           <div className="flex items-center gap-2">
             <Button size="sm" onClick={() => setPanel('activate')}>
-              {ar.platform.approveButton}
+              {t.platform.approveButton}
             </Button>
             <Button size="sm" variant="danger" onClick={() => setConfirm('reject')}>
-              {ar.platform.rejectButton}
+              {t.platform.rejectButton}
             </Button>
           </div>
         </div>
@@ -152,30 +152,30 @@ export function PlatformTenantDetailPage() {
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="crm-card animate-card-rise rounded-xl p-5 lg:col-span-2">
-          <h4 className="text-sm font-bold text-slate-900">{ar.platform.factsTitle}</h4>
+          <h4 className="text-sm font-bold text-slate-900">{t.platform.factsTitle}</h4>
           <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
-            <Fact label={ar.platform.planRow}>{planName(tenant.plan_code)}</Fact>
-            <Fact label={ar.platform.intervalRow}>{intervalLabel(tenant.billing_interval)}</Fact>
-            <Fact label={ar.platform.statusRow}>{statusLabel(tenant.effective_status)}</Fact>
-            <Fact label={ar.platform.periodEndRow}>
+            <Fact label={t.platform.planRow}>{planName(tenant.plan_code)}</Fact>
+            <Fact label={t.platform.intervalRow}>{intervalLabel(tenant.billing_interval)}</Fact>
+            <Fact label={t.platform.statusRow}>{statusLabel(tenant.effective_status)}</Fact>
+            <Fact label={t.platform.periodEndRow}>
               {formatCairoDate(tenant.current_period_end)}
             </Fact>
-            <Fact label={ar.platform.trialEndRow}>{formatCairoDate(tenant.trial_ends_at)}</Fact>
-            <Fact label={ar.platform.activityRow}>
+            <Fact label={t.platform.trialEndRow}>{formatCairoDate(tenant.trial_ends_at)}</Fact>
+            <Fact label={t.platform.activityRow}>
               {activityUnavailable
-                ? ar.platform.lastActivityUnavailable
+                ? t.platform.lastActivityUnavailable
                 : activity?.last_activity_at
                   ? formatCairoDate(activity.last_activity_at)
-                  : ar.platform.lastActivityNone}
+                  : t.platform.lastActivityNone}
             </Fact>
           </dl>
         </div>
 
         <div className="crm-card animate-card-rise space-y-3 rounded-xl p-5">
-          <h4 className="text-sm font-bold text-slate-900">{ar.platform.actionsTitle}</h4>
+          <h4 className="text-sm font-bold text-slate-900">{t.platform.actionsTitle}</h4>
           <div className="flex flex-col gap-2">
             <Button size="sm" onClick={() => setPanel('activate')}>
-              {ar.platform.changePlanButton}
+              {t.platform.changePlanButton}
             </Button>
             <Button
               size="sm"
@@ -183,7 +183,7 @@ export function PlatformTenantDetailPage() {
               disabled={!billingAvailable}
               onClick={() => setPanel('extend')}
             >
-              {ar.platform.extendButton}
+              {t.platform.extendButton}
             </Button>
             {suspended ? (
               <Button
@@ -192,54 +192,54 @@ export function PlatformTenantDetailPage() {
                 disabled={!billingAvailable}
                 onClick={() => setConfirm('resume')}
               >
-                {ar.platform.resumeButton}
+                {t.platform.resumeButton}
               </Button>
             ) : (
               <Button size="sm" variant="danger" onClick={() => setConfirm('suspend')}>
-                {ar.platform.suspendButton}
+                {t.platform.suspendButton}
               </Button>
             )}
           </div>
           {!billingAvailable ? (
             <p className="rounded-lg bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-800">
-              {ar.platform.billingUnavailable}
+              {t.platform.billingUnavailable}
             </p>
           ) : null}
         </div>
 
         <div className="crm-card animate-card-rise space-y-4 rounded-xl p-5">
-          <h4 className="text-sm font-bold text-slate-900">{ar.subscription.usageTitle}</h4>
+          <h4 className="text-sm font-bold text-slate-900">{t.subscription.usageTitle}</h4>
           <UsageBar
-            label={ar.subscription.usersUsage}
+            label={t.subscription.usersUsage}
             used={tenant.used_users}
             limit={tenant.max_users}
           />
           <UsageBar
-            label={ar.subscription.leadsUsage}
+            label={t.subscription.leadsUsage}
             used={tenant.used_leads}
             limit={tenant.max_leads}
           />
         </div>
 
         <div className="crm-card animate-card-rise rounded-xl p-5 lg:col-span-2">
-          <h4 className="text-sm font-bold text-slate-900">{ar.platform.paymentTitle}</h4>
+          <h4 className="text-sm font-bold text-slate-900">{t.platform.paymentTitle}</h4>
           {!billingAvailable ? (
-            <p className="mt-2 text-[11px] text-slate-400">{ar.platform.billingUnavailable}</p>
+            <p className="mt-2 text-[11px] text-slate-400">{t.platform.billingUnavailable}</p>
           ) : !billing ? (
-            <p className="mt-2 text-[11px] text-slate-400">{ar.platform.paymentNone}</p>
+            <p className="mt-2 text-[11px] text-slate-400">{t.platform.paymentNone}</p>
           ) : (
             <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
-              <Fact label={ar.platform.paymentAmount}>
+              <Fact label={t.platform.paymentAmount}>
                 {billing.amount_minor === null ? '—' : formatMoneyEGP(billing.amount_minor)}
               </Fact>
-              <Fact label={ar.platform.paymentMethod}>
+              <Fact label={t.platform.paymentMethod}>
                 {paymentMethodLabel(billing.payment_method)}
               </Fact>
-              <Fact label={ar.platform.paymentReference}>{billing.payment_reference ?? '—'}</Fact>
-              <Fact label={ar.platform.paymentActivatedAt}>
+              <Fact label={t.platform.paymentReference}>{billing.payment_reference ?? '—'}</Fact>
+              <Fact label={t.platform.paymentActivatedAt}>
                 {formatCairoDateTime(billing.activated_at)}
               </Fact>
-              <Fact label={ar.platform.paymentNote}>{billing.notes ?? '—'}</Fact>
+              <Fact label={t.platform.paymentNote}>{billing.notes ?? '—'}</Fact>
             </dl>
           )}
         </div>
@@ -259,24 +259,24 @@ export function PlatformTenantDetailPage() {
         open={confirm !== null}
         title={
           confirm === 'suspend'
-            ? ar.platform.suspendConfirmTitle
+            ? t.platform.suspendConfirmTitle
             : confirm === 'resume'
-              ? ar.platform.resumeConfirmTitle
-              : ar.platform.rejectConfirmTitle
+              ? t.platform.resumeConfirmTitle
+              : t.platform.rejectConfirmTitle
         }
         message={
           confirm === 'suspend'
-            ? ar.platform.suspendConfirmMessage
+            ? t.platform.suspendConfirmMessage
             : confirm === 'resume'
-              ? ar.platform.resumeConfirmMessage
-              : ar.platform.rejectConfirmMessage
+              ? t.platform.resumeConfirmMessage
+              : t.platform.rejectConfirmMessage
         }
         confirmLabel={
           confirm === 'suspend'
-            ? ar.platform.suspendButton
+            ? t.platform.suspendButton
             : confirm === 'resume'
-              ? ar.platform.resumeButton
-              : ar.platform.rejectButton
+              ? t.platform.resumeButton
+              : t.platform.rejectButton
         }
         isPending={setStatus.isPending || resume.isPending || rejectRequest.isPending}
         onConfirm={() => void confirmAction()}
@@ -295,7 +295,7 @@ function BackLink() {
       <span aria-hidden className="rtl:-scale-x-100">
         ←
       </span>
-      {ar.platform.backToTenants}
+      {t.platform.backToTenants}
     </Link>
   );
 }

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useSearchParams } from 'react-router-dom';
 import { useAuth } from './features/auth/useAuth';
 import { LoginPage } from './routes/login/LoginPage';
@@ -76,12 +76,6 @@ import { TeamInvitePage } from './routes/team/TeamInvitePage';
 import { SettingsPage } from './routes/settings/SettingsPage';
 import { PersonalMailPage } from './routes/settings/PersonalMailPage';
 import { SubscriptionPage } from './routes/settings/SubscriptionPage';
-import { PlatformLayout } from './routes/platform/PlatformLayout';
-import { PlatformOverviewPage } from './routes/platform/PlatformOverviewPage';
-import { PlatformTenantsPage } from './routes/platform/PlatformTenantsPage';
-import { PlatformTenantDetailPage } from './routes/platform/PlatformTenantDetailPage';
-import { PlatformPlansPage } from './routes/platform/PlatformPlansPage';
-import { PlatformReportsPage } from './routes/platform/PlatformReportsPage';
 import { CustomFieldsPage } from './routes/settings/CustomFieldsPage';
 import { DistributionPage } from './routes/settings/DistributionPage';
 import { IntegrationsPage } from './routes/settings/IntegrationsPage';
@@ -98,9 +92,26 @@ import { ModuleGate } from './components/layout/ModuleGate';
 function LoginRoute({ session, tenantId }: { session: boolean; tenantId: string | null }) {
   const [params] = useSearchParams();
   const next = safeNextPath(params.get('next'));
-  if (session) return <Navigate to={next ?? (tenantId ? '/overview' : '/onboarding')} replace />;
+  if (session) return <Navigate to={next ?? (tenantId ? '/today' : '/onboarding')} replace />;
   return <LoginPage />;
 }
+
+/**
+ * The owner console is a separate app on `rawafed-admin.web.app`; nothing of it ships here any
+ * more. Any old `/platform` link is handed to that host, path and query intact.
+ */
+function ConsoleRedirect() {
+  useEffect(() => {
+    window.location.replace(`${CONSOLE_URL}${window.location.pathname}${window.location.search}`);
+  }, []);
+  return (
+    <main className="mx-auto max-w-5xl p-6">
+      <LoadingState />
+    </main>
+  );
+}
+
+const CONSOLE_URL = 'https://rawafed-admin.web.app';
 
 export function App() {
   const { session, tenantId, tenantRole, isLoading } = useAuth();
@@ -140,11 +151,7 @@ export function App() {
       <Route
         path="/"
         element={
-          session ? (
-            <Navigate to={tenantId ? '/overview' : '/onboarding'} replace />
-          ) : (
-            <LandingPage />
-          )
+          session ? <Navigate to={tenantId ? '/today' : '/onboarding'} replace /> : <LandingPage />
         }
       />
       <Route
@@ -596,14 +603,9 @@ export function App() {
         )}
       />
 
-      <Route path="/platform" element={guard(<PlatformLayout />)}>
-        <Route index element={<PlatformOverviewPage />} />
-        <Route path="tenants" element={<PlatformTenantsPage />} />
-        <Route path="tenants/:tenantId" element={<PlatformTenantDetailPage />} />
-        <Route path="plans" element={<PlatformPlansPage />} />
-        <Route path="reports" element={<PlatformReportsPage />} />
-        <Route path="subscriptions" element={<Navigate to="/platform/tenants" replace />} />
-      </Route>
+      {/* The owner console lives on its own host now. This path is kept only so an old
+          bookmark lands there instead of on a 404. */}
+      <Route path="/platform/*" element={<ConsoleRedirect />} />
 
       <Route
         path="/settings"
@@ -613,7 +615,7 @@ export function App() {
       <Route
         path="*"
         element={
-          <Navigate to={!session ? '/login' : tenantId ? '/overview' : '/onboarding'} replace />
+          <Navigate to={!session ? '/login' : tenantId ? '/today' : '/onboarding'} replace />
         }
       />
       <Route path="/accounting" element={guard(<AccountingExportPage tenantRole={tenantRole} />)} />

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
-import { ar } from './i18n/ar';
+import { t } from './i18n';
 
 vi.mock('./features/auth/useAuth', () => ({
   useAuth: () => ({
@@ -37,7 +37,7 @@ describe('App routing', () => {
         </MemoryRouter>
       </QueryClientProvider>
     );
-    expect(screen.getByRole('heading', { name: ar.auth.signInTitle })).toBeDefined();
+    expect(screen.getByRole('heading', { name: t.auth.signInTitle })).toBeDefined();
   });
 
   it('serves the landing page at the public path to a visitor', () => {
@@ -50,6 +50,6 @@ describe('App routing', () => {
       </QueryClientProvider>
     );
     const heading = screen.getByRole('heading', { level: 1 });
-    expect(heading.textContent).toContain(ar.landing.hero.titleFirst);
+    expect(heading.textContent).toContain(t.landing.hero.titleFirst);
   });
 });

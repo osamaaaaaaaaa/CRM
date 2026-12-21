@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { formatCairoDateTime } from '../../lib/format';
 import { supabase } from '../../lib/supabase';
 import { INTEGRATIONS } from '../../features/integrations/catalog';
@@ -83,10 +83,10 @@ export function ActivationRequestsCard() {
       return id;
     },
     onSuccess: () => {
-      notify(ar.platform.requests.done);
+      notify(t.platform.requests.done);
       void queryClient.invalidateQueries({ queryKey: REQUESTS_KEY });
     },
-    onError: () => notify(ar.platform.requests.failed),
+    onError: () => notify(t.platform.requests.failed),
   });
 
   const rows = requestsQuery.data ?? [];
@@ -103,14 +103,14 @@ export function ActivationRequestsCard() {
   return (
     <div className="crm-card animate-card-rise rounded-xl p-4 space-y-3">
       <div className="space-y-0.5">
-        <h3 className="text-sm font-bold text-slate-900">{ar.platform.requests.title}</h3>
-        <p className="text-[11px] text-slate-500">{ar.platform.requests.subtitle}</p>
+        <h3 className="text-sm font-bold text-slate-900">{t.platform.requests.title}</h3>
+        <p className="text-[11px] text-slate-500">{t.platform.requests.subtitle}</p>
       </div>
 
       {requestsQuery.isLoading ? (
-        <p className="text-xs text-slate-400">{ar.platform.requests.loading}</p>
+        <p className="text-xs text-slate-400">{t.platform.requests.loading}</p>
       ) : rows.length === 0 ? (
-        <p className="text-xs text-slate-400">{ar.platform.requests.empty}</p>
+        <p className="text-xs text-slate-400">{t.platform.requests.empty}</p>
       ) : (
         <ul className="divide-y divide-slate-100">
           {rows.map((row) => (
@@ -132,7 +132,7 @@ export function ActivationRequestsCard() {
                 disabled={busy === row.id}
                 onClick={() => void close(row.id)}
               >
-                {ar.platform.requests.close}
+                {t.platform.requests.close}
               </Button>
             </li>
           ))}

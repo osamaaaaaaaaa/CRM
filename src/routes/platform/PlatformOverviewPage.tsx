@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ar } from '../../i18n/ar';
+import { t } from '../../i18n';
 import { fillTemplate } from '../../lib/template';
 import { formatCairoDate, formatCairoDateTime, formatMoneyEGP } from '../../lib/format';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
@@ -95,7 +95,7 @@ export function PlatformOverviewPage() {
     setActionError(null);
     try {
       await rejectRequest.mutateAsync({ requestId: rejecting.pending_request_id, note: '' });
-      notify(ar.platform.rejectSuccess);
+      notify(t.platform.rejectSuccess);
       setRejecting(null);
     } catch (error) {
       setActionError(mapErrorToArabic(error, 'save'));
@@ -113,46 +113,46 @@ export function PlatformOverviewPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
-          label={ar.platform.kpiTenants}
+          label={t.platform.kpiTenants}
           value={String(counts.total)}
-          hint={fillTemplate(ar.platform.kpiTenantsHint, {
+          hint={fillTemplate(t.platform.kpiTenantsHint, {
             trial: counts.trialing,
             active: counts.active,
           })}
         />
         <KpiCard
-          label={ar.platform.kpiActive}
+          label={t.platform.kpiActive}
           value={String(counts.active)}
-          hint={fillTemplate(ar.platform.kpiActiveHint, { count: counts.past_due })}
+          hint={fillTemplate(t.platform.kpiActiveHint, { count: counts.past_due })}
         />
         <KpiCard
-          label={ar.platform.kpiMrr}
+          label={t.platform.kpiMrr}
           value={formatMoneyEGP(mrr)}
-          hint={ar.platform.kpiMrrHint}
+          hint={t.platform.kpiMrrHint}
         />
         <KpiCard
-          label={ar.platform.kpiPending}
+          label={t.platform.kpiPending}
           value={String(pending.length)}
-          hint={pending.length > 0 ? ar.platform.kpiPendingHint : ar.platform.kpiPendingNone}
+          hint={pending.length > 0 ? t.platform.kpiPendingHint : t.platform.kpiPendingNone}
         />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <SectionCard
-            title={ar.platform.signupsTitle}
-            subtitle={fillTemplate(ar.platform.signupsSubtitle, { months: SIGNUP_MONTHS })}
+            title={t.platform.signupsTitle}
+            subtitle={fillTemplate(t.platform.signupsSubtitle, { months: SIGNUP_MONTHS })}
           >
             <BarChart
               points={signups}
               formatValue={(value) => String(value)}
-              emptyLabel={ar.platform.signupsEmpty}
-              ariaLabel={fillTemplate(ar.platform.signupsAria, { months: SIGNUP_MONTHS })}
+              emptyLabel={t.platform.signupsEmpty}
+              ariaLabel={fillTemplate(t.platform.signupsAria, { months: SIGNUP_MONTHS })}
             />
           </SectionCard>
         </div>
 
-        <SectionCard title={ar.platform.statusMixTitle}>
+        <SectionCard title={t.platform.statusMixTitle}>
           <div className="space-y-2.5">
             {(['active', 'trialing', 'past_due', 'expired', 'canceled'] as const).map((status) => {
               const value = counts[status];
@@ -176,12 +176,12 @@ export function PlatformOverviewPage() {
 
         <div className="lg:col-span-2">
           <SectionCard
-            title={ar.platform.renewalsTitle}
-            subtitle={fillTemplate(ar.platform.renewalsSubtitle, { days: RENEWAL_DAYS })}
+            title={t.platform.renewalsTitle}
+            subtitle={fillTemplate(t.platform.renewalsSubtitle, { days: RENEWAL_DAYS })}
           >
             {renewals.length === 0 ? (
               <p className="rounded-lg border border-dashed border-slate-200 bg-slate-50/60 px-3 py-6 text-center text-[11px] text-slate-400">
-                {fillTemplate(ar.platform.renewalsEmpty, { days: RENEWAL_DAYS })}
+                {fillTemplate(t.platform.renewalsEmpty, { days: RENEWAL_DAYS })}
               </p>
             ) : (
               <ul className="divide-y divide-slate-100">
@@ -199,7 +199,7 @@ export function PlatformOverviewPage() {
                       </Link>
                       <p className="truncate text-[11px] text-slate-400">
                         {planName(tenant.plan_code)} ·{' '}
-                        {fillTemplate(ar.platform.renewalsEndsOn, {
+                        {fillTemplate(t.platform.renewalsEndsOn, {
                           date: formatCairoDate(endsAt),
                         })}
                       </p>
@@ -212,7 +212,7 @@ export function PlatformOverviewPage() {
           </SectionCard>
         </div>
 
-        <SectionCard title={ar.platform.planMixTitle}>
+        <SectionCard title={t.platform.planMixTitle}>
           <div className="space-y-2.5">
             {mix.map((entry) => (
               <div key={entry.code} className="flex items-center gap-3">
@@ -232,9 +232,9 @@ export function PlatformOverviewPage() {
         </SectionCard>
       </div>
 
-      <SectionCard title={ar.platform.requestsTitle}>
+      <SectionCard title={t.platform.requestsTitle}>
         {pending.length === 0 ? (
-          <EmptyState message={ar.platform.requestsEmpty} />
+          <EmptyState message={t.platform.requestsEmpty} />
         ) : (
           <ul className="divide-y divide-slate-100">
             {pending.map((tenant) => (
@@ -245,7 +245,7 @@ export function PlatformOverviewPage() {
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-slate-800">{tenant.name}</p>
                   <p className="text-[11px] text-slate-500">
-                    {fillTemplate(ar.platform.pendingBannerLine, {
+                    {fillTemplate(t.platform.pendingBannerLine, {
                       plan: planName(tenant.pending_plan_code ?? ''),
                       interval: intervalLabel(tenant.pending_billing_interval ?? 'month'),
                       date: formatCairoDateTime(tenant.pending_requested_at),
@@ -257,10 +257,10 @@ export function PlatformOverviewPage() {
                 </div>
                 <div className="flex items-center gap-2">
                   <Button size="sm" onClick={() => setSelected(tenant)}>
-                    {ar.platform.approveButton}
+                    {t.platform.approveButton}
                   </Button>
                   <Button size="sm" variant="danger" onClick={() => setRejecting(tenant)}>
-                    {ar.platform.rejectButton}
+                    {t.platform.rejectButton}
                   </Button>
                 </div>
               </li>
@@ -284,9 +284,9 @@ export function PlatformOverviewPage() {
 
       <ConfirmDialog
         open={rejecting !== null}
-        title={ar.platform.rejectConfirmTitle}
-        message={ar.platform.rejectConfirmMessage}
-        confirmLabel={ar.platform.rejectButton}
+        title={t.platform.rejectConfirmTitle}
+        message={t.platform.rejectConfirmMessage}
+        confirmLabel={t.platform.rejectButton}
         isPending={rejectRequest.isPending}
         onConfirm={() => void reject()}
         onCancel={() => setRejecting(null)}

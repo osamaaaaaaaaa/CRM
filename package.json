@@ -14,7 +14,9 @@
     "db:test": "supabase test db",
     "db:new": "supabase migration new",
     "db:types": "supabase gen types typescript --schema public > src/types/database.ts",
-    "verify": "npm run typecheck && npm run lint && npm run test && npm run db:test && npm run build"
+    "verify": "npm run typecheck && npm run lint && npm run check:arabic && npm run test && npm run db:test && npm run build",
+    "build:admin": "vite build --config vite.platform.config.ts && cp dist-admin/platform/index.html dist-admin/index.html",
+    "check:arabic": "node tools/checks/arabic-literals.mjs"
   },
   "keywords": [],
   "author": "",
