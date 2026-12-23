@@ -776,6 +776,7 @@ export const ar = {
     brokerCommissionTypeLabel: 'نوع عمولة الوسيط',
     brokerCommissionPercentLabel: 'نسبة الوسيط',
     brokerCommissionAmountLabel: 'عمولة الوسيط',
+    brokerCommissionLabel: 'عمولة الوسيط',
     probabilityLabel: 'نسبة الإغلاق',
     paymentPlanLabel: 'خطة السداد',
     paymentPlanOpen: 'افتح خطة السداد',

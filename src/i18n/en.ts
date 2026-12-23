@@ -793,6 +793,7 @@ export const en: Dict = {
     brokerCommissionTypeLabel: 'Broker commission type',
     brokerCommissionPercentLabel: 'Broker percentage',
     brokerCommissionAmountLabel: 'Broker commission',
+    brokerCommissionLabel: 'Broker commission',
     probabilityLabel: 'Close probability',
     paymentPlanLabel: 'Payment plan',
     paymentPlanOpen: 'Open the payment plan',

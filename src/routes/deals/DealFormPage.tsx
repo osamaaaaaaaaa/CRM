@@ -28,6 +28,7 @@ import { useLeadsQuery } from '../../features/leads/queries';
 import { useProjectsQuery } from '../../features/projects/queries';
 import { useUnitsQuery } from '../../features/units/queries';
 import { useBrokersQuery } from '../../features/brokers/queries';
+import { brokerCommissionDefaults } from '../../features/brokers/commission';
 import { usePaymentPlanQuery } from '../../features/paymentPlans/queries';
 import { useDealCommissionQuery } from '../../features/commissions/queries';
 import {
@@ -109,6 +110,9 @@ export function DealFormPage({ currentUserId }: { currentUserId: string | null }
   const [commissionRate, setCommissionRate] = useState('2.5');
   const [commissionRateEdited, setCommissionRateEdited] = useState(false);
   const [commissionAgent, setCommissionAgent] = useState(currentUserId ?? '');
+  // True once a person has typed the broker's cut themselves: the broker's default stops
+  // applying to that field, because a value someone typed is theirs to keep.
+  const [brokerCommissionEdited, setBrokerCommissionEdited] = useState(false);
   const createDeal = useCreateDealMutation();
   const updateDeal = useUpdateDealMutation();
   const [serverError, setServerError] = useState<string | null>(null);
@@ -225,8 +229,7 @@ export function DealFormPage({ currentUserId }: { currentUserId: string | null }
   const unitProjectName =
     (projectsQuery.data ?? []).find(
       (project) =>
-        project.id ===
-        (unitsQuery.data ?? []).find((unit) => unit.id === unitVal)?.project_id
+        project.id === (unitsQuery.data ?? []).find((unit) => unit.id === unitVal)?.project_id
     )?.name ?? '';
   const selectedStage = stages.find((s) => s.id === stageVal);
 
@@ -262,6 +265,18 @@ export function DealFormPage({ currentUserId }: { currentUserId: string | null }
       sublabel: broker.company_name ?? '',
     })),
   ];
+
+  // Picking a broker writes the broker's own default cut into the same two fields a person
+  // types into, so the save path cannot tell the two apart. It never replaces a value the
+  // person already typed over.
+  function applyBrokerCommission(brokerId: string) {
+    if (brokerCommissionEdited) return;
+    const broker = (brokersQuery.data ?? []).find((row) => row.id === brokerId);
+    const defaults = brokerCommissionDefaults(broker);
+    setValue('broker_commission_type', defaults.type, { shouldDirty: true });
+    setValue('broker_commission_percent', defaults.percent, { shouldDirty: true });
+    setValue('broker_commission_egp', defaults.amountEgp, { shouldDirty: true });
+  }
   const leadOptions = [
     { value: '', label: t.common.none },
     ...(leadsQuery.data ?? []).map((l) => ({ value: l.id, label: l.name })),
@@ -433,7 +448,9 @@ export function DealFormPage({ currentUserId }: { currentUserId: string | null }
               value={unitVal}
               onChange={(v) => setValue('unit_id', v, { shouldDirty: true })}
               options={withCurrent(unitOptions, unitVal)}
-              help={unitProjectName ? `${t.deals.projectOfUnitLabel}: ${unitProjectName}` : undefined}
+              help={
+                unitProjectName ? `${t.deals.projectOfUnitLabel}: ${unitProjectName}` : undefined
+              }
             />
             <Input
               label={t.deals.probabilityLabel}
@@ -477,15 +494,19 @@ export function DealFormPage({ currentUserId }: { currentUserId: string | null }
             <SearchableSelect
               label={t.deals.brokerLabel}
               value={brokerVal}
-              onChange={(v) => setValue('broker_id', v, { shouldDirty: true })}
+              onChange={(v) => {
+                setValue('broker_id', v, { shouldDirty: true });
+                applyBrokerCommission(v);
+              }}
               options={withCurrent(brokerOptions, brokerVal)}
             />
             <SearchableSelect
               label={t.deals.brokerCommissionTypeLabel}
               value={brokerTypeVal}
-              onChange={(v) =>
-                setValue('broker_commission_type', v, { shouldDirty: true })
-              }
+              onChange={(v) => {
+                setBrokerCommissionEdited(true);
+                setValue('broker_commission_type', v, { shouldDirty: true });
+              }}
               options={[
                 { value: 'percent', label: t.common.percentUnit },
                 { value: 'amount', label: t.common.egpUnit },
@@ -497,9 +518,10 @@ export function DealFormPage({ currentUserId }: { currentUserId: string | null }
                 label={t.deals.brokerCommissionAmountLabel}
                 name="broker_commission_egp"
                 value={watch('broker_commission_egp') ?? ''}
-                onChange={(value) =>
-                  setValue('broker_commission_egp', value, { shouldDirty: true })
-                }
+                onChange={(value) => {
+                  setBrokerCommissionEdited(true);
+                  setValue('broker_commission_egp', value, { shouldDirty: true });
+                }}
                 disabled={!brokerVal}
               />
             ) : (
@@ -510,11 +532,12 @@ export function DealFormPage({ currentUserId }: { currentUserId: string | null }
                 inputMode="decimal"
                 suffix={t.common.percentUnit}
                 value={watch('broker_commission_percent') ?? ''}
-                onChange={(event) =>
+                onChange={(event) => {
+                  setBrokerCommissionEdited(true);
                   setValue('broker_commission_percent', event.target.value, {
                     shouldDirty: true,
-                  })
-                }
+                  });
+                }}
                 disabled={!brokerVal}
               />
             )}

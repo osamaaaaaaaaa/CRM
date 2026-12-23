@@ -2,7 +2,12 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
-import { formatCairoDate, formatCairoDateTime, formatMoneyEGP } from '../../lib/format';
+import {
+  formatCairoDate,
+  formatCairoDateTime,
+  formatMoneyEGP,
+  formatPercent,
+} from '../../lib/format';
 import { useDealCommissionQuery } from '../../features/commissions/queries';
 import { formatRateBp } from '../../features/commissions/split';
 import { useDealQuery, useStagesQuery } from '../../features/deals/queries';
@@ -10,6 +15,9 @@ import { useDeleteDealMutation, useUpdateDealMutation } from '../../features/dea
 import { useCompaniesQuery } from '../../features/companies/queries';
 import { useContactsQuery } from '../../features/contacts/queries';
 import { useLeadsQuery } from '../../features/leads/queries';
+import { useUnitQuery } from '../../features/units/queries';
+import { useProjectQuery } from '../../features/projects/queries';
+import { useBrokersQuery } from '../../features/brokers/queries';
 import { useActivitiesQuery } from '../../features/activities/queries';
 import { canWriteFollowUp } from '../../features/activities/permissions';
 import { FollowUpLog } from '../../components/activities/FollowUpLog';
@@ -61,6 +69,11 @@ export function DealDetailPage({
   const { run: runAutomations } = useAutomationRunner();
 
   const commissionQuery = useDealCommissionQuery(id);
+  // The unit and the broker are part of what the deal is, not only what its form asks for.
+  // They are read here so the page shows the same fields the form writes.
+  const unitQuery = useUnitQuery(dealQuery.data?.unit_id ?? undefined);
+  const projectQuery = useProjectQuery(unitQuery.data?.project_id);
+  const brokersQuery = useBrokersQuery();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -84,6 +97,19 @@ export function DealDetailPage({
   const company = (companiesQuery.data ?? []).find((c) => c.id === deal.company_id);
   const contact = (contactsQuery.data ?? []).find((c) => c.id === deal.contact_id);
   const lead = (leadsQuery.data ?? []).find((l) => l.id === deal.lead_id);
+  const unit = unitQuery.data ?? null;
+  const project = projectQuery.data ?? null;
+  const broker = (brokersQuery.data ?? []).find((row) => row.id === deal.broker_id) ?? null;
+  // Whichever way the broker is paid: a percentage of the deal, or a fixed amount. The deal
+  // holds one of the two, never both.
+  const brokerCommission =
+    deal.broker_commission_type === 'amount'
+      ? deal.broker_commission_minor === null
+        ? null
+        : formatMoneyEGP(deal.broker_commission_minor)
+      : deal.broker_commission_percent === null
+        ? null
+        : formatPercent(deal.broker_commission_percent);
   const whatsappTarget: WhatsAppTarget = {
     kind: 'deal',
     recordId: deal.id,
@@ -216,6 +242,39 @@ export function DealDetailPage({
             ) : (
               <p className="text-slate-400">—</p>
             )}
+          </div>
+          <div className="space-y-1">
+            <p className="text-slate-400">{t.deals.unitLabel}</p>
+            {unit ? (
+              <p className="font-medium text-slate-800">
+                <Link
+                  to={`/units/${unit.id}`}
+                  className="text-blue-600 font-semibold hover:underline"
+                >
+                  {unit.code}
+                </Link>
+                {project ? <span className="text-slate-500"> · {project.name}</span> : null}
+              </p>
+            ) : (
+              <p className="text-slate-400">—</p>
+            )}
+          </div>
+          <div className="space-y-1">
+            <p className="text-slate-400">{t.deals.brokerLabel}</p>
+            {broker ? (
+              <p className="font-medium text-slate-800">
+                {broker.name}
+                {broker.company_name ? (
+                  <span className="text-slate-500"> · {broker.company_name}</span>
+                ) : null}
+              </p>
+            ) : (
+              <p className="text-slate-400">—</p>
+            )}
+          </div>
+          <div className="space-y-1">
+            <p className="text-slate-400">{t.deals.brokerCommissionLabel}</p>
+            <p className="font-medium text-slate-800">{brokerCommission ?? '—'}</p>
           </div>
           <div className="space-y-1">
             <p className="text-slate-400">{t.deals.expectedCloseLabel}</p>

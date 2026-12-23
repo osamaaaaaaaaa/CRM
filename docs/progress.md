@@ -654,3 +654,28 @@ through the access rules that were already in place.
 - **Projects**: `commission_rate_bp` as a percentage field, converted with the commissions helper.
 - **Contacts and companies**: `owner_id` picker for owner/admin. A contact has no address column,
   so none was invented.
+
+## Phase 3b: the broker's cut reaches the payload, and the deal page shows unit and broker (2026-12-23)
+
+No schema change. Two defects from the owner's list.
+
+- **The broker picker wrote nothing into the form.** Picking a broker set `broker_id` only; the
+  commission fields stayed empty, so a saved deal stored `broker_commission_percent` and
+  `broker_commission_minor` as null while the screen looked answered. The picker now writes the
+  broker's `commission_type` and its percent (or its amount, in pounds) through the same
+  `setValue` calls the typing path uses, via `brokerCommissionDefaults` in
+  `src/features/brokers/commission.ts`. The first manual edit of the type or either value sets a
+  flag, and from then on the broker's default never replaces what the person typed. Clearing the
+  broker clears the pair. The save path itself is untouched: typing and picking now produce the
+  same payload.
+- **The deal page showed neither the unit nor the broker.** It now reads the deal's unit (with
+  its project, linked to the unit's screen) and its broker (with company), and prints the
+  commission as a percentage or as an amount, whichever the deal holds — `deals.brokerCommissionLabel`
+  added to `ar.ts` and `en.ts`.
+
+Files: `src/features/brokers/commission.ts` (new, with `commission.test.ts`),
+`src/routes/deals/DealFormPage.tsx`, `src/routes/deals/DealDetailPage.tsx`, `src/i18n/ar.ts`,
+`src/i18n/en.ts`.
+Gates: `tsc --noEmit` clean; 757 unit tests pass (752 + 5 new); Arabic guard clean; eslint 0
+errors; prettier clean on every file this slice touched; production build ok
+(`dist/assets/index-BJpu-MGC.js`, 2,058,432 bytes).
