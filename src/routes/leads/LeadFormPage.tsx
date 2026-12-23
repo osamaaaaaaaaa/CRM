@@ -33,13 +33,21 @@ import type { LeadFormPatch } from '../../features/ai/extract';
 import { AiConversationImport } from '../../components/ai/AiConversationImport';
 import { Button } from '../../components/ui/Button';
 import { Input, Textarea } from '../../components/ui/Input';
-import { SearchableSelect } from '../../components/ui/SearchableSelect';
+import { SearchableSelect, type SelectOption } from '../../components/ui/SearchableSelect';
 import { useToast } from '../../components/ui/useToast';
 import { ArrowBackIcon } from '../../components/ui/Icons';
 import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui/StateView';
-import { DateField } from '../../components/ui/DateField';
+import { DayField } from '../../components/ui/DateField';
+import { MoneyField } from '../../components/ui/MoneyField';
+import { PhoneField } from '../../components/ui/PhoneField';
 import { canManageTenant, canWriteLeads } from '../../features/auth/permissions';
 import { DuplicateLeadNotice } from '../../components/leads/DuplicateLeadNotice';
+
+/** A list plus the record's own value, so a value that came from an import still reads as itself. */
+function withCurrent(options: readonly SelectOption[], value: string): SelectOption[] {
+  if (!value || options.some((option) => option.value === value)) return [...options];
+  return [{ value, label: value }, ...options];
+}
 
 const leadFormSchema = z.object({
   name: z.string().trim().min(1, t.validation.required).max(160),
@@ -268,7 +276,12 @@ export function LeadFormPage({ tenantRole }: { tenantRole: string | null }) {
             {t.leads.sectionBasic}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <Input label={t.leads.nameLabel} error={errors.name?.message} {...register('name')} />
+            <Input
+              label={t.leads.nameLabel}
+              required
+              error={errors.name?.message}
+              {...register('name')}
+            />
             <Input label={t.leads.companyNameLabel} {...register('company_name')} />
             <Input label={t.leads.jobTitleLabel} {...register('job_title')} />
           </div>
@@ -279,21 +292,19 @@ export function LeadFormPage({ tenantRole }: { tenantRole: string | null }) {
             {t.leads.sectionContact}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <Input
+            <PhoneField
               label={t.leads.phoneLabel}
-              type="tel"
-              dir="ltr"
-              placeholder="01012345678"
+              name="phone"
+              value={watch('phone') ?? ''}
+              onChange={(value) => setValue('phone', value, { shouldDirty: true })}
               error={errors.phone?.message}
-              {...register('phone')}
             />
-            <Input
+            <PhoneField
               label={t.leads.whatsappLabel}
-              type="tel"
-              dir="ltr"
-              placeholder="01012345678"
+              name="whatsapp"
+              value={watch('whatsapp') ?? ''}
+              onChange={(value) => setValue('whatsapp', value, { shouldDirty: true })}
               error={errors.whatsapp?.message}
-              {...register('whatsapp')}
             />
             <Input
               label={t.leads.emailLabel}
@@ -314,13 +325,16 @@ export function LeadFormPage({ tenantRole }: { tenantRole: string | null }) {
               label={t.leads.cityLabel}
               value={cityVal}
               onChange={(v) => setValue('city', v)}
-              options={[{ value: '', label: t.common.none }, ...CITY_OPTIONS]}
+              options={withCurrent([{ value: '', label: t.common.none }, ...CITY_OPTIONS], cityVal)}
             />
             <SearchableSelect
               label={t.leads.sourceLabel}
               value={sourceVal}
               onChange={(v) => setValue('source', v)}
-              options={[{ value: '', label: t.common.none }, ...SOURCE_OPTIONS]}
+              options={withCurrent(
+                [{ value: '', label: t.common.none }, ...SOURCE_OPTIONS],
+                sourceVal
+              )}
             />
           </div>
         </div>
@@ -335,38 +349,43 @@ export function LeadFormPage({ tenantRole }: { tenantRole: string | null }) {
               value={statusVal}
               onChange={(v) => setValue('status', v)}
               options={LEAD_STATUS_OPTIONS}
+              required
             />
             <SearchableSelect
               label={t.leads.priorityLabel}
               value={priorityVal}
               onChange={(v) => setValue('priority', v)}
               options={PRIORITY_OPTIONS}
+              required
             />
             {/* The expected value of a lead is a pricing decision, and the marketing desk does
                 not make it: the database refuses the change, so the field is not drawn for him
                 rather than offered and then rejected. The value still travels in the form
                 untouched, so editing a lead cannot wipe an amount somebody else set. */}
             {canSetLeadValue ? (
-              <Input
+              <MoneyField
                 label={t.leads.expectedAmountLabel}
-                type="number"
-                dir="ltr"
-                min="0"
-                step="0.01"
-                suffix={t.common.egpUnit}
+                name="amount_egp"
+                value={watch('amount_egp') ?? ''}
+                onChange={(value) => setValue('amount_egp', value, { shouldDirty: true })}
                 error={errors.amount_egp?.message}
-                {...register('amount_egp')}
               />
             ) : null}
-            <DateField
+            <DayField
               label={t.leads.nextFollowUpLabel}
-              value={watch('next_follow_up_date')}
+              name="next_follow_up_date"
+              value={watch('next_follow_up_date') ?? ''}
               onChange={(day) => setValue('next_follow_up_date', day, { shouldDirty: true })}
             />
           </div>
 
           {statusVal === 'lost' ? (
-            <Input label={t.leads.lostReasonLabel} {...register('lost_reason')} />
+            <Input
+              label={t.leads.lostReasonLabel}
+              required
+              error={errors.lost_reason?.message}
+              {...register('lost_reason')}
+            />
           ) : null}
 
           <Textarea label={t.leads.notesLabel} rows={3} {...register('notes')} />

@@ -4235,7 +4235,7 @@ export const ar = {
     required: 'مطلوب',
     optional: 'اختياري',
     helpMoney: 'اكتب الرقم بس، والفواصل بتتظبط لوحدها.',
-    helpPhone: 'رقم مصري زي 01012345678، أو رقم دولي يبدأ بـ +.',
+    helpPhone: 'مثال: 01012345678',
     countryEgypt: 'مصر +20',
     international: 'دولي',
     selectRequired: 'اختر من القائمة.',

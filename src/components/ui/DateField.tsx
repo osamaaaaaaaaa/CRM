@@ -6,6 +6,7 @@ import {
   toDateTimeInput,
   toDayInput,
 } from '../../lib/dateInput';
+import { FieldShell, fieldBoxClass } from './Field';
 import { Input } from './Input';
 
 /**
@@ -118,5 +119,64 @@ export function MomentField({ label, value, onChange, disabled, id }: MomentFiel
       disabled={disabled}
       error={error ?? undefined}
     />
+  );
+}
+
+/**
+ * A day from the browser's own calendar.
+ *
+ * The same value contract as `DateField` (`YYYY-MM-DD` in, `YYYY-MM-DD` out), but the person
+ * picks it instead of typing it, so a day that does not exist cannot be entered and the field
+ * reads in the reader's own date order. The calendar button is the field itself: `type="date"`
+ * already draws one, and it is the only control here that also works with a keyboard and a
+ * screen reader on every phone.
+ */
+interface DayFieldProps {
+  label: string;
+  /** `YYYY-MM-DD`, or empty. */
+  value: string;
+  onChange: (day: string) => void;
+  required?: boolean;
+  help?: string;
+  error?: string;
+  disabled?: boolean;
+  id?: string;
+  name?: string;
+}
+
+export function DayField({
+  label,
+  value,
+  onChange,
+  required = false,
+  help,
+  error,
+  disabled = false,
+  id,
+  name,
+}: DayFieldProps) {
+  const inputId = id ?? name;
+  return (
+    <FieldShell
+      htmlFor={inputId}
+      label={label}
+      required={required}
+      help={help ?? t.common.datePlaceholder}
+      error={error}
+    >
+      <div className={fieldBoxClass(error)}>
+        <input
+          id={inputId}
+          name={name}
+          type="date"
+          value={value}
+          disabled={disabled}
+          aria-required={required || undefined}
+          aria-invalid={error ? true : undefined}
+          onChange={(event) => onChange(event.target.value)}
+          className="h-full min-w-0 flex-1 bg-transparent px-3 text-start text-sm text-slate-900 focus:outline-none disabled:bg-slate-50 disabled:text-slate-400"
+        />
+      </div>
+    </FieldShell>
   );
 }

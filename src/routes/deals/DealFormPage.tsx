@@ -41,11 +41,18 @@ import { personName } from '../../features/team/names';
 import { getStageDotClass } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Input, Textarea } from '../../components/ui/Input';
-import { DateField } from '../../components/ui/DateField';
-import { SearchableSelect } from '../../components/ui/SearchableSelect';
+import { DayField } from '../../components/ui/DateField';
+import { MoneyField } from '../../components/ui/MoneyField';
+import { SearchableSelect, type SelectOption } from '../../components/ui/SearchableSelect';
 import { useToast } from '../../components/ui/useToast';
 import { ArrowBackIcon } from '../../components/ui/Icons';
 import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui/StateView';
+
+/** A list plus the record's own value, so a value the list does not know still reads as itself. */
+function withCurrent(options: readonly SelectOption[], value: string): SelectOption[] {
+  if (!value || options.some((option) => option.value === value)) return [...options];
+  return [{ value, label: value }, ...options];
+}
 
 const dealFormSchema = z.object({
   title: z.string().trim().min(1, t.validation.required).max(180),
@@ -304,19 +311,17 @@ export function DealFormPage({ currentUserId }: { currentUserId: string | null }
             <div className="sm:col-span-2">
               <Input
                 label={t.deals.titleLabel}
+                required
                 error={errors.title?.message}
                 {...register('title')}
               />
             </div>
-            <Input
+            <MoneyField
               label={t.deals.amountLabel}
-              type="number"
-              dir="ltr"
-              min="0"
-              step="0.01"
-              suffix={t.common.egpUnit}
+              name="amount_egp"
+              value={watch('amount_egp') ?? ''}
+              onChange={(value) => setValue('amount_egp', value, { shouldDirty: true })}
               error={errors.amount_egp?.message}
-              {...register('amount_egp')}
             />
           </div>
         </div>
@@ -330,32 +335,34 @@ export function DealFormPage({ currentUserId }: { currentUserId: string | null }
               label={t.deals.stageLabel}
               value={stageVal}
               onChange={(v) => setValue('stage_id', v)}
-              options={stageOptions}
+              options={withCurrent(stageOptions, stageVal)}
               error={errors.stage_id?.message}
+              required
             />
             <SearchableSelect
               label={t.deals.priorityLabel}
               value={priorityVal}
               onChange={(v) => setValue('priority', v)}
               options={PRIORITY_OPTIONS}
+              required
             />
             <SearchableSelect
               label={t.deals.companyLabel}
               value={companyVal}
               onChange={(v) => setValue('company_id', v)}
-              options={companyOptions}
+              options={withCurrent(companyOptions, companyVal)}
             />
             <SearchableSelect
               label={t.deals.contactLabel}
               value={contactVal}
               onChange={(v) => setValue('contact_id', v)}
-              options={contactOptions}
+              options={withCurrent(contactOptions, contactVal)}
             />
             <SearchableSelect
               label={t.deals.leadLabel}
               value={leadVal}
               onChange={(v) => setValue('lead_id', v)}
-              options={leadOptions}
+              options={withCurrent(leadOptions, leadVal)}
             />
           </div>
         </div>
@@ -365,13 +372,19 @@ export function DealFormPage({ currentUserId }: { currentUserId: string | null }
             {t.deals.sectionSchedule}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <DateField
+            <DayField
               label={t.deals.expectedCloseLabel}
+              name="expected_close_date"
               value={watch('expected_close_date') ?? ''}
               onChange={(day) => setValue('expected_close_date', day, { shouldDirty: true })}
             />
             {selectedStage?.is_lost ? (
-              <Input label={t.deals.lostReasonLabel} {...register('lost_reason')} />
+              <Input
+                label={t.deals.lostReasonLabel}
+                required
+                error={errors.lost_reason?.message}
+                {...register('lost_reason')}
+              />
             ) : null}
           </div>
           <Textarea label={t.deals.notesLabel} rows={3} {...register('notes')} />

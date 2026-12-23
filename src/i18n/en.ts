@@ -4401,7 +4401,7 @@ export const en: Dict = {
     required: 'Required',
     optional: 'Optional',
     helpMoney: 'Type the number only; the separators are added for you.',
-    helpPhone: 'An Egyptian number like 01012345678, or an international one starting with +.',
+    helpPhone: 'For example 01012345678',
     countryEgypt: 'Egypt +20',
     international: 'Intl',
     selectRequired: 'Choose one from the list.',
