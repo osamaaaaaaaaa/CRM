@@ -541,7 +541,17 @@ export function DealFormPage({ currentUserId }: { currentUserId: string | null }
               ) : null}
             </div>
           ) : (
-            <p className="text-xs text-slate-500">{t.deals.paymentPlanNone}</p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-slate-500">{t.deals.paymentPlanNone}</p>
+              {isEdit && id ? (
+                <Link
+                  to={`/deals/${id}/payment-plan`}
+                  className="text-[11px] font-medium text-blue-700 hover:underline"
+                >
+                  {t.deals.paymentPlanOpen}
+                </Link>
+              ) : null}
+            </div>
           )}
         </div>
 
