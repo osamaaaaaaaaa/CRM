@@ -225,3 +225,22 @@ body {
     width: 100% !important;
   }
 }
+
+/* A native date input draws its own placeholder inside the box, in the browser's locale
+   (`mm/dd/yyyy`), which reads as a leftover in an Arabic screen. While the field is empty and
+   unfocused that native text is hidden and `DayField` draws the dictionary's own hint in its
+   place; focusing the field brings the native editor back, which is what a person types into.
+   The picker button keeps its own opacity so it is still the way in. */
+.crm-day[data-empty='true']:not(:focus)::-webkit-datetime-edit {
+  color: transparent;
+}
+
+.crm-day::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 150ms;
+}
+
+.crm-day::-webkit-calendar-picker-indicator:hover {
+  opacity: 0.95;
+}

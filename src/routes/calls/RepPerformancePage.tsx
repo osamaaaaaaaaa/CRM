@@ -5,7 +5,7 @@ import { fillTemplate } from '../../lib/template';
 import { useRepPerformanceQuery } from '../../features/calls/queries';
 import type { RepPerformanceRow } from '../../features/calls/types';
 import { Button } from '../../components/ui/Button';
-import { Input } from '../../components/ui/Input';
+import { DayField } from '../../components/ui/DateField';
 import { ArrowBackIcon } from '../../components/ui/Icons';
 import {
   EmptyState,
@@ -127,20 +127,10 @@ export function RepPerformancePage({ tenantRole }: { tenantRole: string | null }
 
       <div className="crm-card rounded-xl p-4 flex flex-wrap items-end gap-3">
         <div className="w-40">
-          <Input
-            label={t.calls.from}
-            type="date"
-            value={from}
-            onChange={(event) => setFrom(event.target.value)}
-          />
+          <DayField label={t.calls.from} value={from} onChange={setFrom} />
         </div>
         <div className="w-40">
-          <Input
-            label={t.calls.to}
-            type="date"
-            value={to}
-            onChange={(event) => setTo(event.target.value)}
-          />
+          <DayField label={t.calls.to} value={to} onChange={setTo} />
         </div>
         <Button variant="secondary" size="sm" onClick={() => void reportQuery.refetch()}>
           {t.calls.refresh}

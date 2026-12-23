@@ -161,21 +161,30 @@ export function DayField({
       htmlFor={inputId}
       label={label}
       required={required}
-      help={help ?? t.common.datePlaceholder}
+      help={help}
       error={error}
     >
-      <div className={fieldBoxClass(error)}>
+      <div className={`${fieldBoxClass(error)} relative`}>
         <input
           id={inputId}
           name={name}
           type="date"
           value={value}
           disabled={disabled}
+          data-empty={value ? undefined : 'true'}
           aria-required={required || undefined}
           aria-invalid={error ? true : undefined}
           onChange={(event) => onChange(event.target.value)}
-          className="h-full min-w-0 flex-1 bg-transparent px-3 text-start text-sm text-slate-900 focus:outline-none disabled:bg-slate-50 disabled:text-slate-400"
+          className="crm-day h-full min-w-0 flex-1 bg-transparent px-3 text-start text-sm text-slate-900 focus:outline-none disabled:bg-slate-50 disabled:text-slate-400"
         />
+        {value ? null : (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 start-3 flex items-center text-sm text-slate-400"
+          >
+            {t.common.datePlaceholder}
+          </span>
+        )}
       </div>
     </FieldShell>
   );
