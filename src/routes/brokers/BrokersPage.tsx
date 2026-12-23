@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { t } from '../../i18n';
+import { PhoneField } from '../../components/ui/PhoneField';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatMoneyEGP, formatPercent, parseEgpToMinor } from '../../lib/format';
 import { useBrokersPageQuery } from '../../features/brokers/queries';
@@ -272,11 +273,11 @@ function BrokerDialog({ broker, busy, onClose, onSubmit }: BrokerDialogProps) {
             value={name}
             onChange={(event) => setName(event.target.value)}
           />
-          <Input
+          <PhoneField
             label={t.realEstate.brokers.phoneLabel}
-            dir="ltr"
+            name="broker_phone"
             value={phone}
-            onChange={(event) => setPhone(event.target.value)}
+            onChange={setPhone}
           />
           <Input
             label={t.realEstate.brokers.emailLabel}

@@ -4418,7 +4418,7 @@ export const en: Dict = {
     countryEgypt: 'Egypt +20',
     international: 'Intl',
     selectRequired: 'Choose one from the list.',
-    timeHint: 'hh:mm',
+    timeHint: '--:--',
     helpOwner: 'The team member who follows this record.',
     ownerLabel: 'Owner',
     criteriaSection: 'What the customer needs',

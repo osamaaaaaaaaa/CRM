@@ -175,7 +175,7 @@ export function DayField({
           aria-required={required || undefined}
           aria-invalid={error ? true : undefined}
           onChange={(event) => onChange(event.target.value)}
-          className="crm-day h-full min-w-0 flex-1 bg-transparent px-3 text-start text-sm text-slate-900 focus:outline-none disabled:bg-slate-50 disabled:text-slate-400"
+          className="crm-day h-full min-w-0 flex-1 bg-transparent ps-3 pe-9 text-start text-sm text-slate-900 focus:outline-none disabled:bg-slate-50 disabled:text-slate-400"
         />
         {value ? null : (
           <span
@@ -241,7 +241,7 @@ export function TimeField({
           aria-required={required || undefined}
           aria-invalid={error ? true : undefined}
           onChange={(event) => onChange(event.target.value)}
-          className="crm-day h-full min-w-0 flex-1 bg-transparent px-3 text-start text-sm text-slate-900 focus:outline-none disabled:bg-slate-50 disabled:text-slate-400"
+          className="crm-day crm-time h-full min-w-0 flex-1 bg-transparent ps-3 pe-9 text-start text-sm text-slate-900 focus:outline-none disabled:bg-slate-50 disabled:text-slate-400"
         />
         {value ? null : (
           <span
@@ -251,6 +251,15 @@ export function TimeField({
             {t.form.timeHint}
           </span>
         )}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 end-3 flex items-center text-slate-400"
+        >
+          <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.4">
+            <circle cx="8" cy="8" r="6.2" />
+            <path d="M8 4.6V8l2.4 1.6" strokeLinecap="round" />
+          </svg>
+        </span>
       </div>
     </FieldShell>
   );

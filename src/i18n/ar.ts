@@ -4252,7 +4252,7 @@ export const ar = {
     countryEgypt: 'مصر +20',
     international: 'دولي',
     selectRequired: 'اختر من القائمة.',
-    timeHint: 'الساعة:الدقيقة',
+    timeHint: '--:--',
     helpOwner: 'الموظف المسؤول عن متابعة السجل.',
     ownerLabel: 'المسؤول',
     criteriaSection: 'احتياج العميل',

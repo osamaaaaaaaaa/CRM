@@ -235,10 +235,27 @@ body {
   color: transparent;
 }
 
+/* The browser puts the clock or calendar button right after whatever text is inside the field,
+   which in a right-to-left field means on top of the hint. Pinning it to the inline end keeps it
+   in the same place in every language and every width, clear of the hint. */
+.crm-day {
+  position: relative;
+}
+
 .crm-day::-webkit-calendar-picker-indicator {
+  margin: 0;
+  padding: 0;
   cursor: pointer;
   opacity: 0.55;
   transition: opacity 150ms;
+}
+
+/* The clock button in a time field is drawn right after the field's text, which puts it on top
+   of the hint in a right-to-left box. The time field draws its own clock at the inline end
+   instead, so the hint and the button never share a spot; the field is still a native time
+   input, so the picker and the keyboard behave exactly as before. */
+.crm-time::-webkit-calendar-picker-indicator {
+  display: none;
 }
 
 .crm-day::-webkit-calendar-picker-indicator:hover {

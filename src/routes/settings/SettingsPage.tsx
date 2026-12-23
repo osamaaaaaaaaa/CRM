@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { t } from '../../i18n';
+import { PhoneField } from '../../components/ui/PhoneField';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { CITY_OPTIONS, INDUSTRY_OPTIONS } from '../../lib/options';
 import { zodResolver } from '../../lib/zodResolver';
@@ -216,14 +217,13 @@ export function SettingsPage({
             {t.settings.sectionContact}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
+            <PhoneField
               label={t.settings.phoneLabel}
-              type="tel"
-              dir="ltr"
-              placeholder="01012345678"
+              name="phone"
+              value={watch('phone') ?? ''}
+              onChange={(value) => setValue('phone', value, { shouldDirty: true })}
               disabled={!canEdit}
               error={errors.phone?.message}
-              {...register('phone')}
             />
             <SearchableSelect
               label={t.settings.cityLabel}

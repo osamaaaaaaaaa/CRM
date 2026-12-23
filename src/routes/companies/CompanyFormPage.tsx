@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { t } from '../../i18n';
+import { PhoneField } from '../../components/ui/PhoneField';
 import { useTeamQuery } from '../../features/team/queries';
 import { personName } from '../../features/team/names';
 import { canManageTenant } from '../../features/auth/permissions';
@@ -290,13 +291,12 @@ export function CompanyFormPage({
             {t.companies.sectionLocation}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <Input
+            <PhoneField
               label={t.companies.phoneLabel}
-              type="tel"
-              dir="ltr"
-              placeholder="01012345678"
+              name="phone"
+              value={watch('phone') ?? ''}
+              onChange={(value) => setValue('phone', value, { shouldDirty: true })}
               error={errors.phone?.message}
-              {...register('phone')}
             />
             <Input
               label={t.companies.websiteLabel}
