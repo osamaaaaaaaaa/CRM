@@ -189,3 +189,69 @@ export function DayField({
     </FieldShell>
   );
 }
+
+/**
+ * The clock half of a moment.
+ *
+ * `type="time"` for the same reason `DayField` uses `type="date"`: the browser's own control
+ * cannot produce a time that does not exist, and the value stays the `HH:mm` the caller turns
+ * into an instant.
+ */
+interface TimeFieldProps {
+  label: string;
+  /** `HH:mm`, or empty. */
+  value: string;
+  onChange: (time: string) => void;
+  required?: boolean;
+  help?: string;
+  error?: string;
+  disabled?: boolean;
+  id?: string;
+  name?: string;
+}
+
+export function TimeField({
+  label,
+  value,
+  onChange,
+  required = false,
+  help,
+  error,
+  disabled = false,
+  id,
+  name,
+}: TimeFieldProps) {
+  const inputId = id ?? name;
+  return (
+    <FieldShell
+      htmlFor={inputId}
+      label={label}
+      required={required}
+      help={help}
+      error={error}
+    >
+      <div className={`${fieldBoxClass(error)} relative`}>
+        <input
+          id={inputId}
+          name={name}
+          type="time"
+          value={value}
+          disabled={disabled}
+          data-empty={value ? undefined : 'true'}
+          aria-required={required || undefined}
+          aria-invalid={error ? true : undefined}
+          onChange={(event) => onChange(event.target.value)}
+          className="crm-day h-full min-w-0 flex-1 bg-transparent px-3 text-start text-sm text-slate-900 focus:outline-none disabled:bg-slate-50 disabled:text-slate-400"
+        />
+        {value ? null : (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 start-3 flex items-center text-sm text-slate-400"
+          >
+            {t.form.timeHint}
+          </span>
+        )}
+      </div>
+    </FieldShell>
+  );
+}

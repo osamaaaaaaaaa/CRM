@@ -429,21 +429,21 @@ export function App() {
       />
 
       <Route path="/contacts" element={guard(<ContactsPage />)} />
-      <Route path="/contacts/new" element={guard(<ContactFormPage />)} />
+      <Route path="/contacts/new" element={guard(<ContactFormPage tenantRole={tenantRole} />)} />
       <Route
         path="/contacts/:id"
         element={guard(
           <ContactDetailPage tenantRole={tenantRole} currentUserId={session?.user.id ?? null} />
         )}
       />
-      <Route path="/contacts/:id/edit" element={guard(<ContactFormPage />)} />
+      <Route path="/contacts/:id/edit" element={guard(<ContactFormPage tenantRole={tenantRole} />)} />
 
       <Route path="/companies" element={guard(<CompaniesPage />)} />
-      <Route path="/companies/new" element={guard(<CompanyFormPage tenantId={tenantId ?? ''} />)} />
+      <Route path="/companies/new" element={guard(<CompanyFormPage tenantId={tenantId ?? ''} tenantRole={tenantRole} />)} />
       <Route path="/companies/:id" element={guard(<CompanyDetailPage />)} />
       <Route
         path="/companies/:id/edit"
-        element={guard(<CompanyFormPage tenantId={tenantId ?? ''} />)}
+        element={guard(<CompanyFormPage tenantId={tenantId ?? ''} tenantRole={tenantRole} />)}
       />
 
       <Route

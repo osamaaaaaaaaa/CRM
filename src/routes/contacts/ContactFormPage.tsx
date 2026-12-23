@@ -3,6 +3,9 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { t } from '../../i18n';
+import { useTeamQuery } from '../../features/team/queries';
+import { personName } from '../../features/team/names';
+import { canManageTenant } from '../../features/auth/permissions';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { CITY_OPTIONS, SOURCE_OPTIONS } from '../../lib/options';
 import { zodResolver } from '../../lib/zodResolver';
@@ -21,6 +24,7 @@ import { ArrowBackIcon } from '../../components/ui/Icons';
 import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui/StateView';
 
 const contactSchema = z.object({
+  owner_id: z.string(),
   name: z.string().trim().min(1, t.validation.required).max(160),
   company_id: z.string(),
   job_title: z.string().trim(),
@@ -37,12 +41,13 @@ const contactSchema = z.object({
 
 type ContactFormValues = z.infer<typeof contactSchema>;
 
-export function ContactFormPage() {
+export function ContactFormPage({ tenantRole }: { tenantRole: string | null }) {
   const { id } = useParams<{ id?: string }>();
   const [searchParams] = useSearchParams();
   const isEdit = Boolean(id);
   const navigate = useNavigate();
   const { notify } = useToast();
+  const teamQuery = useTeamQuery();
 
   const contactQuery = useContactQuery(id);
   const companiesQuery = useCompaniesQuery();
@@ -69,6 +74,7 @@ export function ContactFormPage() {
       city: '',
       source: '',
       notes: '',
+      owner_id: '',
     },
   });
 
@@ -85,6 +91,7 @@ export function ContactFormPage() {
       city: c.city ?? '',
       source: c.source ?? '',
       notes: c.notes ?? '',
+      owner_id: c.owner_id ?? '',
     });
   }, [contactQuery.data, reset]);
 
@@ -119,6 +126,7 @@ export function ContactFormPage() {
       city: values.city || null,
       source: values.source || null,
       notes: values.notes || null,
+      ...(canManageTenant(tenantRole) ? { owner_id: values.owner_id || null } : {}),
     };
 
     try {
@@ -173,6 +181,21 @@ export function ContactFormPage() {
               options={companyOptions}
             />
             <Input label={t.contacts.jobTitleLabel} {...register('job_title')} />
+            {canManageTenant(tenantRole) ? (
+              <SearchableSelect
+                label={t.form.ownerLabel}
+                value={watch('owner_id') ?? ''}
+                onChange={(value) => setValue('owner_id', value, { shouldDirty: true })}
+                help={t.form.helpOwner}
+                options={[
+                  { value: '', label: t.common.none },
+                  ...(teamQuery.data ?? []).map((member) => ({
+                    value: member.user_id,
+                    label: personName(member),
+                  })),
+                ]}
+              />
+            ) : null}
           </div>
         </div>
 

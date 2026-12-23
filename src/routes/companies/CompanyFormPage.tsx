@@ -3,6 +3,9 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { t } from '../../i18n';
+import { useTeamQuery } from '../../features/team/queries';
+import { personName } from '../../features/team/names';
+import { canManageTenant } from '../../features/auth/permissions';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { minorToEgpInput, parseEgpToMinor } from '../../lib/format';
 import { CITY_OPTIONS, INDUSTRY_OPTIONS } from '../../lib/options';
@@ -35,6 +38,7 @@ import { ArrowBackIcon } from '../../components/ui/Icons';
 import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui/StateView';
 
 const companySchema = z.object({
+  owner_id: z.string(),
   name: z.string().trim().min(1, t.validation.required).max(160),
   industry: z.string(),
   phone: z.string().trim().refine(isPhoneInput, t.validation.invalidPhone),
@@ -51,11 +55,18 @@ const companySchema = z.object({
 
 type CompanyFormValues = z.infer<typeof companySchema>;
 
-export function CompanyFormPage({ tenantId }: { tenantId: string }) {
+export function CompanyFormPage({
+  tenantId,
+  tenantRole,
+}: {
+  tenantId: string;
+  tenantRole: string | null;
+}) {
   const { id } = useParams<{ id?: string }>();
   const isEdit = Boolean(id);
   const navigate = useNavigate();
   const { notify } = useToast();
+  const teamQuery = useTeamQuery();
 
   const companyQuery = useCompanyQuery(id);
   const createCompany = useCreateCompanyMutation();
@@ -94,6 +105,7 @@ export function CompanyFormPage({ tenantId }: { tenantId: string }) {
       annual_revenue_egp: '',
       employees_count: '',
       logo_path: null,
+      owner_id: '',
       notes: '',
     },
   });
@@ -113,6 +125,7 @@ export function CompanyFormPage({ tenantId }: { tenantId: string }) {
       annual_revenue_egp: minorToEgpInput(c.annual_revenue_minor),
       employees_count: c.employees_count ? String(c.employees_count) : '',
       logo_path: c.logo_path,
+      owner_id: c.owner_id ?? '',
       notes: c.notes ?? '',
     });
   }, [companyQuery.data, reset]);
@@ -165,6 +178,7 @@ export function CompanyFormPage({ tenantId }: { tenantId: string }) {
       employees_count: emp && emp >= 1 ? Math.round(emp) : null,
       logo_path: values.logo_path,
       notes: values.notes || null,
+      ...(canManageTenant(tenantRole) ? { owner_id: values.owner_id || null } : {}),
     };
 
     try {
@@ -298,6 +312,21 @@ export function CompanyFormPage({ tenantId }: { tenantId: string }) {
             />
           </div>
           <Input label={t.companies.addressLabel} {...register('address')} />
+          {canManageTenant(tenantRole) ? (
+            <SearchableSelect
+              label={t.form.ownerLabel}
+              value={watch('owner_id') ?? ''}
+              onChange={(value) => setValue('owner_id', value, { shouldDirty: true })}
+              help={t.form.helpOwner}
+              options={[
+                { value: '', label: t.common.none },
+                ...(teamQuery.data ?? []).map((member) => ({
+                  value: member.user_id,
+                  label: personName(member),
+                })),
+              ]}
+            />
+          ) : null}
           <Textarea label={t.companies.notesLabel} rows={3} {...register('notes')} />
         </div>
 

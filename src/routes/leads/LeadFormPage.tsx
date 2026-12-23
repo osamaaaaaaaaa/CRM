@@ -10,6 +10,7 @@ import {
   LEAD_STATUS_OPTIONS,
   PRIORITY_OPTIONS,
   SOURCE_OPTIONS,
+  UNIT_TYPE_OPTIONS,
 } from '../../lib/options';
 import { zodResolver } from '../../lib/zodResolver';
 import { isPhoneInput, phoneFromInput, toPhoneInput } from '../../lib/phone';
@@ -37,11 +38,18 @@ import { SearchableSelect, type SelectOption } from '../../components/ui/Searcha
 import { useToast } from '../../components/ui/useToast';
 import { ArrowBackIcon } from '../../components/ui/Icons';
 import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui/StateView';
-import { DayField } from '../../components/ui/DateField';
+import { DayField, TimeField } from '../../components/ui/DateField';
 import { MoneyField } from '../../components/ui/MoneyField';
 import { PhoneField } from '../../components/ui/PhoneField';
 import { canManageTenant, canWriteLeads } from '../../features/auth/permissions';
 import { DuplicateLeadNotice } from '../../components/leads/DuplicateLeadNotice';
+import { useTeamQuery } from '../../features/team/queries';
+import { personName } from '../../features/team/names';
+import {
+  useMatchCriteriaQuery,
+  useSaveMatchCriteriaMutation,
+} from '../../features/matching/queries';
+import { saveMatchCriteria } from '../../features/matching/api';
 
 /** A list plus the record's own value, so a value that came from an import still reads as itself. */
 function withCurrent(options: readonly SelectOption[], value: string): SelectOption[] {
@@ -70,6 +78,12 @@ const leadFormSchema = z.object({
       message: t.validation.invalidAmount,
     }),
   next_follow_up_date: z.string(),
+  next_follow_up_time: z.string(),
+  owner_id: z.string(),
+  match_district: z.string(),
+  match_unit_type: z.string(),
+  budget_from_egp: z.string(),
+  budget_to_egp: z.string(),
   lost_reason: z.string().trim(),
   notes: z.string().trim(),
 });
@@ -89,6 +103,10 @@ export function LeadFormPage({ tenantRole }: { tenantRole: string | null }) {
   const { run: runAutomations } = useAutomationRunner();
   const updateMutation = useUpdateLeadMutation();
   const [serverError, setServerError] = useState<string | null>(null);
+
+  const teamQuery = useTeamQuery();
+  const criteriaQuery = useMatchCriteriaQuery('lead', id ?? '');
+  const saveCriteria = useSaveMatchCriteriaMutation('lead', id ?? '');
 
   const customFieldsQuery = useCustomFieldsQuery();
   const customValuesQuery = useCustomFieldValuesQuery('lead', id ? [id] : []);
@@ -123,6 +141,12 @@ export function LeadFormPage({ tenantRole }: { tenantRole: string | null }) {
       priority: 'medium',
       amount_egp: '',
       next_follow_up_date: '',
+      next_follow_up_time: '',
+      owner_id: '',
+      match_district: '',
+      match_unit_type: '',
+      budget_from_egp: '',
+      budget_to_egp: '',
       lost_reason: '',
       notes: '',
     },
@@ -144,10 +168,24 @@ export function LeadFormPage({ tenantRole }: { tenantRole: string | null }) {
       priority: l.priority,
       amount_egp: minorToEgpInput(l.amount_minor),
       next_follow_up_date: l.next_follow_up_at ? l.next_follow_up_at.slice(0, 10) : '',
+      next_follow_up_time: l.next_follow_up_at ? l.next_follow_up_at.slice(11, 16) : '',
+      owner_id: l.owner_id ?? '',
       lost_reason: l.lost_reason ?? '',
       notes: l.notes ?? '',
     });
   }, [leadQuery.data, reset]);
+
+  useEffect(() => {
+    const criteria = criteriaQuery.data;
+    if (!criteria) return;
+    reset((previous) => ({
+      ...previous,
+      match_district: criteria.district ?? '',
+      match_unit_type: criteria.unit_type ?? '',
+      budget_from_egp: minorToEgpInput(criteria.budget_from_minor),
+      budget_to_egp: minorToEgpInput(criteria.budget_to_minor),
+    }));
+  }, [criteriaQuery.data, reset]);
 
   useEffect(() => {
     if (customFields.length === 0) return;
@@ -211,16 +249,41 @@ export function LeadFormPage({ tenantRole }: { tenantRole: string | null }) {
       status: values.status || 'new',
       priority: values.priority || 'medium',
       amount_minor: parseEgpToMinor(values.amount_egp),
+      // The hour is the person's now, not a fixed 10:00. A day without an hour still saves at
+      // 10:00 Cairo, which is what every existing follow-up already means.
       next_follow_up_at: values.next_follow_up_date
-        ? new Date(`${values.next_follow_up_date}T10:00:00+02:00`).toISOString()
+        ? new Date(
+            `${values.next_follow_up_date}T${values.next_follow_up_time || '10:00'}:00+02:00`
+          ).toISOString()
         : null,
       lost_reason: values.status === 'lost' ? values.lost_reason || null : null,
       notes: values.notes || null,
+      // Only a manager may hand a record over; for everyone else the column is left out of the
+      // patch entirely, so editing a lead cannot silently clear its owner.
+      ...(canManageTenant(tenantRole) ? { owner_id: values.owner_id || null } : {}),
     };
+
+    const criteriaInput = {
+      projectId: null,
+      district: values.match_district || null,
+      unitType: values.match_unit_type || null,
+      budgetFromMinor: parseEgpToMinor(values.budget_from_egp),
+      budgetToMinor: parseEgpToMinor(values.budget_to_egp),
+      rooms: null,
+      note: null,
+    };
+    const hasCriteria =
+      criteriaInput.district !== null ||
+      criteriaInput.unitType !== null ||
+      criteriaInput.budgetFromMinor !== null ||
+      criteriaInput.budgetToMinor !== null;
 
     try {
       if (isEdit && id) {
         await updateMutation.mutateAsync({ id, patch: payload });
+        if (hasCriteria) {
+          await saveCriteria.mutateAsync(criteriaInput);
+        }
         if (customFields.length > 0) {
           await setCustomValuesRemote.mutateAsync({
             entity: 'lead',
@@ -232,6 +295,9 @@ export function LeadFormPage({ tenantRole }: { tenantRole: string | null }) {
         navigate(`/leads/${id}`);
       } else {
         const created = await createMutation.mutateAsync(payload);
+        if (hasCriteria) {
+          await saveMatchCriteria('lead', created.id, criteriaInput);
+        }
         if (customFields.length > 0) {
           await setCustomValuesRemote.mutateAsync({
             entity: 'lead',
@@ -284,6 +350,21 @@ export function LeadFormPage({ tenantRole }: { tenantRole: string | null }) {
             />
             <Input label={t.leads.companyNameLabel} {...register('company_name')} />
             <Input label={t.leads.jobTitleLabel} {...register('job_title')} />
+            {canManageTenant(tenantRole) ? (
+              <SearchableSelect
+                label={t.leads.ownerLabel}
+                value={watch('owner_id') ?? ''}
+                onChange={(value) => setValue('owner_id', value, { shouldDirty: true })}
+                help={t.form.helpOwner}
+                options={[
+                  { value: '', label: t.common.none },
+                  ...(teamQuery.data ?? []).map((member) => ({
+                    value: member.user_id,
+                    label: personName(member),
+                  })),
+                ]}
+              />
+            ) : null}
           </div>
         </div>
 
@@ -377,6 +458,12 @@ export function LeadFormPage({ tenantRole }: { tenantRole: string | null }) {
               value={watch('next_follow_up_date') ?? ''}
               onChange={(day) => setValue('next_follow_up_date', day, { shouldDirty: true })}
             />
+            <TimeField
+              label={t.leads.followUpTimeLabel}
+              name="next_follow_up_time"
+              value={watch('next_follow_up_time') ?? ''}
+              onChange={(time) => setValue('next_follow_up_time', time, { shouldDirty: true })}
+            />
           </div>
 
           {statusVal === 'lost' ? (
@@ -387,6 +474,44 @@ export function LeadFormPage({ tenantRole }: { tenantRole: string | null }) {
               {...register('lost_reason')}
             />
           ) : null}
+
+          <div className="space-y-4">
+            <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-blue-600">
+              {t.form.criteriaSection}
+            </h3>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <SearchableSelect
+                label={t.leads.cityLabel}
+                value={watch('match_district') ?? ''}
+                onChange={(value) => setValue('match_district', value, { shouldDirty: true })}
+                options={withCurrent(
+                  [{ value: '', label: t.common.none }, ...CITY_OPTIONS],
+                  watch('match_district') ?? ''
+                )}
+              />
+              <SearchableSelect
+                label={t.units.typeLabel}
+                value={watch('match_unit_type') ?? ''}
+                onChange={(value) => setValue('match_unit_type', value, { shouldDirty: true })}
+                options={withCurrent(
+                  [{ value: '', label: t.common.none }, ...UNIT_TYPE_OPTIONS],
+                  watch('match_unit_type') ?? ''
+                )}
+              />
+              <MoneyField
+                label={t.leads.budgetFromLabel}
+                name="budget_from_egp"
+                value={watch('budget_from_egp') ?? ''}
+                onChange={(value) => setValue('budget_from_egp', value, { shouldDirty: true })}
+              />
+              <MoneyField
+                label={t.leads.budgetToLabel}
+                name="budget_to_egp"
+                value={watch('budget_to_egp') ?? ''}
+                onChange={(value) => setValue('budget_to_egp', value, { shouldDirty: true })}
+              />
+            </div>
+          </div>
 
           <Textarea label={t.leads.notesLabel} rows={3} {...register('notes')} />
         </div>

@@ -26,6 +26,9 @@ import { useCompaniesQuery } from '../../features/companies/queries';
 import { useContactsQuery } from '../../features/contacts/queries';
 import { useLeadsQuery } from '../../features/leads/queries';
 import { useProjectsQuery } from '../../features/projects/queries';
+import { useUnitsQuery } from '../../features/units/queries';
+import { useBrokersQuery } from '../../features/brokers/queries';
+import { usePaymentPlanQuery } from '../../features/paymentPlans/queries';
 import { useDealCommissionQuery } from '../../features/commissions/queries';
 import {
   useCreateCommissionMutation,
@@ -56,12 +59,20 @@ function withCurrent(options: readonly SelectOption[], value: string): SelectOpt
 
 const dealFormSchema = z.object({
   title: z.string().trim().min(1, t.validation.required).max(180),
+  // A deal worth nothing is not a deal: it lands in the forecast, the pipeline total and the
+  // commission maths as a real number. The field refuses an empty value instead of writing 0.
   amount_egp: z
     .string()
     .trim()
-    .refine((v) => v === '' || (Number.isFinite(Number(v)) && Number(v) >= 0), {
+    .min(1, t.validation.required)
+    .refine((v) => Number.isFinite(Number(v)) && Number(v) > 0, {
       message: t.validation.invalidAmount,
     }),
+  unit_id: z.string(),
+  broker_id: z.string(),
+  broker_commission_type: z.string(),
+  broker_commission_percent: z.string(),
+  broker_commission_egp: z.string(),
   stage_id: z.string().min(1, t.validation.required),
   priority: z.string(),
   company_id: z.string(),
@@ -89,6 +100,9 @@ export function DealFormPage({ currentUserId }: { currentUserId: string | null }
   const projectsQuery = useProjectsQuery();
   const teamQuery = useTeamQuery();
   const commissionQuery = useDealCommissionQuery(id);
+  const unitsQuery = useUnitsQuery();
+  const brokersQuery = useBrokersQuery();
+  const paymentPlanQuery = usePaymentPlanQuery(id);
   const createCommission = useCreateCommissionMutation();
   const saveCommissionShares = useSaveCommissionSharesMutation();
   const [commissionProject, setCommissionProject] = useState('');
@@ -124,6 +138,11 @@ export function DealFormPage({ currentUserId }: { currentUserId: string | null }
     defaultValues: {
       title: '',
       amount_egp: '',
+      unit_id: searchParams.get('unitId') ?? '',
+      broker_id: '',
+      broker_commission_type: 'percent',
+      broker_commission_percent: '',
+      broker_commission_egp: '',
       stage_id: searchParams.get('stageId') ?? '',
       priority: 'medium',
       company_id: searchParams.get('companyId') ?? '',
@@ -148,6 +167,14 @@ export function DealFormPage({ currentUserId }: { currentUserId: string | null }
     reset({
       title: d.title,
       amount_egp: minorToEgpInput(d.amount_minor),
+      unit_id: d.unit_id ?? '',
+      broker_id: d.broker_id ?? '',
+      broker_commission_type: d.broker_commission_type ?? 'percent',
+      broker_commission_percent:
+        d.broker_commission_percent === null || d.broker_commission_percent === undefined
+          ? ''
+          : String(d.broker_commission_percent),
+      broker_commission_egp: minorToEgpInput(d.broker_commission_minor),
       stage_id: d.stage_id,
       priority: d.priority,
       company_id: d.company_id ?? '',
@@ -192,6 +219,15 @@ export function DealFormPage({ currentUserId }: { currentUserId: string | null }
   const companyVal = watch('company_id');
   const contactVal = watch('contact_id');
   const leadVal = watch('lead_id');
+  const unitVal = watch('unit_id') ?? '';
+  const brokerVal = watch('broker_id') ?? '';
+  const brokerTypeVal = watch('broker_commission_type') ?? 'percent';
+  const unitProjectName =
+    (projectsQuery.data ?? []).find(
+      (project) =>
+        project.id ===
+        (unitsQuery.data ?? []).find((unit) => unit.id === unitVal)?.project_id
+    )?.name ?? '';
   const selectedStage = stages.find((s) => s.id === stageVal);
 
   const stageOptions = stages.map((s) => ({
@@ -209,6 +245,23 @@ export function DealFormPage({ currentUserId }: { currentUserId: string | null }
     { value: '', label: t.common.none },
     ...(contactsQuery.data ?? []).map((c) => ({ value: c.id, label: c.name })),
   ];
+  const unitOptions = [
+    { value: '', label: t.common.none },
+    ...(unitsQuery.data ?? []).map((unit) => ({
+      value: unit.id,
+      label: unit.code,
+      sublabel:
+        (projectsQuery.data ?? []).find((project) => project.id === unit.project_id)?.name ?? '',
+    })),
+  ];
+  const brokerOptions = [
+    { value: '', label: t.common.none },
+    ...(brokersQuery.data ?? []).map((broker) => ({
+      value: broker.id,
+      label: broker.name,
+      sublabel: broker.company_name ?? '',
+    })),
+  ];
   const leadOptions = [
     { value: '', label: t.common.none },
     ...(leadsQuery.data ?? []).map((l) => ({ value: l.id, label: l.name })),
@@ -223,6 +276,17 @@ export function DealFormPage({ currentUserId }: { currentUserId: string | null }
     const payload = {
       title: values.title.trim(),
       amount_minor: parseEgpToMinor(values.amount_egp) ?? 0,
+      unit_id: values.unit_id || null,
+      broker_id: values.broker_id || null,
+      broker_commission_type: values.broker_id ? values.broker_commission_type : null,
+      broker_commission_percent:
+        values.broker_id && values.broker_commission_type === 'percent'
+          ? Number(values.broker_commission_percent) || null
+          : null,
+      broker_commission_minor:
+        values.broker_id && values.broker_commission_type === 'amount'
+          ? parseEgpToMinor(values.broker_commission_egp)
+          : null,
       stage_id: values.stage_id,
       priority: values.priority || 'medium',
       company_id: values.company_id || null,
@@ -364,6 +428,21 @@ export function DealFormPage({ currentUserId }: { currentUserId: string | null }
               onChange={(v) => setValue('lead_id', v)}
               options={withCurrent(leadOptions, leadVal)}
             />
+            <SearchableSelect
+              label={t.deals.unitLabel}
+              value={unitVal}
+              onChange={(v) => setValue('unit_id', v, { shouldDirty: true })}
+              options={withCurrent(unitOptions, unitVal)}
+              help={unitProjectName ? `${t.deals.projectOfUnitLabel}: ${unitProjectName}` : undefined}
+            />
+            <Input
+              label={t.deals.probabilityLabel}
+              dir="ltr"
+              readOnly
+              value={selectedStage ? String(selectedStage.probability) : ''}
+              suffix={t.common.percentUnit}
+              help={t.deals.stageLabel}
+            />
           </div>
         </div>
 
@@ -388,6 +467,82 @@ export function DealFormPage({ currentUserId }: { currentUserId: string | null }
             ) : null}
           </div>
           <Textarea label={t.deals.notesLabel} rows={3} {...register('notes')} />
+        </div>
+
+        <div className="space-y-4">
+          <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-blue-600">
+            {t.deals.brokerLabel}
+          </h3>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <SearchableSelect
+              label={t.deals.brokerLabel}
+              value={brokerVal}
+              onChange={(v) => setValue('broker_id', v, { shouldDirty: true })}
+              options={withCurrent(brokerOptions, brokerVal)}
+            />
+            <SearchableSelect
+              label={t.deals.brokerCommissionTypeLabel}
+              value={brokerTypeVal}
+              onChange={(v) =>
+                setValue('broker_commission_type', v, { shouldDirty: true })
+              }
+              options={[
+                { value: 'percent', label: t.common.percentUnit },
+                { value: 'amount', label: t.common.egpUnit },
+              ]}
+              disabled={!brokerVal}
+            />
+            {brokerTypeVal === 'amount' ? (
+              <MoneyField
+                label={t.deals.brokerCommissionAmountLabel}
+                name="broker_commission_egp"
+                value={watch('broker_commission_egp') ?? ''}
+                onChange={(value) =>
+                  setValue('broker_commission_egp', value, { shouldDirty: true })
+                }
+                disabled={!brokerVal}
+              />
+            ) : (
+              <Input
+                label={t.deals.brokerCommissionPercentLabel}
+                dir="ltr"
+                type="text"
+                inputMode="decimal"
+                suffix={t.common.percentUnit}
+                value={watch('broker_commission_percent') ?? ''}
+                onChange={(event) =>
+                  setValue('broker_commission_percent', event.target.value, {
+                    shouldDirty: true,
+                  })
+                }
+                disabled={!brokerVal}
+              />
+            )}
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-blue-600">
+            {t.deals.paymentPlanLabel}
+          </h3>
+          {paymentPlanQuery.data ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-100 bg-blue-50/50 p-3">
+              <p className="text-xs font-semibold text-slate-900">
+                {formatMoneyEGP(paymentPlanQuery.data.total_minor)} —{' '}
+                {paymentPlanQuery.data.installments_count}
+              </p>
+              {isEdit && id ? (
+                <Link
+                  to={`/deals/${id}/payment-plan`}
+                  className="text-[11px] font-medium text-blue-700 hover:underline"
+                >
+                  {t.deals.paymentPlanOpen}
+                </Link>
+              ) : null}
+            </div>
+          ) : (
+            <p className="text-xs text-slate-500">{t.deals.paymentPlanNone}</p>
+          )}
         </div>
 
         <div className="space-y-4">

@@ -636,3 +636,21 @@ Gates run: `tsc --noEmit` clean, `check:arabic` clean, `eslint src` 0 errors and
 warnings, 752 of 752 unit tests pass. Not run: `supabase test db` (needs Docker, which this
 environment lacks) and `npm run test:e2e`. Not done: pushing (no credentials), the other screens,
 and every field that needs a new column.
+
+## Phase 3: the columns that existed and the forms did not show (2026-12-23)
+
+No schema change. Every field below already existed in the database; the work is surfacing it
+through the access rules that were already in place.
+
+- **Leads**: `owner_id` as an assignee picker for owner/admin (a rep is never shown it, so a
+  record cannot be moved out of their own RLS scope by editing it), and the follow-up is now a
+  day and an hour together instead of a day with 10:00 baked in. The lead's `match_criteria` row
+  (district, unit type, budget from/to) is read on edit and written on save through the existing
+  `match_criteria` policies, which already grant select/insert/update to authenticated.
+- **Deals**: `unit_id` with the project it belongs to shown as the field's help line, `broker_id`
+  with `broker_commission_type` / `_percent` / `_minor`, the payment plan summarised with a link to
+  its existing screen, and the stage's `probability` shown read-only. The amount is now required:
+  an empty amount used to save as a deal worth 0 EGP through `?? 0`.
+- **Projects**: `commission_rate_bp` as a percentage field, converted with the commissions helper.
+- **Contacts and companies**: `owner_id` picker for owner/admin. A contact has no address column,
+  so none was invented.

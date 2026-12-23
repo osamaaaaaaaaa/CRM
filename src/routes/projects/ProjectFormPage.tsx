@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { t } from '../../i18n';
+import { bpToPercent, percentToBp } from '../../features/commissions/split';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { zodResolver } from '../../lib/zodResolver';
 import { useProjectQuery } from '../../features/projects/queries';
@@ -19,6 +20,7 @@ import { ArrowBackIcon } from '../../components/ui/Icons';
 import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui/StateView';
 
 const projectSchema = z.object({
+  commission_rate_percent: z.string(),
   name: z.string().trim().min(1, t.validation.required).max(160),
   developer: z.string().trim(),
   location: z.string().trim(),
@@ -54,6 +56,7 @@ export function ProjectFormPage({ tenantId }: { tenantId: string }) {
       developer: '',
       location: '',
       start_date: '',
+      commission_rate_percent: '',
       description: '',
       cover_path: null,
     },
@@ -67,6 +70,7 @@ export function ProjectFormPage({ tenantId }: { tenantId: string }) {
       developer: project.developer ?? '',
       location: project.location ?? '',
       start_date: project.start_date ?? '',
+      commission_rate_percent: bpToPercent(project.commission_rate_bp),
       description: project.description ?? '',
       cover_path: project.cover_path,
     });
@@ -93,6 +97,7 @@ export function ProjectFormPage({ tenantId }: { tenantId: string }) {
       developer: values.developer.trim() || null,
       location: values.location.trim() || null,
       start_date: values.start_date || null,
+      commission_rate_bp: percentToBp(values.commission_rate_percent) ?? 0,
       description: values.description.trim() || null,
       cover_path: values.cover_path,
     };
@@ -162,6 +167,17 @@ export function ProjectFormPage({ tenantId }: { tenantId: string }) {
               label={t.projects.startDateLabel}
               value={watch('start_date')}
               onChange={(day) => setValue('start_date', day, { shouldDirty: true })}
+            />
+            <Input
+              label={t.projects.commissionRateLabel}
+              dir="ltr"
+              type="text"
+              inputMode="decimal"
+              suffix={t.common.percentUnit}
+              value={watch('commission_rate_percent') ?? ''}
+              onChange={(event) =>
+                setValue('commission_rate_percent', event.target.value, { shouldDirty: true })
+              }
             />
           </div>
           <Textarea label={t.projects.descriptionLabel} rows={4} {...register('description')} />
