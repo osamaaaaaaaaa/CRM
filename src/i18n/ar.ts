@@ -3646,6 +3646,7 @@ export const ar = {
       saveButton: 'حفظ',
       cancelButton: 'إلغاء',
       deleteButton: 'حذف',
+      deleteConfirmTitle: 'حذف الوسيط',
       deleteConfirm: 'تحذف الوسيط؟ العمولات المسجلة على صفقاته هتفضل زي ما هي.',
       searchPlaceholder: 'ابحث باسم الوسيط أو الشركة أو الرقم',
       colName: 'الاسم',

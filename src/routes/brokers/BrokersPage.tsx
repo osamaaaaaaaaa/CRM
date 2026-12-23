@@ -2,15 +2,27 @@ import { useState } from 'react';
 import { t } from '../../i18n';
 import { PhoneField } from '../../components/ui/PhoneField';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
-import { formatMoneyEGP, formatPercent, parseEgpToMinor } from '../../lib/format';
+import { formatMoneyEGP, formatPercent } from '../../lib/format';
+import { toPhoneInput } from '../../lib/phone';
 import { useBrokersPageQuery } from '../../features/brokers/queries';
 import type { BrokerSort } from '../../features/brokers/api';
-import { useCreateBrokerMutation, useUpdateBrokerMutation } from '../../features/brokers/mutations';
+import {
+  useCreateBrokerMutation,
+  useDeleteBrokerMutation,
+  useUpdateBrokerMutation,
+} from '../../features/brokers/mutations';
+import {
+  brokerPayload,
+  brokerPhoneValid,
+  type BrokerFormValues,
+} from '../../features/brokers/form';
 import type { Broker } from '../../features/brokers/types';
 import { Button } from '../../components/ui/Button';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Input, Textarea } from '../../components/ui/Input';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { useToast } from '../../components/ui/useToast';
+import { TrashIcon } from '../../components/ui/Icons';
 import { DataTable, type Column } from '../../components/ui/table/DataTable';
 import { Pager } from '../../components/ui/table/Pager';
 import { SearchField } from '../../components/ui/table/SearchField';
@@ -34,9 +46,14 @@ export function BrokersPage() {
   });
   const createBroker = useCreateBrokerMutation();
   const updateBroker = useUpdateBrokerMutation();
+  const deleteBroker = useDeleteBrokerMutation();
   const { notify } = useToast();
   const [editing, setEditing] = useState<Broker | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  // The refusal the database raised, shown inside the dialog: the toast disappears after a few
+  // seconds, and a save that did not happen has to say so where the person is still looking.
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<Broker | null>(null);
 
   const rows = brokersQuery.data?.rows ?? [];
   const total = brokersQuery.data?.total ?? 0;
@@ -47,6 +64,24 @@ export function BrokersPage() {
     state.setPage,
     brokersQuery.isSuccess
   );
+
+  function openDialog(broker: Broker | null) {
+    setEditing(broker);
+    setSaveError(null);
+    setDialogOpen(true);
+  }
+
+  async function handleDelete() {
+    if (!deleting) return;
+    try {
+      await deleteBroker.mutateAsync(deleting.id);
+      notify(t.realEstate.brokers.deletedToast);
+    } catch (error) {
+      notify(mapErrorToArabic(error, 'save'));
+    } finally {
+      setDeleting(null);
+    }
+  }
 
   function commissionLine(broker: Broker): string {
     // A percentage carries the percent sign and an amount carries the currency, each written
@@ -104,16 +139,20 @@ export function BrokersPage() {
       header: t.common.actions,
       align: 'end',
       cell: (broker) => (
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => {
-            setEditing(broker);
-            setDialogOpen(true);
-          }}
-        >
-          {t.realEstate.brokers.editButton}
-        </Button>
+        <div className="inline-flex items-center gap-1">
+          <Button variant="secondary" size="sm" onClick={() => openDialog(broker)}>
+            {t.realEstate.brokers.editButton}
+          </Button>
+          <Button
+            variant="danger"
+            size="sm"
+            title={t.realEstate.brokers.deleteButton}
+            aria-label={t.realEstate.brokers.deleteButton}
+            onClick={() => setDeleting(broker)}
+          >
+            <TrashIcon />
+          </Button>
+        </div>
       ),
     },
   ];
@@ -127,14 +166,7 @@ export function BrokersPage() {
           <h2 className="text-base font-bold text-slate-900">{t.realEstate.brokers.title}</h2>
           <p className="text-xs text-slate-500">{t.realEstate.brokers.subtitle}</p>
         </div>
-        <Button
-          onClick={() => {
-            setEditing(null);
-            setDialogOpen(true);
-          }}
-        >
-          {t.realEstate.brokers.newButton}
-        </Button>
+        <Button onClick={() => openDialog(null)}>{t.realEstate.brokers.newButton}</Button>
       </div>
 
       <div className="crm-card grid grid-cols-1 gap-2.5 rounded-xl p-3 sm:grid-cols-2">
@@ -193,21 +225,11 @@ export function BrokersPage() {
         <BrokerDialog
           broker={editing}
           busy={createBroker.isPending || updateBroker.isPending}
+          error={saveError}
           onClose={() => setDialogOpen(false)}
           onSubmit={(values) => {
-            const payload = {
-              name: values.name.trim(),
-              phone: values.phone.trim() || null,
-              email: values.email.trim() || null,
-              company_name: values.company.trim() || null,
-              commission_type: values.commissionType,
-              commission_percent:
-                values.commissionType === 'percent' ? Number(values.percent) || 0 : null,
-              commission_amount_minor:
-                values.commissionType === 'amount' ? parseEgpToMinor(values.amount) : null,
-              notes: values.notes.trim() || null,
-              is_active: values.isActive,
-            };
+            const payload = brokerPayload(values);
+            setSaveError(null);
             const action = editing
               ? updateBroker
                   .mutateAsync({ id: editing.id, patch: payload })
@@ -217,11 +239,20 @@ export function BrokersPage() {
                   .then(() => notify(t.realEstate.brokers.createdToast));
             return action.then(
               () => setDialogOpen(false),
-              (error) => notify(mapErrorToArabic(error, 'save'))
+              (error) => setSaveError(mapErrorToArabic(error, 'save'))
             );
           }}
         />
       ) : null}
+
+      <ConfirmDialog
+        open={deleting !== null}
+        title={t.realEstate.brokers.deleteConfirmTitle}
+        message={t.realEstate.brokers.deleteConfirm}
+        isPending={deleteBroker.isPending}
+        onConfirm={() => void handleDelete()}
+        onCancel={() => setDeleting(null)}
+      />
     </section>
   );
 }
@@ -229,23 +260,16 @@ export function BrokersPage() {
 interface BrokerDialogProps {
   broker: Broker | null;
   busy: boolean;
+  error: string | null;
   onClose: () => void;
-  onSubmit: (values: {
-    name: string;
-    phone: string;
-    email: string;
-    company: string;
-    commissionType: string;
-    percent: string;
-    amount: string;
-    notes: string;
-    isActive: boolean;
-  }) => void;
+  onSubmit: (values: BrokerFormValues) => Promise<void> | void;
 }
 
-function BrokerDialog({ broker, busy, onClose, onSubmit }: BrokerDialogProps) {
+function BrokerDialog({ broker, busy, error, onClose, onSubmit }: BrokerDialogProps) {
   const [name, setName] = useState(broker?.name ?? '');
-  const [phone, setPhone] = useState(broker?.phone ?? '');
+  // The field shows the country and the local digits, so it opens on the local shape of what is
+  // stored rather than on `+20…`, which the person never typed.
+  const [phone, setPhone] = useState(toPhoneInput(broker?.phone));
   const [email, setEmail] = useState(broker?.email ?? '');
   const [company, setCompany] = useState(broker?.company_name ?? '');
   const [commissionType, setCommissionType] = useState(broker?.commission_type ?? 'percent');
@@ -255,6 +279,7 @@ function BrokerDialog({ broker, busy, onClose, onSubmit }: BrokerDialogProps) {
   );
   const [notes, setNotes] = useState(broker?.notes ?? '');
   const [isActive, setIsActive] = useState(broker?.is_active ?? true);
+  const phoneValid = brokerPhoneValid(phone);
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-0 sm:items-center sm:p-6">
@@ -278,6 +303,7 @@ function BrokerDialog({ broker, busy, onClose, onSubmit }: BrokerDialogProps) {
             name="broker_phone"
             value={phone}
             onChange={setPhone}
+            error={phoneValid ? undefined : t.validation.invalidPhone}
           />
           <Input
             label={t.realEstate.brokers.emailLabel}
@@ -333,12 +359,21 @@ function BrokerDialog({ broker, busy, onClose, onSubmit }: BrokerDialogProps) {
           <span>{t.realEstate.brokers.activeLabel}</span>
         </label>
 
+        {error ? (
+          <p
+            role="alert"
+            className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
+          >
+            {error}
+          </p>
+        ) : null}
+
         <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
           <Button variant="secondary" onClick={onClose}>
             {t.realEstate.brokers.cancelButton}
           </Button>
           <Button
-            disabled={busy || !name.trim()}
+            disabled={busy || !name.trim() || !phoneValid}
             onClick={() =>
               onSubmit({
                 name,

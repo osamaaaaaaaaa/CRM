@@ -679,3 +679,29 @@ Files: `src/features/brokers/commission.ts` (new, with `commission.test.ts`),
 Gates: `tsc --noEmit` clean; 757 unit tests pass (752 + 5 new); Arabic guard clean; eslint 0
 errors; prettier clean on every file this slice touched; production build ok
 (`dist/assets/index-BJpu-MGC.js`, 2,058,432 bytes).
+
+## Phase 3c: the broker's phone, the silent refusal, and the delete that did not exist (2026-12-23)
+
+No schema change.
+
+- **The broker form posted the local digits.** `PhoneField` showed «مصر +20» while the payload
+  carried `01012345678`, which `brokers_phone_check` refuses (`^\+[1-9][0-9]{7,14}$`), so the save
+  came back 400. The dialog now opens on `toPhoneInput(broker.phone)` and saves through
+  `brokerPayload`, which runs `phoneFromInput` — the same pair the lead, contact, company and
+  company-settings forms already used, and the only one of the five that was missing it.
+- **A refused save said nothing.** The dialog's error handler only raised a toast, which the
+  overlay and its own timeout hide. The refusal now lands in the dialog itself (`role="alert"`),
+  from `mapErrorToArabic(error, 'save')`, and `phone_check` joined the cause table so the sentence
+  names the phone instead of the generic «قيمة مش مسموحة». A phone the column cannot store is
+  refused at the field first, in both languages.
+- **Brokers could not be deleted.** The row now carries a danger button that opens the shared
+  `ConfirmDialog` with the copy that was already in the dictionary: the broker goes, the deals
+  that pointed at it keep their commission and lose the link (`on delete set null`). The delete
+  mutation and the RLS policy already existed; only the control was missing.
+
+Files: `src/features/brokers/form.ts` (new, with `form.test.ts`), `src/routes/brokers/BrokersPage.tsx`,
+`src/lib/errors.ts`, `src/lib/errors.test.ts`, `src/i18n/ar.ts`, `src/i18n/en.ts`, `docs/progress.md`.
+Gates: `tsc --noEmit` clean; 764 unit tests pass (757 + 7 new); Arabic guard clean; eslint 0
+errors (37 pre-existing warnings); prettier clean on every file this slice touched; production
+build ok (`dist/assets/index-Ta46PyDu.js`). Not run: `supabase test db` (no Docker) and
+`npm run test:e2e`. Proof in the test tenant: pending, see the report.

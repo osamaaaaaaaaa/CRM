@@ -3790,6 +3790,7 @@ export const en: Dict = {
       saveButton: 'Save',
       cancelButton: 'Cancel',
       deleteButton: 'Delete',
+      deleteConfirmTitle: 'Delete broker',
       deleteConfirm: 'Delete the broker? Commissions recorded on their deals stay as they are.',
       searchPlaceholder: 'Search by broker name, company or number',
       colName: 'Name',

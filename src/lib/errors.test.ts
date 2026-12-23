@@ -26,6 +26,16 @@ describe('mapErrorToArabic', () => {
   it('says a save was refused instead of saying the page failed to load', () => {
     expect(mapErrorToArabic(new Error('unexpected'), 'save')).toBe(t.errors.refusedSave);
     expect(mapErrorToArabic({ code: '23514' }, 'save')).toBe(t.errors.checkRefused);
+    // The broker form's own refusal: a phone the column cannot store says what to type.
+    expect(
+      mapErrorToArabic(
+        {
+          code: '23514',
+          message: 'new row for relation "brokers" violates check constraint "brokers_phone_check"',
+        },
+        'save'
+      )
+    ).toBe(t.validation.invalidPhone);
     expect(mapErrorToArabic({ code: '23503', message: 'violates foreign key constraint' })).toBe(
       t.errors.linkedRecord
     );

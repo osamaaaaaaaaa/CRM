@@ -80,6 +80,9 @@ const CAUSE_RULES: Array<[string, string]> = [
   ['stock_movement_is_immutable', t.inventory.errors.inUse],
   ['stock_receipt_needs_order', t.inventory.errors.inUse],
   ['stock_movement_needs_invoice', t.inventory.errors.inUse],
+  // Every phone column carries the same shape check. A refusal here is the number, not the
+  // record: it says what to type instead of leaving a save that looks like a dead button.
+  ['phone_check', t.validation.invalidPhone],
 
   // The rest of the messages the migrations raise, with their own sentence.
   ...Object.entries(t.errors.causes).map(([fragment, copy]): [string, string] => [fragment, copy]),
