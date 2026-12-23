@@ -4397,6 +4397,15 @@ export const en: Dict = {
     invalidAmount: 'Enter a valid amount (0 or more).',
     invalidProbability: 'The percentage must be between 0 and 100.',
   },
+  form: {
+    required: 'Required',
+    optional: 'Optional',
+    helpMoney: 'Type the number only; the separators are added for you.',
+    helpPhone: 'An Egyptian number like 01012345678, or an international one starting with +.',
+    countryEgypt: 'Egypt +20',
+    international: 'Intl',
+    selectRequired: 'Choose one from the list.',
+  },
   landing: {
     nav: {
       menu: 'Menu',

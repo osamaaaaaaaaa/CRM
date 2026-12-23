@@ -4231,6 +4231,15 @@ export const ar = {
     invalidAmount: 'أدخل قيمة مالية صحيحة (0 أو أكثر).',
     invalidProbability: 'النسبة يجب أن تكون بين 0 و 100.',
   },
+  form: {
+    required: 'مطلوب',
+    optional: 'اختياري',
+    helpMoney: 'اكتب الرقم بس، والفواصل بتتظبط لوحدها.',
+    helpPhone: 'رقم مصري زي 01012345678، أو رقم دولي يبدأ بـ +.',
+    countryEgypt: 'مصر +20',
+    international: 'دولي',
+    selectRequired: 'اختر من القائمة.',
+  },
   landing: {
     nav: {
       menu: 'القائمة',

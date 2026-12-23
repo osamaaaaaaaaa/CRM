@@ -19,6 +19,10 @@ interface SearchableSelectProps {
   error?: string;
   disabled?: boolean;
   className?: string;
+  /** Draws the required marker beside the label. */
+  required?: boolean;
+  /** One line of guidance under the control, replaced by the error when there is one. */
+  help?: string;
 }
 
 export function SearchableSelect({
@@ -31,6 +35,8 @@ export function SearchableSelect({
   error,
   disabled = false,
   className = '',
+  required = false,
+  help,
 }: SearchableSelectProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -85,9 +91,16 @@ export function SearchableSelect({
   return (
     <div ref={containerRef} className={`relative ${className}`}>
       {label ? (
-        <label className="mb-1.5 block text-xs font-medium text-slate-700 text-start">
-          {label}
-        </label>
+        <div className="mb-1.5 flex items-baseline justify-between gap-2">
+          <label className="block text-xs font-medium text-slate-700 text-start">
+            {label}
+            {required ? (
+              <span className="ms-1 font-bold text-rose-600" aria-hidden="true">
+                *
+              </span>
+            ) : null}
+          </label>
+        </div>
       ) : null}
 
       <button
@@ -97,9 +110,13 @@ export function SearchableSelect({
           setQuery('');
           setOpen((prev) => !prev);
         }}
-        className={`flex w-full items-center justify-between gap-2 rounded-md border border-slate-200 bg-white px-3 text-start shadow-2xs transition-all duration-150 hover:border-slate-300 focus:border-blue-500 focus:ring-3 focus:ring-blue-500/12 focus:outline-none disabled:bg-slate-50 disabled:opacity-60 cursor-pointer ${
-          size === 'sm' ? 'h-8 text-xs' : 'h-9 text-sm'
-        }`}
+        aria-required={required || undefined}
+        aria-invalid={error ? true : undefined}
+        className={`flex w-full items-center justify-between gap-2 rounded-md border bg-white px-3 text-start shadow-2xs transition-all duration-150 focus:ring-3 focus:outline-none disabled:bg-slate-50 disabled:opacity-60 cursor-pointer ${
+          error
+            ? 'border-rose-300 focus:border-rose-500 focus:ring-rose-500/12'
+            : 'border-slate-200 hover:border-slate-300 focus:border-blue-500 focus:ring-blue-500/12'
+        } ${size === 'sm' ? 'h-8 text-xs' : 'h-9 text-sm'}`}
       >
         <span className="flex items-center gap-2 min-w-0 truncate">
           {selected?.dotClass ? (
@@ -176,7 +193,13 @@ export function SearchableSelect({
         </div>
       ) : null}
 
-      {error ? <p className="mt-1 text-xs text-rose-600 text-start">{error}</p> : null}
+      {error ? (
+        <p className="mt-1 text-xs font-medium text-rose-600 text-start" role="alert">
+          {error}
+        </p>
+      ) : help ? (
+        <p className="mt-1 text-[11px] leading-relaxed text-slate-500 text-start">{help}</p>
+      ) : null}
     </div>
   );
 }
