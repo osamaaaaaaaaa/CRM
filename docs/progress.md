@@ -608,3 +608,31 @@ shapes match, the placeholders survive translation, and no Arabic is left in the
 - **Not verified**: anything on the owner's real workspace, and the migrations were not applied
   by this session; the owner approved them and they are applied by whoever holds the Supabase
   credential.
+
+## The field layer, and the lead and deal forms rebuilt on it (2026-12-23)
+
+Audit first, then the first slice of the fix. The audit compared every form against the schema
+(migrations plus `src/types/database.ts`) and the owner's market-standard field list, and put each
+field in one of three buckets: shown, in the database but hidden, or absent. Its report is a File;
+the missing-column list waits on the owner's approval and **no column was added**.
+
+- **`src/components/ui/Field.tsx`**: one shell for every control: label, required marker, control,
+  then either the help line or the error. `Input` and `Textarea` go through it; `SearchableSelect`
+  gained the same marker, help slot and error border. The marker is what makes "required" visible
+  before a submit, which no form had.
+- **`MoneyField`**: digits only, Arabic-Indic digits folded to Latin, separators drawn by the field
+  (`1,234,567.00`), plain string in and out, so nothing downstream parses a formatted value.
+- **`PhoneField`**: masked as it is typed, `Egypt +20` prefix, `+` form kept for international
+  numbers. The value the caller receives is still the digits it normalises with `normalizePhone`.
+- **`DayField`** (`DateField.tsx`): `type="date"` with the same `YYYY-MM-DD` contract as `DateField`.
+  Its drawn format follows the browser locale; the value never does.
+- **Both forms**: lead and deal rebuilt on the layer. Required markers on name, deal title, stage,
+  priority, and the lost reason when the stage is lost. Also fixed: a lead whose `source` or `city`
+  is not in the hardcoded option list used to render as an empty field while the value stayed set.
+- **Copy**: a `form` block in `ar.ts` and `en.ts`, so `i18n.test.ts` still proves the shapes match
+  and `check:arabic` stays clean.
+
+Gates run: `tsc --noEmit` clean, `check:arabic` clean, `eslint src` 0 errors and 37 pre-existing
+warnings, 752 of 752 unit tests pass. Not run: `supabase test db` (needs Docker, which this
+environment lacks) and `npm run test:e2e`. Not done: pushing (no credentials), the other screens,
+and every field that needs a new column.
