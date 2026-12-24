@@ -81,6 +81,20 @@ vi.mock('../../features/activities/queries', () => ({
   }),
 }));
 
+// The composer's voice path reaches the Supabase client through three modules; one stub
+// for the client keeps the log's own behaviour under test without a network or an env file.
+vi.mock('../../lib/supabase', () => ({
+  supabase: {},
+  supabaseUrl: 'https://test.supabase.co',
+  supabasePublishableKey: 'test-publishable-key',
+}));
+
+vi.mock('../../features/activities/voiceApi', () => ({
+  useVoiceNotesQuery: () => ({ data: {}, refetch: vi.fn() }),
+  uploadVoiceNote: vi.fn(),
+  removeVoiceNote: vi.fn(),
+}));
+
 vi.mock('../../features/activities/mutations', () => ({
   useAddNoteMutation: () => ({ mutateAsync: addNote, isPending: false }),
 }));
