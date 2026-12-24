@@ -748,3 +748,48 @@ Gates: `tsc --noEmit` clean; Arabic guard clean; eslint 0 errors (8 pre-existing
 warnings, none new); prettier clean on every file this slice touched; production build ok
 (`dist/assets/index-C44UyTLH.js`, 2,063,690 bytes, correct Supabase host once, the broken host
 zero times). Not run: `supabase test db` (no Docker here) and `npm run test:e2e`.
+
+## Phase 3d: a comment on a lead can be spoken (2026-12-24)
+
+No schema change.
+
+- **The box beside the log takes a recording.** `FollowUpLog` gained an optional `tenantId`; where
+  it is set (the lead page) the composer carries `VoiceNoteRecorder`: one press records, a second
+  stops, and `Or upload a clip` takes a file recorded elsewhere. The clip goes through the
+  `ai-assist` `transcribe` action the call log already uses — Gemini, Egyptian-Arabic prompt — and
+  the transcript lands in the box as editable text, so a wrong word is fixed before saving.
+- **The comment is still the record it was.** It is the same `activities` note row: author from
+  `created_by`, time from `created_at`, rendered by the same log. Nothing new to query.
+- **The audio is attached by name, not by a new column.** It is stored in the private
+  `call-recordings` bucket at `<tenant>/voice-notes/<kind>/<recordId>/<commentId>.<ext>` before the
+  row is inserted with that same id, so a note never points at audio that is not there; a refused
+  insert removes the object again. The log lists that one folder and shows a player on the entries
+  it finds. A transcription failure keeps the clip as a draft, saves it with the comment, and the
+  box says why instead of going silent.
+- **Limits**: five minutes, 12 MB (the transcriber's own ceiling). Both languages, `ar.ts` first.
+
+Files: `src/features/activities/voice.ts` (new, with `voice.test.ts`), `voiceApi.ts` (new),
+`src/components/activities/VoiceNoteRecorder.tsx` (new), `VoiceNotePlayer.tsx` (new),
+`src/components/activities/FollowUpLog.tsx`, `src/features/activities/note.ts`, `api.ts`,
+`src/components/ui/Icons.tsx`, `src/routes/leads/LeadDetailPage.tsx`, `src/i18n/ar.ts`,
+`src/i18n/en.ts`, `docs/progress.md`.
+
+Gates: `tsc --noEmit` clean; 777 unit tests pass (764 + 13 new); Arabic guard clean; eslint 0 errors
+(37 pre-existing warnings); prettier clean on every touched file; production build ok
+(`dist/assets/index-CM62le0a.js`, 2,070,154 bytes). Not run: `supabase test db` (no Docker) and
+`npm run test:e2e`.
+
+Known gap, not fixed here: deleting the lead (or the comment) leaves the audio object in the bucket.
+The call log removes its object with the row; a note has no delete control yet, so nothing calls
+that path for voice notes.
+
+Proof in the test tenant «شركة اختبار» on the live build: an 8-second Egyptian-Arabic clip came back
+as Arabic text in the box, the comment saved as a record with its author and time, and the audio
+object was read back from the bucket at the path the log points at.
+
+Follow-up on the same slice: the transcriber labels the speaker («المندوب:» / «Speaker:») because the
+prompt asks it to, and a dictation by one person is not a dialogue, so `stripSpeakerLabels` in
+`src/features/activities/voice.ts` drops a leading label and a trailing label left with nothing
+after it before the text reaches the box. Labels inside the body stay, where they mark a real second
+voice. `voice.ts` and `voice.test.ts` are on the Arabic-guard allow list for the label words, which
+are matched and removed rather than shown.

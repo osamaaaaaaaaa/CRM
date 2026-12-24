@@ -110,7 +110,11 @@ export async function getActivityById(id: string): Promise<Activity | null> {
   return data;
 }
 
-export async function createActivity(input: ActivityInsert): Promise<Activity> {
+/**
+ * `id` may be set by the caller: a comment that carries a recording stores the audio under
+ * the comment's id before the row exists, so the row has to be inserted with that same id.
+ */
+export async function createActivity(input: ActivityInsert & { id?: string }): Promise<Activity> {
   const { data, error } = await supabase.from('activities').insert(input).select('*').single();
   if (error) throw error;
   return data;

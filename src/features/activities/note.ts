@@ -16,16 +16,25 @@ export interface NoteTarget {
  * its first line as the subject, because `subject` is required and capped at 200 while
  * the box the person types in is not. Null when the box holds only whitespace, so the
  * caller does not have to test the text twice.
+ *
+ * `id` is set only for a comment that carries a recording: the audio is stored under that
+ * id before the row exists, so the row has to be the same one. `audioSubject` is the
+ * subject a recording-only comment takes when nobody typed anything.
  */
-export type NoteInput = ActivityInsert & { created_by?: string };
+export type NoteInput = ActivityInsert & { created_by?: string; id?: string };
 
-export function buildNoteInput(text: string, target: NoteTarget): NoteInput | null {
+export function buildNoteInput(
+  text: string,
+  target: NoteTarget,
+  audioSubject?: string
+): NoteInput | null {
   const body = text.trim();
-  if (!body) return null;
+  const subject = firstLine(body) || (audioSubject ?? '').trim();
+  if (!subject) return null;
   return {
     kind: 'note',
-    subject: firstLine(body),
-    description: body,
+    subject: subject.slice(0, NOTE_SUBJECT_MAX),
+    description: body || null,
     lead_id: target.leadId ?? null,
     deal_id: target.dealId ?? null,
     contact_id: target.contactId ?? null,

@@ -24,6 +24,8 @@ const ALLOWED = new Map([
   ['src/features/performance/weekly.ts', 'Arabic-Indic digit tables for reading numbers back'],
   ['src/features/invoices/api.ts', 'a reason string the database stores, not copy'],
   ['src/routes/platform/PlatformOverviewPage.tsx', 'a JSX comment, not a rendered string'],
+  ['src/features/activities/voice.ts', 'the speaker labels the transcriber emits; matched and removed, never shown'],
+  ['src/features/activities/voice.test.ts', 'the exact strings the transcriber returns, asserted on'],
 ]);
 
 const ARABIC = /[\u0600-\u06FF]/;
