@@ -15,6 +15,14 @@ import {
 } from '../../features/activities/note';
 import type { NoteTarget } from '../../features/activities/note';
 import { authorIndex, resolveAuthor } from '../../features/activities/authors';
+import { voiceNoteFolder } from '../../features/activities/voice';
+import {
+  removeVoiceNote,
+  uploadVoiceNote,
+  useVoiceNotesQuery,
+} from '../../features/activities/voiceApi';
+import { VoiceNotePlayer } from './VoiceNotePlayer';
+import { VoiceNoteRecorder, type VoiceDraft } from './VoiceNoteRecorder';
 import { useTeamQuery } from '../../features/team/queries';
 import { relativeDueLabel } from '../../features/reminders/relative';
 import { useNow } from '../../features/reminders/useNow';
@@ -37,6 +45,12 @@ export interface FollowUpLogProps {
   /** owner, admin, sales and support write; a viewer only reads. */
   canWrite: boolean;
   currentUserId: string | null;
+  /**
+   * The record's tenant, when the composer should offer a voice comment: the audio is stored
+   * under the tenant's folder, which is the prefix the bucket's policy checks. Left out where
+   * the record has no voice comment, and then the box is the plain text composer it was.
+   */
+  tenantId?: string | null;
   className?: string;
 }
 
@@ -53,6 +67,7 @@ export function FollowUpLog({
   fullLogHref,
   canWrite,
   currentUserId,
+  tenantId = null,
   className = '',
 }: FollowUpLogProps) {
   const activitiesQuery = useActivitiesQuery();
@@ -63,6 +78,11 @@ export function FollowUpLog({
 
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [voice, setVoice] = useState<VoiceDraft | null>(null);
+  const [savingVoice, setSavingVoice] = useState(false);
+
+  const voiceFolder = tenantId ? voiceNoteFolder(tenantId, kind, recordId) : null;
+  const voiceNotes = useVoiceNotesQuery(voiceFolder);
 
   const target: NoteTarget =
     kind === 'lead'
@@ -78,16 +98,42 @@ export function FollowUpLog({
   const days = useMemo(() => groupByDay(entries), [entries]);
   const authors = useMemo(() => authorIndex(teamQuery.data ?? []), [teamQuery.data]);
 
+  /**
+   * A comment with a recording goes up in two steps, in this order on purpose: the audio is
+   * stored under the comment's id first, then the note is inserted with that id. A refused
+   * insert takes the audio back out, and a refused upload leaves the draft in the box, so
+   * the recording is never lost and a note never points at audio that is not there.
+   */
   async function submit() {
-    const input = buildNoteInput(text, target);
-    if (!input || addNote.isPending) return;
+    const input = buildNoteInput(
+      text,
+      target,
+      voice ? t.followUp.voice.audioOnlySubject : undefined
+    );
+    if (!input || addNote.isPending || savingVoice) return;
     setError(null);
-    setText('');
+    const id = voice ? crypto.randomUUID() : undefined;
+    let uploaded: string | null = null;
+    setSavingVoice(Boolean(voice));
     try {
-      await addNote.mutateAsync({ ...input, created_by: currentUserId ?? undefined });
+      if (voice && id && voiceFolder) {
+        uploaded = await uploadVoiceNote({
+          folder: voiceFolder,
+          activityId: id,
+          blob: voice.blob,
+          mimeType: voice.mimeType,
+        });
+      }
+      await addNote.mutateAsync({ ...input, id, created_by: currentUserId ?? undefined });
+      setText('');
+      setVoice(null);
+      if (voiceFolder) void voiceNotes.refetch();
     } catch (caught) {
+      if (uploaded) await removeVoiceNote(uploaded).catch(() => undefined);
       setError(mapErrorToArabic(caught, 'save'));
       setText(input.description ?? '');
+    } finally {
+      setSavingVoice(false);
     }
   }
 
@@ -141,11 +187,29 @@ export function FollowUpLog({
             }}
             className="w-full resize-y rounded-md border border-slate-200 bg-white p-2.5 text-xs leading-relaxed text-slate-900 shadow-2xs transition-colors placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:ring-3 focus:ring-blue-500/12 focus:outline-none"
           />
+          {canWrite && voiceFolder ? (
+            <VoiceNoteRecorder
+              draft={voice}
+              onDraftChange={setVoice}
+              onTranscript={(transcript) =>
+                setText((current) =>
+                  current.trim() ? `${current.trim()}\n${transcript}` : transcript
+                )
+              }
+              disabled={addNote.isPending || savingVoice}
+            />
+          ) : null}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-slate-400">{t.followUp.composerHint}</p>
-            <Button type="submit" size="sm" disabled={!text.trim() || addNote.isPending}>
+            <Button
+              type="submit"
+              size="sm"
+              disabled={(!text.trim() && !voice) || addNote.isPending || savingVoice}
+            >
               <SendIcon />
-              {addNote.isPending ? t.followUp.composerSending : t.followUp.composerSend}
+              {addNote.isPending || savingVoice
+                ? t.followUp.composerSending
+                : t.followUp.composerSend}
             </Button>
           </div>
           {error ? <p className="text-xs font-medium text-rose-600">{error}</p> : null}
@@ -174,6 +238,7 @@ export function FollowUpLog({
                 {day.rows.map((entry) => {
                   const author = resolveAuthor(authors, entry.created_by, t.followUp.unknownAuthor);
                   const written = activityText(entry.subject, entry.description);
+                  const audioPath = voiceNotes.data?.[entry.id] ?? null;
                   return (
                     <li
                       key={entry.id}
@@ -209,6 +274,7 @@ export function FollowUpLog({
                         <p className="whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-600">
                           {written.body}
                         </p>
+                        {audioPath ? <VoiceNotePlayer path={audioPath} /> : null}
                         <span className="inline-flex items-center rounded-full border border-slate-200 bg-white px-2 py-0.5 text-xs font-medium text-slate-500">
                           {formatActivityKind(entry.kind)}
                         </span>

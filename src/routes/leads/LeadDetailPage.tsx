@@ -504,6 +504,7 @@ export function LeadDetailPage({
           subtitle={t.leads.logSubtitle}
           canWrite={canWriteFollowUp(tenantRole)}
           currentUserId={currentUserId}
+          tenantId={lead.tenant_id}
         />
 
         <aside className="space-y-4">

@@ -849,6 +849,40 @@ export function SendIcon({ className = 'w-3.5 h-3.5' }: IconProps) {
   );
 }
 
+export function MicIcon({ className = 'w-3.5 h-3.5' }: IconProps) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect x="9" y="3" width="6" height="11" rx="3" />
+      <path d="M5 11a7 7 0 0 0 14 0" />
+      <path d="M12 18v3" />
+    </svg>
+  );
+}
+
+export function StopIcon({ className = 'w-3.5 h-3.5' }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+      <rect x="6" y="6" width="12" height="12" rx="2" />
+    </svg>
+  );
+}
+
+export function PlayIcon({ className = 'w-3.5 h-3.5' }: IconProps) {
+  return (
+    <svg className={`${className} rtl:-scale-x-100`} viewBox="0 0 24 24" fill="currentColor">
+      <path d="M8 5.5v13l11-6.5z" />
+    </svg>
+  );
+}
+
 export function CloseIcon({ className = 'w-3.5 h-3.5' }: IconProps) {
   return (
     <svg
