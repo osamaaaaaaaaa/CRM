@@ -7,6 +7,7 @@ import {
   extensionForMime,
   recorderMime,
   recordingClock,
+  stripSpeakerLabels,
   voiceNoteFolder,
   voiceNotePath,
 } from './voice';
@@ -97,5 +98,34 @@ describe('buildNoteInput with a recording', () => {
   it('caps the subject at the column limit', () => {
     const input = buildNoteInput('x'.repeat(300), { leadId: 'l-1' });
     expect(input?.subject).toHaveLength(200);
+  });
+});
+
+describe('stripSpeakerLabels', () => {
+  it('drops the tag the transcriber puts in front of a dictation', () => {
+    expect(stripSpeakerLabels('المندوب: اتصلت بالعميل')).toBe('اتصلت بالعميل');
+    expect(stripSpeakerLabels('  [العميل]: عايز شقة  ')).toBe('عايز شقة');
+  });
+
+  it('drops an English tag too', () => {
+    expect(stripSpeakerLabels('Speaker: called the customer')).toBe('called the customer');
+    expect(stripSpeakerLabels('Rep: called')).toBe('called');
+    expect(stripSpeakerLabels('Sales rep : called')).toBe('called');
+  });
+
+  it('drops a trailing tag left with nothing after it', () => {
+    expect(stripSpeakerLabels('اتصلت بالعميل\nالعميل:')).toBe('اتصلت بالعميل');
+  });
+
+  it('keeps a tag inside the body, where it marks a real second voice', () => {
+    expect(stripSpeakerLabels('المندوب: أهلا\nالعميل: عايز شقة')).toBe('أهلا\nالعميل: عايز شقة');
+  });
+
+  it('never empties a transcript that is only a tag', () => {
+    expect(stripSpeakerLabels('المندوب:')).toBe('المندوب:');
+  });
+
+  it('leaves a transcript with no tag alone', () => {
+    expect(stripSpeakerLabels('اتصلت بالعميل')).toBe('اتصلت بالعميل');
   });
 });

@@ -743,3 +743,10 @@ that path for voice notes.
 Proof in the test tenant «شركة اختبار» on the live build: an 8-second Egyptian-Arabic clip came back
 as Arabic text in the box, the comment saved as a record with its author and time, and the audio
 object was read back from the bucket at the path the log points at.
+
+Follow-up on the same slice: the transcriber labels the speaker («المندوب:» / «Speaker:») because the
+prompt asks it to, and a dictation by one person is not a dialogue, so `stripSpeakerLabels` in
+`src/features/activities/voice.ts` drops a leading label and a trailing label left with nothing
+after it before the text reaches the box. Labels inside the body stay, where they mark a real second
+voice. `voice.ts` and `voice.test.ts` are on the Arabic-guard allow list for the label words, which
+are matched and removed rather than shown.

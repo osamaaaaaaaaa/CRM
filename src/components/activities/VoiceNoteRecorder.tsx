@@ -10,6 +10,7 @@ import {
   extensionForMime,
   recorderMime,
   recordingClock,
+  stripSpeakerLabels,
 } from '../../features/activities/voice';
 import { Button } from '../ui/Button';
 import { MicIcon, StopIcon } from '../ui/Icons';
@@ -108,7 +109,7 @@ export function VoiceNoteRecorder({
       });
       const base64 = await readAudioBase64(file);
       const result = await transcribeCallAudio(base64, mimeType);
-      const transcript = result.transcript.trim();
+      const transcript = stripSpeakerLabels(result.transcript);
       if (!transcript) {
         setTranscribeError(t.followUp.voice.noSpeech);
         setState('failed');

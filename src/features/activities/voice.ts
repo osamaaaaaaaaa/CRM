@@ -99,3 +99,53 @@ export function recordingClock(seconds: number): string {
   const rest = whole % 60;
   return `${minutes}:${String(rest).padStart(2, '0')}`;
 }
+
+/**
+ * The speaker labels the transcriber puts in front of a turn.
+ *
+ * These are data, not copy: they are matched and removed, never shown. The prompt asks for
+ * «المندوب:» / «العميل:» when it hears a dialogue, and English models answer with Speaker,
+ * Rep, Agent and the like. A comment dictated by one person is not a dialogue, so the label
+ * belongs to the transcriber, not to the note.
+ */
+const SPEAKER_LABELS = [
+  'المندوب',
+  'العميل',
+  'العميل المحتمل',
+  'الموظف',
+  'الوكيل',
+  'مندوب',
+  'عميل',
+  'speaker',
+  'rep',
+  'agent',
+  'customer',
+  'client',
+  'sales rep',
+  'sales',
+  'caller',
+];
+
+const LABEL_EDGE = '[\\s\\[\\]()]*';
+const COLON = '[\\s]*[:：]';
+
+function labelPattern(): string {
+  return SPEAKER_LABELS.join('|');
+}
+
+/**
+ * Drops the transcriber's speaker tag from the ends of a transcript.
+ *
+ * The first line loses a leading `label:`, and a trailing label left with nothing after it
+ * goes too. Labels inside the body stay: if two voices really were tagged, that is a
+ * dialogue and the tags carry meaning. A transcript that is nothing but a label comes back
+ * unchanged, so nothing is ever emptied out.
+ */
+export function stripSpeakerLabels(transcript: string): string {
+  const body = transcript.trim();
+  const labels = labelPattern();
+  const leading = new RegExp(`^${LABEL_EDGE}(?:${labels})${LABEL_EDGE}${COLON}\\s*`, 'i');
+  const trailing = new RegExp(`[\\r\\n]+${LABEL_EDGE}(?:${labels})${LABEL_EDGE}${COLON}\\s*$`, 'i');
+  const stripped = body.replace(leading, '').replace(trailing, '').trim();
+  return stripped === '' ? body : stripped;
+}
