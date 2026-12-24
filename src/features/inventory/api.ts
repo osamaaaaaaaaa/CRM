@@ -355,6 +355,17 @@ export async function receivePurchaseOrder(id: string): Promise<PurchaseOrder> {
 }
 
 export async function deletePurchaseOrder(id: string): Promise<void> {
+  // The lines carry a before-delete trigger that looks up their order and refuses when it
+  // cannot see one, so deleting the order first makes the cascade raise
+  // purchase_order_not_found (23503) and the order survives with no error the screen can
+  // show. The lines go first, while the order is still there and still a draft, and the
+  // order goes after them.
+  const { error: linesError } = await supabase
+    .from('purchase_order_lines')
+    .delete()
+    .eq('purchase_order_id', id);
+  if (linesError) throw linesError;
+
   const { error } = await supabase.from('purchase_orders').delete().eq('id', id);
   if (error) throw error;
 }

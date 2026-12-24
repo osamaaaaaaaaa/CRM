@@ -793,3 +793,26 @@ prompt asks it to, and a dictation by one person is not a dialogue, so `stripSpe
 after it before the text reaches the box. Labels inside the body stay, where they mark a real second
 voice. `voice.ts` and `voice.test.ts` are on the Arabic-guard allow list for the label words, which
 are matched and removed rather than shown.
+
+## Fix: a purchase order with lines could not be deleted (2026-12-24)
+
+Found while proving the form slice: Delete on PO-2026-0003 opened its confirmation, the
+confirmation closed, no toast and no error, and the row stayed.
+
+- **Cause.** `private.purchase_order_lines_before()` runs on every line delete and looks its
+  order up to copy the tenant and to refuse a line on an order that has left draft. Deleting
+  the order first cascades into that trigger, the parent is already gone, the lookup returns
+  null and the function raises `purchase_order_not_found` (23503). PostgREST surfaces it as a
+  refusal the screen swallows, so the order looked undeletable while the database was
+  answering.
+- **Fix.** `deletePurchaseOrder` deletes the order's lines first, while the order is still
+  there and still a draft, then deletes the order. No schema change; the trigger keeps its
+  rule that an approved order's lines stop moving.
+- **Proved live** on `assets/index-DYy5VcBr.js` in the test tenant: PO-2026-0003 deleted
+  through the UI's own Delete and confirmation, the screen returned to the list, the row and
+  its lines are gone (0 lines left), and the tenant is back to 2 purchase orders.
+
+Files: `src/features/inventory/api.ts`, `docs/progress.md`.
+Gates: `tsc --noEmit` clean, 85 files / 783 tests pass, Arabic guard clean, eslint 0 errors,
+prettier clean, build ok (`dist/assets/index-DYy5VcBr.js`, 2,074,738 bytes, correct host once,
+broken host zero).
