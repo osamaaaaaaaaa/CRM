@@ -6,7 +6,11 @@ import { t } from '../../i18n';
 import { MomentField } from '../../components/ui/DateField';
 import { canWriteBusiness } from '../../features/auth/permissions';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
-import { ACTIVITY_KIND_OPTIONS, PRIORITY_OPTIONS } from '../../lib/options';
+import {
+  ACTIVITY_KIND_OPTIONS,
+  ACTIVITY_OUTCOME_OPTIONS,
+  PRIORITY_OPTIONS,
+} from '../../lib/options';
 import { zodResolver } from '../../lib/zodResolver';
 import { useActivityQuery } from '../../features/activities/queries';
 import {
@@ -20,6 +24,8 @@ import { useCompaniesQuery } from '../../features/companies/queries';
 import { Button } from '../../components/ui/Button';
 import { Input, Textarea } from '../../components/ui/Input';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
+import { useTeamQuery } from '../../features/team/queries';
+import { personName } from '../../features/team/names';
 import { useToast } from '../../components/ui/useToast';
 import { ArrowBackIcon } from '../../components/ui/Icons';
 import { ErrorState, LoadingState, NoPermissionState } from '../../components/ui/StateView';
@@ -30,6 +36,8 @@ const activitySchema = z.object({
   description: z.string().trim(),
   due_datetime: z.string(),
   priority: z.string(),
+  assigned_to: z.string(),
+  outcome: z.string(),
   is_completed: z.boolean(),
   lead_id: z.string(),
   deal_id: z.string(),
@@ -47,6 +55,7 @@ export function ActivityFormPage({ tenantRole }: { tenantRole: string | null }) 
   const { notify } = useToast();
 
   const activityQuery = useActivityQuery(id);
+  const teamQuery = useTeamQuery();
   const leadsQuery = useLeadsQuery();
   const dealsQuery = useDealsQuery();
   const contactsQuery = useContactsQuery();
@@ -71,6 +80,8 @@ export function ActivityFormPage({ tenantRole }: { tenantRole: string | null }) 
       description: '',
       due_datetime: '',
       priority: 'medium',
+      assigned_to: '',
+      outcome: '',
       is_completed: false,
       lead_id: searchParams.get('leadId') ?? '',
       deal_id: searchParams.get('dealId') ?? '',
@@ -88,6 +99,8 @@ export function ActivityFormPage({ tenantRole }: { tenantRole: string | null }) 
       description: a.description ?? '',
       due_datetime: a.due_at ?? '',
       priority: a.priority,
+      assigned_to: a.assigned_to ?? '',
+      outcome: a.outcome ?? '',
       is_completed: Boolean(a.completed_at),
       lead_id: a.lead_id ?? '',
       deal_id: a.deal_id ?? '',
@@ -139,6 +152,8 @@ export function ActivityFormPage({ tenantRole }: { tenantRole: string | null }) 
       description: values.description || null,
       due_at: values.due_datetime || null,
       priority: values.priority || 'medium',
+      assigned_to: values.assigned_to || null,
+      outcome: values.outcome || null,
       completed_at: values.is_completed ? new Date().toISOString() : null,
       lead_id: values.lead_id || null,
       deal_id: values.deal_id || null,
@@ -194,19 +209,29 @@ export function ActivityFormPage({ tenantRole }: { tenantRole: string | null }) 
             <div className="sm:col-span-2">
               <Input
                 label={t.activities.subjectLabel}
+                required
                 error={errors.subject?.message}
                 {...register('subject')}
               />
             </div>
           </div>
           <Textarea label={t.activities.descriptionLabel} rows={3} {...register('description')} />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <SearchableSelect
+              label={t.activities.outcomeLabel}
+              value={watch('outcome')}
+              onChange={(v) => setValue('outcome', v, { shouldDirty: true })}
+              options={ACTIVITY_OUTCOME_OPTIONS}
+              help={t.activities.outcomeHint}
+            />
+          </div>
         </div>
 
         <div className="space-y-4">
           <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-blue-600">
             {t.activities.sectionSchedule}
           </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <MomentField
               label={t.activities.dueAtLabel}
               value={dueAtIso}
@@ -217,6 +242,19 @@ export function ActivityFormPage({ tenantRole }: { tenantRole: string | null }) 
               value={watch('priority')}
               onChange={(v) => setValue('priority', v)}
               options={PRIORITY_OPTIONS}
+            />
+            <SearchableSelect
+              label={t.activities.assignedLabel}
+              value={watch('assigned_to')}
+              onChange={(v) => setValue('assigned_to', v, { shouldDirty: true })}
+              options={[
+                { value: '', label: t.common.none },
+                ...(teamQuery.data ?? []).map((member) => ({
+                  value: member.user_id,
+                  label: personName(member),
+                })),
+              ]}
+              help={t.form.helpOwner}
             />
           </div>
 

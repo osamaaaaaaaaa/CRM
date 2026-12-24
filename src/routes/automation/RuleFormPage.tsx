@@ -20,6 +20,7 @@ import type { TeamMember } from '../../features/team/types';
 import { personName } from '../../features/team/names';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
+import { MoneyField } from '../../components/ui/MoneyField';
 import { SearchableSelect, type SelectOption } from '../../components/ui/SearchableSelect';
 import { useToast } from '../../components/ui/useToast';
 import { ArrowBackIcon } from '../../components/ui/Icons';
@@ -168,6 +169,7 @@ function RuleFormBody({ existing, stages, members }: RuleFormBodyProps) {
   const existingCondition = existing?.condition ?? null;
 
   const [name, setName] = useState(existing?.name ?? '');
+  const [isActive, setIsActive] = useState(existing?.isActive ?? true);
   const [triggerType, setTriggerType] = useState<RuleTriggerType>(
     existing?.triggerType ?? 'deal_stage'
   );
@@ -280,7 +282,7 @@ function RuleFormBody({ existing, stages, members }: RuleFormBodyProps) {
   const previewRule: AutomationRule = {
     id: existing?.id ?? 'preview',
     name: name.trim(),
-    isActive: existing?.isActive ?? true,
+    isActive,
     triggerType,
     triggerStageId: triggerType === 'deal_stage' ? stageId || null : null,
     condition: toCondition(),
@@ -330,6 +332,7 @@ function RuleFormBody({ existing, stages, members }: RuleFormBodyProps) {
     // the parsed shape the app works with and the column type the generated types declare.
     const payload = {
       name: name.trim(),
+      is_active: isActive,
       trigger_type: triggerType,
       trigger_stage_id: triggerType === 'deal_stage' ? stageId : null,
       condition: condition === null ? null : (condition as unknown as Json),
@@ -374,6 +377,16 @@ function RuleFormBody({ existing, stages, members }: RuleFormBodyProps) {
           maxLength={120}
         />
 
+        <label className="inline-flex items-center gap-2.5 text-xs font-medium text-slate-700 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={isActive}
+            onChange={(event) => setIsActive(event.target.checked)}
+            className="h-4 w-4 appearance-none rounded border border-slate-300 bg-white checked:border-emerald-600 checked:bg-emerald-600"
+          />
+          <span>{t.automation.form.activeLabel}</span>
+        </label>
+
         <div className="grid gap-4 sm:grid-cols-2">
           <SearchableSelect
             label={t.automation.form.triggerLabel}
@@ -411,12 +424,10 @@ function RuleFormBody({ existing, stages, members }: RuleFormBodyProps) {
           />
 
           {conditionKind === 'deal_amount_at_least' ? (
-            <Input
+            <MoneyField
               label={t.automation.form.amountLabel}
-              name="amount"
-              inputMode="decimal"
               value={amount}
-              onChange={(event) => setAmount(event.target.value)}
+              onChange={setAmount}
               error={errors.condition}
             />
           ) : null}

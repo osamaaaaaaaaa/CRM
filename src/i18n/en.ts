@@ -1458,6 +1458,11 @@ export const en: Dict = {
       out: 'Out',
     },
     inactiveBadge: 'Inactive',
+    sections: {
+      identity: '1. The item',
+      prices: '2. Prices and reorder level',
+      status: '3. Status and notes',
+    },
     fields: {
       codeLabel: 'Item code (SKU)',
       nameLabel: 'Item name',
@@ -1728,6 +1733,7 @@ export const en: Dict = {
     notFound: 'The invoice does not exist or you are not allowed to see it.',
     paidAtLabel: 'Collection date',
     dealLabel: 'Deal',
+    ownerLabel: 'Owner',
     quotationLabel: 'Quotation',
     linkedQuotation: 'From the quotation',
     noDealHint: 'This invoice is not linked to a deal.',
@@ -1979,6 +1985,7 @@ export const en: Dict = {
     convertNeedsDealHint:
       'This quotation is not linked to a deal. Link it to a deal first so the chain continues to the invoice.',
     convertNeedsLinesHint: 'The quotation has no valued lines, so add lines before converting.',
+    ownerLabel: 'Owner',
     dealLabel: 'Deal',
     dealPlaceholder: 'Choose the deal',
     dealRequired: 'Choose the deal this quotation belongs to.',
@@ -2154,6 +2161,19 @@ export const en: Dict = {
     linkedRecordLabel: 'On',
     deleteConfirmTitle: 'Delete activity',
     deleteConfirmMessage: 'Delete this activity from the record?',
+    assignedLabel: 'Assigned to',
+    outcomeLabel: 'Outcome',
+    outcomeHint:
+      'This is what the dormant-lead check reads: an answered call or a callback counts as contact.',
+    outcomes: {
+      answered: 'Answered',
+      no_answer: 'No answer',
+      busy: 'Busy',
+      wrong_number: 'Wrong number',
+      callback: 'Callback requested',
+      meeting: 'Meeting held',
+      not_interested: 'Not interested',
+    },
     kinds: {
       call: 'Phone call',
       whatsapp: 'WhatsApp message',
@@ -3588,6 +3608,7 @@ export const en: Dict = {
       reminderDaysLabel: 'After how many days',
       memberLabel: 'Sales rep',
       targetStageLabel: 'New stage',
+      activeLabel: 'Rule is active',
       previewLabel: 'The rule in words',
       previewIncomplete: 'Complete the choices so the rule reads in full.',
       save: 'Save the rule',

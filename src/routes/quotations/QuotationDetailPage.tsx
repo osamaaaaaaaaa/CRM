@@ -132,6 +132,7 @@ export function QuotationDetailPage() {
           company_id: quotation.company_id,
           contact_id: quotation.contact_id,
           deal_id: dealDraft,
+          owner_id: quotation.owner_id,
           issue_date: quotation.issue_date,
           valid_until: quotation.valid_until,
           discount_minor: quotation.discount_minor,

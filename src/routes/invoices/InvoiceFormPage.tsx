@@ -8,6 +8,9 @@ import { formatMoneyEGP, minorToEgpInput, parseEgpToMinor } from '../../lib/form
 import { fillTemplate } from '../../lib/template';
 import { zodResolver } from '../../lib/zodResolver';
 import { useActiveTenantQuery } from '../../features/settings/api';
+import { canManageTenant } from '../../features/auth/permissions';
+import { useTeamQuery } from '../../features/team/queries';
+import { personName } from '../../features/team/names';
 import { useCompaniesQuery } from '../../features/companies/queries';
 import { useContactsQuery } from '../../features/contacts/queries';
 import { useDealsQuery } from '../../features/deals/queries';
@@ -28,6 +31,7 @@ import { todayInCairo } from '../../features/invoices/status';
 import type { InvoiceInput, InvoiceLineInput } from '../../features/invoices/types';
 import { Button } from '../../components/ui/Button';
 import { Input, Textarea } from '../../components/ui/Input';
+import { MoneyField } from '../../components/ui/MoneyField';
 import { DateField } from '../../components/ui/DateField';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { useToast } from '../../components/ui/useToast';
@@ -38,6 +42,7 @@ const invoiceFormSchema = z.object({
   company_id: z.string(),
   contact_id: z.string(),
   deal_id: z.string(),
+  owner_id: z.string(),
   buyer_name: z.string().trim().min(1, t.invoices.errorBuyer).max(200),
   buyer_tax_number: z.string().trim(),
   buyer_address: z.string().trim(),
@@ -77,7 +82,7 @@ function addDays(isoDate: string, days: number): string {
   return base.toISOString().slice(0, 10);
 }
 
-export function InvoiceFormPage() {
+export function InvoiceFormPage({ tenantRole }: { tenantRole: string | null }) {
   const { id } = useParams<{ id?: string }>();
   const [searchParams] = useSearchParams();
   const isEdit = Boolean(id);
@@ -85,6 +90,7 @@ export function InvoiceFormPage() {
   const { notify } = useToast();
 
   const tenantQuery = useActiveTenantQuery();
+  const teamQuery = useTeamQuery();
   const companiesQuery = useCompaniesQuery();
   const contactsQuery = useContactsQuery();
   const dealsQuery = useDealsQuery();
@@ -115,6 +121,7 @@ export function InvoiceFormPage() {
       company_id: searchParams.get('companyId') ?? '',
       contact_id: searchParams.get('contactId') ?? '',
       deal_id: searchParams.get('dealId') ?? '',
+      owner_id: '',
       buyer_name: '',
       buyer_tax_number: '',
       buyer_address: '',
@@ -160,6 +167,7 @@ export function InvoiceFormPage() {
       company_id: invoice.company_id ?? '',
       contact_id: invoice.contact_id ?? '',
       deal_id: invoice.deal_id ?? '',
+      owner_id: invoice.owner_id ?? '',
       buyer_name: invoice.buyer_name,
       buyer_tax_number: invoice.buyer_tax_number ?? '',
       buyer_address: invoice.buyer_address ?? '',
@@ -379,6 +387,9 @@ export function InvoiceFormPage() {
       contact_id: values.contact_id || null,
       deal_id: values.deal_id || invoiceQuery.data?.deal_id || searchParams.get('dealId') || null,
       quotation_id: invoiceQuery.data?.quotation_id ?? searchParams.get('quotationId') ?? null,
+      owner_id: canManageTenant(tenantRole)
+        ? values.owner_id || null
+        : (invoiceQuery.data?.owner_id ?? null),
       issue_date: values.issue_date,
       due_date: values.due_date || null,
       discount_minor: discountMinor,
@@ -461,10 +472,26 @@ export function InvoiceFormPage() {
             />
             <Input
               label={t.invoices.buyerNameLabel}
+              required
               error={errors.buyer_name?.message}
               {...register('buyer_name')}
             />
             <Input label={t.invoices.buyerTaxLabel} dir="ltr" {...register('buyer_tax_number')} />
+            {canManageTenant(tenantRole) ? (
+              <SearchableSelect
+                label={t.invoices.ownerLabel}
+                value={watch('owner_id') ?? ''}
+                onChange={(value) => setValue('owner_id', value, { shouldDirty: true })}
+                help={t.form.helpOwner}
+                options={[
+                  { value: '', label: t.common.none },
+                  ...(teamQuery.data ?? []).map((member) => ({
+                    value: member.user_id,
+                    label: personName(member),
+                  })),
+                ]}
+              />
+            ) : null}
           </div>
           <Input label={t.invoices.buyerAddressLabel} {...register('buyer_address')} />
           <p className="text-[11px] text-slate-400">{t.invoices.customerHint}</p>
@@ -475,12 +502,14 @@ export function InvoiceFormPage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <DateField
               label={t.invoices.issueDateLabel}
+              required
               value={issueDate ?? ''}
               onChange={(day) => setValue('issue_date', day, { shouldDirty: true })}
               error={errors.issue_date?.message}
             />
             <DateField
               label={t.invoices.dueDateLabel}
+              required
               value={dueDate ?? ''}
               onChange={(day) => setValue('due_date', day, { shouldDirty: true })}
               error={
@@ -569,15 +598,11 @@ export function InvoiceFormPage() {
                         />
                       </div>
                       <div className="sm:col-span-2">
-                        <Input
+                        <MoneyField
                           id={`line-unit-price-${line.key}`}
                           label={t.invoices.lineUnitPriceLabel}
-                          inputMode="decimal"
-                          suffix={t.common.egpUnit}
                           value={line.unitPrice}
-                          onChange={(event) =>
-                            updateLine(line.key, { unitPrice: event.target.value })
-                          }
+                          onChange={(value) => updateLine(line.key, { unitPrice: value })}
                         />
                       </div>
                       <div className="sm:col-span-3">
@@ -612,12 +637,11 @@ export function InvoiceFormPage() {
           <div className="crm-card animate-card-rise stagger-3 space-y-4 rounded-xl p-5 lg:col-span-2">
             <h3 className="text-sm font-bold text-slate-900">{t.invoices.sectionTotals}</h3>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Input
+              <MoneyField
                 label={t.invoices.discountLabel}
-                inputMode="decimal"
-                suffix={t.common.egpUnit}
+                value={watch('discount_egp') ?? ''}
+                onChange={(value) => setValue('discount_egp', value, { shouldDirty: true })}
                 error={errors.discount_egp?.message}
-                {...register('discount_egp')}
               />
               <div className="space-y-1.5">
                 <p className="block text-xs font-medium text-slate-700 text-start">

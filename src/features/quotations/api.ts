@@ -147,6 +147,7 @@ function headerPatch(input: QuotationInput) {
     company_id: input.company_id || null,
     contact_id: input.contact_id || null,
     deal_id: input.deal_id || null,
+    owner_id: input.owner_id || null,
     issue_date: input.issue_date,
     valid_until: input.valid_until || null,
     vat_rate_bp: input.vat_rate_bp,

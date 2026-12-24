@@ -55,6 +55,13 @@ export const ACTIVITY_KIND_OPTIONS: SelectOption[] = (
   label: t.activities.kinds[key],
 }));
 
+export const ACTIVITY_OUTCOME_OPTIONS: SelectOption[] = [
+  { value: '', label: t.common.none },
+  ...(Object.keys(t.activities.outcomes) as Array<keyof typeof t.activities.outcomes>).map(
+    (key) => ({ value: key, label: t.activities.outcomes[key] })
+  ),
+];
+
 export const STAGE_COLOR_OPTIONS: SelectOption[] = (
   Object.keys(t.deals.colors) as Array<keyof typeof t.deals.colors>
 ).map((key) => ({

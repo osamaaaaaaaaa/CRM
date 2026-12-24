@@ -705,3 +705,46 @@ Gates: `tsc --noEmit` clean; 764 unit tests pass (757 + 7 new); Arabic guard cle
 errors (37 pre-existing warnings); prettier clean on every file this slice touched; production
 build ok (`dist/assets/index-Ta46PyDu.js`). Not run: `supabase test db` (no Docker) and
 `npm run test:e2e`. Proof in the test tenant: pending, see the report.
+
+## Phase 3d: the money inputs, the markers, and the columns the other forms hid (2026-12-24)
+
+No schema change. The audit that opened this slice compared every remaining form against its
+table; the gap was not the shape of the widgets but the fields and the money inputs.
+
+- **Units.** `price_minor` was a `type="number"` box; it is now `MoneyField`, so it folds
+  Arabic-Indic digits, draws its own separators and refuses a value that is not money. Project
+  and code carry the required marker. When a deal has taken the unit, the form names it under
+  the identity section with a link to the deal (`units.deal_id`); the deal form still writes
+  that link, the unit form only reads it.
+- **Quotations and invoices.** The discount and every line price moved from `Input` to
+  `MoneyField`. Both forms gained `owner_id` as an assignee picker for owner and admin — the
+  column existed, nothing wrote it, and an invoice written from a quotation already carried it
+  through `convert_quotation`. Required markers on the deal, the buyer name, the issue date and
+  (invoices) the due date. `QuotationInput` and `InvoiceInput` carry `owner_id`, and a rep's
+  save keeps whatever owner the document already had instead of clearing it.
+- **Purchase orders.** The line cost is `MoneyField`; the supplier name is required while no
+  supplier company is picked, and the order date carries its marker.
+- **Inventory items.** Three unlabeled cards became the same numbered sections the unit and
+  deal forms use; cost and sale price are `MoneyField`; code, name and unit carry markers.
+- **Activities.** `assigned_to` and `outcome` were columns with no control. The form now asks
+  for both: the assignee from the team list, and the outcome from the seven values the
+  `activities_outcome_check` constraint allows. That is the same field the dormant-lead check
+  reads, so a call logged with «طلب معاودة» now counts as contact from the form itself.
+- **Automation rules.** The deal-amount condition is `MoneyField`, and the form carries an
+  «القاعدة شغالة» switch that reaches `is_active`; before, the flag could only be changed from
+  the list.
+
+`currency` stays out of every form: the product is EGP-only and a picker would offer a choice
+the invoices, the accounting export and the print templates cannot honour.
+
+Files: `src/routes/units/UnitFormPage.tsx`, `src/routes/quotations/QuotationFormPage.tsx`,
+`src/routes/quotations/QuotationDetailPage.tsx`, `src/routes/invoices/InvoiceFormPage.tsx`,
+`src/routes/purchaseOrders/PurchaseOrderFormPage.tsx`, `src/routes/inventory/ItemFormPage.tsx`,
+`src/routes/activities/ActivityFormPage.tsx`, `src/routes/automation/RuleFormPage.tsx`,
+`src/features/quotations/types.ts`, `src/features/quotations/api.ts`,
+`src/features/invoices/types.ts`, `src/features/invoices/api.ts`, `src/lib/options.ts`,
+`src/App.tsx`, `src/i18n/ar.ts`, `src/i18n/en.ts`, `docs/progress.md`.
+Gates: `tsc --noEmit` clean; Arabic guard clean; eslint 0 errors (8 pre-existing `watch()`
+warnings, none new); prettier clean on every file this slice touched; production build ok
+(`dist/assets/index-C44UyTLH.js`, 2,063,690 bytes, correct Supabase host once, the broken host
+zero times). Not run: `supabase test db` (no Docker here) and `npm run test:e2e`.

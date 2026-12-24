@@ -25,6 +25,8 @@ export interface QuotationInput {
   company_id: string | null;
   contact_id: string | null;
   deal_id: string | null;
+  /** Who owns the quotation; owner and admin only, null for a document written by a rep. */
+  owner_id: string | null;
   issue_date: string;
   valid_until: string | null;
   discount_minor: number;

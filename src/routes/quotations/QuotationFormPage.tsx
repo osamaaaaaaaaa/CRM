@@ -8,6 +8,9 @@ import { formatMoneyEGP, minorToEgpInput, parseEgpToMinor } from '../../lib/form
 import { fillTemplate } from '../../lib/template';
 import { zodResolver } from '../../lib/zodResolver';
 import { useActiveTenantQuery } from '../../features/settings/api';
+import { canManageTenant } from '../../features/auth/permissions';
+import { useTeamQuery } from '../../features/team/queries';
+import { personName } from '../../features/team/names';
 import { useCompaniesQuery } from '../../features/companies/queries';
 import { useContactsQuery } from '../../features/contacts/queries';
 import { useDealsQuery } from '../../features/deals/queries';
@@ -30,6 +33,7 @@ import { todayInCairo } from '../../features/invoices/status';
 import type { QuotationInput, QuotationLineInput } from '../../features/quotations/types';
 import { Button } from '../../components/ui/Button';
 import { Input, Textarea } from '../../components/ui/Input';
+import { MoneyField } from '../../components/ui/MoneyField';
 import { DateField } from '../../components/ui/DateField';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { useToast } from '../../components/ui/useToast';
@@ -40,6 +44,7 @@ const quotationFormSchema = z.object({
   company_id: z.string(),
   contact_id: z.string(),
   deal_id: z.string().min(1, t.quotations.dealRequired),
+  owner_id: z.string(),
   buyer_name: z.string().trim().min(1, t.quotations.errorBuyer).max(200),
   buyer_tax_number: z.string().trim(),
   buyer_address: z.string().trim(),
@@ -81,7 +86,7 @@ function addDays(isoDate: string, days: number): string {
 /** A quotation is usually open for a month; the invoice editor's payment term is 14 days. */
 const QUOTATION_VALIDITY_DAYS = 30;
 
-export function QuotationFormPage() {
+export function QuotationFormPage({ tenantRole }: { tenantRole: string | null }) {
   const { id } = useParams<{ id?: string }>();
   const [searchParams] = useSearchParams();
   const isEdit = Boolean(id);
@@ -89,6 +94,7 @@ export function QuotationFormPage() {
   const { notify } = useToast();
 
   const tenantQuery = useActiveTenantQuery();
+  const teamQuery = useTeamQuery();
   const companiesQuery = useCompaniesQuery();
   const contactsQuery = useContactsQuery();
   const dealsQuery = useDealsQuery();
@@ -118,6 +124,7 @@ export function QuotationFormPage() {
       company_id: searchParams.get('companyId') ?? '',
       contact_id: searchParams.get('contactId') ?? '',
       deal_id: searchParams.get('dealId') ?? '',
+      owner_id: '',
       buyer_name: '',
       buyer_tax_number: '',
       buyer_address: '',
@@ -233,6 +240,7 @@ export function QuotationFormPage() {
       company_id: quotation.company_id ?? '',
       contact_id: quotation.contact_id ?? '',
       deal_id: quotation.deal_id ?? '',
+      owner_id: quotation.owner_id ?? '',
       buyer_name: quotation.buyer_name,
       buyer_tax_number: quotation.buyer_tax_number ?? '',
       buyer_address: quotation.buyer_address ?? '',
@@ -421,6 +429,9 @@ export function QuotationFormPage() {
       company_id: values.company_id || null,
       contact_id: values.contact_id || null,
       deal_id: values.deal_id || quotationQuery.data?.deal_id || null,
+      owner_id: canManageTenant(tenantRole)
+        ? values.owner_id || null
+        : (quotationQuery.data?.owner_id ?? null),
       issue_date: values.issue_date,
       valid_until: values.valid_until || null,
       discount_minor: discountMinor,
@@ -485,6 +496,7 @@ export function QuotationFormPage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <SearchableSelect
               label={t.quotations.dealLabel}
+              required
               value={dealId}
               onChange={handleDealChange}
               options={dealOptions}
@@ -505,10 +517,26 @@ export function QuotationFormPage() {
             />
             <Input
               label={t.quotations.buyerNameLabel}
+              required
               error={errors.buyer_name?.message}
               {...register('buyer_name')}
             />
             <Input label={t.quotations.buyerTaxLabel} dir="ltr" {...register('buyer_tax_number')} />
+            {canManageTenant(tenantRole) ? (
+              <SearchableSelect
+                label={t.quotations.ownerLabel}
+                value={watch('owner_id') ?? ''}
+                onChange={(value) => setValue('owner_id', value, { shouldDirty: true })}
+                help={t.form.helpOwner}
+                options={[
+                  { value: '', label: t.common.none },
+                  ...(teamQuery.data ?? []).map((member) => ({
+                    value: member.user_id,
+                    label: personName(member),
+                  })),
+                ]}
+              />
+            ) : null}
           </div>
           <Input label={t.quotations.buyerAddressLabel} {...register('buyer_address')} />
           <p className="text-[11px] text-slate-400">
@@ -521,6 +549,7 @@ export function QuotationFormPage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <DateField
               label={t.quotations.issueDateLabel}
+              required
               value={issueDate ?? ''}
               onChange={(day) => setValue('issue_date', day, { shouldDirty: true })}
               error={errors.issue_date?.message}
@@ -613,15 +642,11 @@ export function QuotationFormPage() {
                         />
                       </div>
                       <div className="sm:col-span-2">
-                        <Input
+                        <MoneyField
                           id={`line-unit-price-${line.key}`}
                           label={t.quotations.lineUnitPriceLabel}
-                          inputMode="decimal"
-                          suffix={t.common.egpUnit}
                           value={line.unitPrice}
-                          onChange={(event) =>
-                            updateLine(line.key, { unitPrice: event.target.value })
-                          }
+                          onChange={(value) => updateLine(line.key, { unitPrice: value })}
                         />
                       </div>
                       <div className="sm:col-span-3">
@@ -655,12 +680,11 @@ export function QuotationFormPage() {
           <div className="crm-card animate-card-rise stagger-3 space-y-4 rounded-xl p-5 lg:col-span-2">
             <h3 className="text-sm font-bold text-slate-900">{t.quotations.sectionTotals}</h3>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Input
+              <MoneyField
                 label={t.quotations.discountLabel}
-                inputMode="decimal"
-                suffix={t.common.egpUnit}
+                value={watch('discount_egp') ?? ''}
+                onChange={(value) => setValue('discount_egp', value, { shouldDirty: true })}
                 error={errors.discount_egp?.message}
-                {...register('discount_egp')}
               />
             </div>
             <Textarea label={t.quotations.notesLabel} rows={3} {...register('notes')} />

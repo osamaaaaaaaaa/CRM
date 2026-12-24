@@ -15,6 +15,7 @@ import {
 import type { StockItemInput } from '../../features/inventory/types';
 import { Button } from '../../components/ui/Button';
 import { Input, Textarea } from '../../components/ui/Input';
+import { MoneyField } from '../../components/ui/MoneyField';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { useToast } from '../../components/ui/useToast';
 import { ArrowBackIcon } from '../../components/ui/Icons';
@@ -180,20 +181,26 @@ export function ItemFormPage() {
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
         <div className="crm-card animate-card-rise space-y-4 rounded-xl p-5">
+          <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-blue-600">
+            {t.inventory.sections.identity}
+          </h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Input
               label={t.inventory.fields.codeLabel}
               dir="ltr"
+              required
               error={errors.code?.message}
               {...register('code')}
             />
             <Input
               label={t.inventory.fields.nameLabel}
+              required
               error={errors.name?.message}
               {...register('name')}
             />
             <SearchableSelect
               label={t.inventory.fields.unitLabel}
+              required
               value={unit}
               onChange={(next) => setValue('unit', next)}
               options={unitOptions}
@@ -204,20 +211,21 @@ export function ItemFormPage() {
         </div>
 
         <div className="crm-card animate-card-rise stagger-1 space-y-4 rounded-xl p-5">
+          <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-blue-600">
+            {t.inventory.sections.prices}
+          </h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <Input
+            <MoneyField
               label={t.inventory.fields.costLabel}
-              inputMode="decimal"
-              suffix={t.common.egpUnit}
+              value={watch('cost_egp')}
+              onChange={(value) => setValue('cost_egp', value, { shouldDirty: true })}
               error={errors.cost_egp?.message}
-              {...register('cost_egp')}
             />
-            <Input
+            <MoneyField
               label={t.inventory.fields.saleLabel}
-              inputMode="decimal"
-              suffix={t.common.egpUnit}
+              value={watch('sale_egp')}
+              onChange={(value) => setValue('sale_egp', value, { shouldDirty: true })}
               error={errors.sale_egp?.message}
-              {...register('sale_egp')}
             />
             <Input
               label={t.inventory.fields.reorderLabel}
@@ -232,6 +240,9 @@ export function ItemFormPage() {
         </div>
 
         <div className="crm-card animate-card-rise stagger-2 space-y-4 rounded-xl p-5">
+          <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-blue-600">
+            {t.inventory.sections.status}
+          </h3>
           <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
             <input
               type="checkbox"

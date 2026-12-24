@@ -7,6 +7,7 @@ import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { minorToEgpInput, parseEgpToMinor } from '../../lib/format';
 import { UNIT_STATUS_OPTIONS, UNIT_TYPE_OPTIONS } from '../../lib/options';
 import { zodResolver } from '../../lib/zodResolver';
+import { useDealsQuery } from '../../features/deals/queries';
 import { useProjectsQuery } from '../../features/projects/queries';
 import { useUnitPhotosQuery, useUnitQuery } from '../../features/units/queries';
 import {
@@ -19,6 +20,7 @@ import { removeTenantImage } from '../../features/storage/api';
 import { UnitPhotosField } from '../../components/units/UnitPhotosField';
 import { Button } from '../../components/ui/Button';
 import { Input, Textarea } from '../../components/ui/Input';
+import { MoneyField } from '../../components/ui/MoneyField';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { useToast } from '../../components/ui/useToast';
 import { ArrowBackIcon } from '../../components/ui/Icons';
@@ -33,7 +35,12 @@ const unitSchema = z.object({
   bathrooms: z.string().trim(),
   floor: z.string().trim(),
   building: z.string().trim(),
-  price_egp: z.string().trim(),
+  price_egp: z
+    .string()
+    .trim()
+    .refine((value) => value === '' || parseEgpToMinor(value) !== null, {
+      message: t.validation.invalidAmount,
+    }),
   status: z.string(),
   notes: z.string().trim(),
 });
@@ -64,6 +71,7 @@ export function UnitFormPage({ tenantId }: { tenantId: string }) {
   const { notify } = useToast();
 
   const projectsQuery = useProjectsQuery();
+  const dealsQuery = useDealsQuery();
   const unitQuery = useUnitQuery(id);
   const photosQuery = useUnitPhotosQuery();
   const createUnit = useCreateUnitMutation();
@@ -74,6 +82,13 @@ export function UnitFormPage({ tenantId }: { tenantId: string }) {
   const [photoPaths, setPhotoPaths] = useState<string[]>([]);
 
   const projects = useMemo(() => projectsQuery.data ?? [], [projectsQuery.data]);
+  // A unit is sold by at most one deal; `units.deal_id` holds that link, and the form is where
+  // someone editing the unit expects to see it. The deal form writes it, so this only reads.
+  const linkedDeal = useMemo(() => {
+    const dealId = unitQuery.data?.deal_id;
+    if (!dealId) return null;
+    return (dealsQuery.data ?? []).find((deal) => deal.id === dealId) ?? null;
+  }, [unitQuery.data?.deal_id, dealsQuery.data]);
   const presetProjectId = searchParams.get('project') ?? '';
 
   const {
@@ -239,6 +254,7 @@ export function UnitFormPage({ tenantId }: { tenantId: string }) {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <SearchableSelect
               label={t.units.projectLabel}
+              required
               value={watch('project_id')}
               onChange={(value) => setValue('project_id', value)}
               options={projects.map((project) => ({ value: project.id, label: project.name }))}
@@ -247,10 +263,22 @@ export function UnitFormPage({ tenantId }: { tenantId: string }) {
             <Input
               label={t.units.codeLabel}
               dir="ltr"
+              required
               error={errors.code?.message}
               {...register('code')}
             />
           </div>
+          {linkedDeal ? (
+            <p className="text-[11px] text-slate-500">
+              {t.units.linkedDealTitle}:{' '}
+              <Link
+                to={`/deals/${linkedDeal.id}`}
+                className="font-medium text-blue-600 hover:underline"
+              >
+                {linkedDeal.title}
+              </Link>
+            </p>
+          ) : null}
         </div>
 
         <div className="space-y-4">
@@ -304,13 +332,11 @@ export function UnitFormPage({ tenantId }: { tenantId: string }) {
             {t.units.sectionPrice}
           </h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Input
+            <MoneyField
               label={t.units.priceLabel}
-              type="number"
-              dir="ltr"
-              min="0"
-              suffix={t.common.egpUnit}
-              {...register('price_egp')}
+              value={watch('price_egp')}
+              onChange={(value) => setValue('price_egp', value, { shouldDirty: true })}
+              error={errors.price_egp?.message}
             />
             <SearchableSelect
               label={t.units.statusLabel}

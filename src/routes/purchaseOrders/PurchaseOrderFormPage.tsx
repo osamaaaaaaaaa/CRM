@@ -26,6 +26,7 @@ import {
 import type { PurchaseOrderInput, PurchaseOrderLineInput } from '../../features/inventory/types';
 import { Button } from '../../components/ui/Button';
 import { Input, Textarea } from '../../components/ui/Input';
+import { MoneyField } from '../../components/ui/MoneyField';
 import { DateField } from '../../components/ui/DateField';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { useToast } from '../../components/ui/useToast';
@@ -287,6 +288,7 @@ export function PurchaseOrderFormPage() {
             />
             <Input
               label={t.purchaseOrders.supplierNameLabel}
+              required={!supplierCompanyId}
               disabled={Boolean(supplierCompanyId)}
               {...register('supplier_name')}
             />
@@ -299,6 +301,7 @@ export function PurchaseOrderFormPage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <DateField
               label={t.purchaseOrders.orderDateLabel}
+              required
               value={orderDate}
               onChange={(day) => setValue('order_date', day, { shouldDirty: true })}
               error={errors.order_date?.message}
@@ -378,15 +381,11 @@ export function PurchaseOrderFormPage() {
                         />
                       </div>
                       <div className="sm:col-span-3">
-                        <Input
+                        <MoneyField
                           id={`po-line-cost-${line.key}`}
                           label={t.purchaseOrders.lineUnitCostLabel}
-                          inputMode="decimal"
-                          suffix={t.common.egpUnit}
                           value={line.unitCost}
-                          onChange={(event) =>
-                            updateLine(line.key, { unitCost: event.target.value })
-                          }
+                          onChange={(value) => updateLine(line.key, { unitCost: value })}
                         />
                       </div>
                     </div>

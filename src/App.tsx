@@ -317,7 +317,7 @@ export function App() {
         path="/quotations/new"
         element={guard(
           <ModuleGate module="quotations">
-            <QuotationFormPage />
+            <QuotationFormPage tenantRole={tenantRole} />
           </ModuleGate>
         )}
       />
@@ -333,7 +333,7 @@ export function App() {
         path="/quotations/:id/edit"
         element={guard(
           <ModuleGate module="quotations">
-            <QuotationFormPage />
+            <QuotationFormPage tenantRole={tenantRole} />
           </ModuleGate>
         )}
       />
@@ -358,7 +358,7 @@ export function App() {
         path="/invoices/new"
         element={guard(
           <ModuleGate module="invoices">
-            <InvoiceFormPage />
+            <InvoiceFormPage tenantRole={tenantRole} />
           </ModuleGate>
         )}
       />
@@ -374,7 +374,7 @@ export function App() {
         path="/invoices/:id/edit"
         element={guard(
           <ModuleGate module="invoices">
-            <InvoiceFormPage />
+            <InvoiceFormPage tenantRole={tenantRole} />
           </ModuleGate>
         )}
       />
@@ -436,10 +436,16 @@ export function App() {
           <ContactDetailPage tenantRole={tenantRole} currentUserId={session?.user.id ?? null} />
         )}
       />
-      <Route path="/contacts/:id/edit" element={guard(<ContactFormPage tenantRole={tenantRole} />)} />
+      <Route
+        path="/contacts/:id/edit"
+        element={guard(<ContactFormPage tenantRole={tenantRole} />)}
+      />
 
       <Route path="/companies" element={guard(<CompaniesPage />)} />
-      <Route path="/companies/new" element={guard(<CompanyFormPage tenantId={tenantId ?? ''} tenantRole={tenantRole} />)} />
+      <Route
+        path="/companies/new"
+        element={guard(<CompanyFormPage tenantId={tenantId ?? ''} tenantRole={tenantRole} />)}
+      />
       <Route path="/companies/:id" element={guard(<CompanyDetailPage />)} />
       <Route
         path="/companies/:id/edit"

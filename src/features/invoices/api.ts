@@ -142,6 +142,7 @@ function headerPatch(input: InvoiceInput) {
     company_id: input.company_id || null,
     contact_id: input.contact_id || null,
     deal_id: input.deal_id || null,
+    owner_id: input.owner_id || null,
     quotation_id: input.quotation_id || null,
     issue_date: input.issue_date,
     due_date: input.due_date || null,
