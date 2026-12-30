@@ -36,7 +36,9 @@ function toLatinDigits(text: string): string {
 
 /** Everything a person might paste, reduced to digits and at most one decimal point. */
 export function sanitizeAmount(text: string): string {
-  const latin = toLatinDigits(text).replace(/,/g, '').replace(/[^0-9.]/g, '');
+  const latin = toLatinDigits(text)
+    .replace(/,/g, '')
+    .replace(/[^0-9.]/g, '');
   const [whole = '', ...rest] = latin.split('.');
   const decimals = rest.join('').slice(0, 2);
   const trimmedWhole = whole.replace(/^0+(?=\d)/, '');

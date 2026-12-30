@@ -362,7 +362,7 @@ const REQUIRED_CONFIG: Record<Provider, string[]> = {
 };
 
 const REQUIRED_SECRETS: Record<Provider, string[]> = {
-  whatsapp: ['token'],
+  whatsapp: ['token', 'app_secret'],
   paymob: ['api_key', 'hmac_secret'],
   fawry: ['secure_key'],
   eta: ['client_secret'],
@@ -1640,18 +1640,23 @@ async function whatsappInbound(request: Request): Promise<Response> {
       if (!integration) continue;
 
       const secrets = await getSecrets(integration.id);
-      if (secrets.app_secret) {
-        const expected = `sha256=${await hmacHex(secrets.app_secret, raw, 'SHA-256')}`;
-        if (!signature || !safeEqual(expected, signature)) {
-          await logEvent(
-            integration.tenant_id,
-            integration.id,
-            'webhook',
-            'error',
-            'bad signature'
-          );
-          return new Response('forbidden', { status: 403 });
-        }
+      // Fail closed: an integration saved without an app secret must not accept
+      // unsigned webhook traffic. Meta signs every delivery, so a missing secret
+      // or a missing/wrong signature is a refusal, never a pass.
+      if (!secrets.app_secret) {
+        await logEvent(
+          integration.tenant_id,
+          integration.id,
+          'webhook',
+          'error',
+          'missing app_secret'
+        );
+        return new Response('forbidden', { status: 403 });
+      }
+      const expected = `sha256=${await hmacHex(secrets.app_secret, raw, 'SHA-256')}`;
+      if (!signature || !safeEqual(expected, signature)) {
+        await logEvent(integration.tenant_id, integration.id, 'webhook', 'error', 'bad signature');
+        return new Response('forbidden', { status: 403 });
       }
 
       const messages = Array.isArray(value.messages) ? value.messages : [];

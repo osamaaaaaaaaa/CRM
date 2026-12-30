@@ -46,6 +46,12 @@ const FIELD_OPTIONS: SelectOption[] = [
   { value: 'company', label: t.leads.companyNameLabel },
   { value: 'source', label: t.leads.sourceLabel },
   { value: 'value', label: t.leads.expectedAmountLabel },
+  { value: 'whatsapp', label: t.leads.whatsappLabel },
+  { value: 'campaign', label: t.leads.campaignLabel },
+  { value: 'heat', label: t.leads.heatLabel },
+  { value: 'purpose', label: t.leads.purposeLabel },
+  { value: 'developer', label: t.leads.interestedDeveloperLabel },
+  { value: 'city', label: t.leads.cityLabel },
   { value: 'notes', label: t.leads.notesLabel },
 ];
 

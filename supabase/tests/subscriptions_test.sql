@@ -254,8 +254,9 @@ select throws_ok(
 reset role;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"99999999-9999-9999-9999-999999999999","role":"authenticated"}';
-select is(public.bootstrap_platform_admin(), false,
-  'bootstrap refuses when a platform owner already exists');
+select throws_ok(
+  $$ select public.bootstrap_platform_admin() $$,
+  '42501', null, 'bootstrap is closed to signed-in users after first setup');
 
 reset role;
 select * from finish();

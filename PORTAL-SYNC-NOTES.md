@@ -6,15 +6,15 @@ from that tree was dropped; the files below are the only ones touched.
 
 ## Portal change set (the original brief)
 
-| File | State | What it does |
-| --- | --- | --- |
-| `supabase/functions/portal-sync/index.ts` | new | The sync function: checks the bearer and the caller's role from `memberships`, reads the tenant's credential with the service key, calls Property Finder, writes the outcome to `unit_listings`. Refuses Aqarmap and OLX with the reason. **Not deployed.** |
-| `src/features/portals/export.ts` | new | Export package and per-portal feed, with each unit photo path resolved to a signed URL in the private `tenant-assets` bucket (7-day TTL). |
-| `src/features/portals/queries.ts` | edited | `syncPortalListing`, `PortalSyncError`, `usePortalSyncMutation`, `probePortalSync` / `usePortalSyncAvailabilityQuery`. |
-| `src/routes/units/UnitListingPage.tsx` | edited | Publish/pause/status for Property Finder only, gated on connected + function available; the client-side "mark as published" write is deleted; export-only portals lose their publish buttons; the photo-missing notice. |
-| `src/i18n/ar.ts` | edited | The portal listing block: new strings, `syncUnavailableHint`, `syncChecking`, `linkRecordedHint`, `photosMissing`, Property Finder property types. `markPublished` and `retry` removed with their buttons. |
-| `src/features/portals/export.test.ts` | new | 5 checks on the package and the feed. |
-| `src/features/portals/portalSync.test.ts` | new | 16 checks on the function. |
+| File                                      | State  | What it does                                                                                                                                                                                                                                                |
+| ----------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `supabase/functions/portal-sync/index.ts` | new    | The sync function: checks the bearer and the caller's role from `memberships`, reads the tenant's credential with the service key, calls Property Finder, writes the outcome to `unit_listings`. Refuses Aqarmap and OLX with the reason. **Not deployed.** |
+| `src/features/portals/export.ts`          | new    | Export package and per-portal feed, with each unit photo path resolved to a signed URL in the private `tenant-assets` bucket (7-day TTL).                                                                                                                   |
+| `src/features/portals/queries.ts`         | edited | `syncPortalListing`, `PortalSyncError`, `usePortalSyncMutation`, `probePortalSync` / `usePortalSyncAvailabilityQuery`.                                                                                                                                      |
+| `src/routes/units/UnitListingPage.tsx`    | edited | Publish/pause/status for Property Finder only, gated on connected + function available; the client-side "mark as published" write is deleted; export-only portals lose their publish buttons; the photo-missing notice.                                     |
+| `src/i18n/ar.ts`                          | edited | The portal listing block: new strings, `syncUnavailableHint`, `syncChecking`, `linkRecordedHint`, `photosMissing`, Property Finder property types. `markPublished` and `retry` removed with their buttons.                                                  |
+| `src/features/portals/export.test.ts`     | new    | 5 checks on the package and the feed.                                                                                                                                                                                                                       |
+| `src/features/portals/portalSync.test.ts` | new    | 16 checks on the function.                                                                                                                                                                                                                                  |
 
 ## The five follow-up fixes
 

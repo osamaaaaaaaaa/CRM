@@ -57,9 +57,27 @@ const STAGES = [
 ].map((stage) => ({ ...stage, tenant_id: 'tenant-1', created_at: iso(-90), created_by: 'u-1' }));
 
 const TEAM = [
-  { id: 'm-1', user_id: 'u-1', email: 'owner@rawafed.test', role: 'owner', display_name: 'أسامة أحمد' },
-  { id: 'm-2', user_id: 'u-2', email: 'manager@rawafed.test', role: 'admin', display_name: 'منة الله فتحي' },
-  { id: 'm-3', user_id: 'u-3', email: 'sales@rawafed.test', role: 'sales', display_name: 'كريم الجندي' },
+  {
+    id: 'm-1',
+    user_id: 'u-1',
+    email: 'owner@rawafed.test',
+    role: 'owner',
+    display_name: 'أسامة أحمد',
+  },
+  {
+    id: 'm-2',
+    user_id: 'u-2',
+    email: 'manager@rawafed.test',
+    role: 'admin',
+    display_name: 'منة الله فتحي',
+  },
+  {
+    id: 'm-3',
+    user_id: 'u-3',
+    email: 'sales@rawafed.test',
+    role: 'sales',
+    display_name: 'كريم الجندي',
+  },
   {
     id: 'm-4',
     user_id: 'u-4',
@@ -223,7 +241,9 @@ async function handle(route) {
   if (path === '/rpc/ensure_default_pipeline_stages') return route.fulfill(json(STAGES));
   if (path === '/rpc/is_platform_admin') return route.fulfill(json(false));
   if (path === '/rpc/attention_counts')
-    return route.fulfill(json([{ holds: 0, leads: 2, commissions: 0, approvals: 1, cold_leads: 0 }]));
+    return route.fulfill(
+      json([{ holds: 0, leads: 2, commissions: 0, approvals: 1, cold_leads: 0 }])
+    );
   if (path === '/rpc/attention_items') return route.fulfill(json([]));
   if (path === '/rpc/list_team_members') return route.fulfill(json(TEAM));
   if (path === '/rpc/my_subscription')

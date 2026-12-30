@@ -61,26 +61,55 @@ function env(name: string): string | undefined {
 }
 
 /** True when the bearer token belongs to a real signed-in user of this project. */
-async function isSignedIn(request: Request): Promise<boolean> {
+async function signedInUserId(request: Request): Promise<string | null> {
   const authorization = request.headers.get('Authorization') ?? '';
   const token = authorization.toLowerCase().startsWith('bearer ')
     ? authorization.slice(7).trim()
     : '';
-  if (token === '') return false;
+  if (token === '') return null;
 
   const baseUrl = env('SUPABASE_URL');
   const publicKey = env('SUPABASE_ANON_KEY') ?? env('SUPABASE_PUBLISHABLE_KEY');
-  if (!baseUrl || !publicKey) return false;
+  if (!baseUrl || !publicKey) return null;
 
   try {
     const response = await fetch(`${baseUrl}/auth/v1/user`, {
       headers: { apikey: publicKey, Authorization: `Bearer ${token}` },
     });
-    if (!response.ok) return false;
+    if (!response.ok) return null;
     const user = (await response.json()) as { id?: unknown };
-    return typeof user.id === 'string' && user.id !== '';
+    return typeof user.id === 'string' && user.id !== '' ? user.id : null;
   } catch {
-    return false;
+    return null;
+  }
+}
+
+/**
+ * Membership, role, subscription and hourly rate limit, decided by the
+ * database (`ai_assist_authorize`) under the caller's own JWT. A signed-in
+ * account with no tenant must not burn the platform's provider quota.
+ * Returns 'ok' or a refusal code.
+ */
+async function authorizeAiCall(request: Request): Promise<string> {
+  const authorization = request.headers.get('Authorization') ?? '';
+  const baseUrl = env('SUPABASE_URL');
+  const publicKey = env('SUPABASE_ANON_KEY') ?? env('SUPABASE_PUBLISHABLE_KEY');
+  if (!baseUrl || !publicKey || authorization === '') return 'unauthorized';
+  try {
+    const response = await fetch(`${baseUrl}/rest/v1/rpc/ai_assist_authorize`, {
+      method: 'POST',
+      headers: {
+        apikey: publicKey,
+        Authorization: authorization,
+        'Content-Type': 'application/json',
+      },
+      body: '{}',
+    });
+    if (!response.ok) return 'unauthorized';
+    const code = (await response.json()) as unknown;
+    return typeof code === 'string' ? code : 'unauthorized';
+  } catch {
+    return 'unauthorized';
   }
 }
 
@@ -391,7 +420,7 @@ runtime.serve(async (request: Request): Promise<Response> => {
   if (request.method !== 'POST') {
     return fail('bad_request', 'POST only', 405);
   }
-  if (!(await isSignedIn(request))) {
+  if ((await signedInUserId(request)) === null) {
     return fail('unauthorized', 'Sign in again.', 401);
   }
 
@@ -424,6 +453,13 @@ runtime.serve(async (request: Request): Promise<Response> => {
 
   if (action === 'status') {
     return json({ ok: true, configured: apiKey !== null, provider, model });
+  }
+
+  // Every paid provider call passes the database gate first.
+  const authorizationCode = await authorizeAiCall(request);
+  if (authorizationCode !== 'ok') {
+    const status = authorizationCode === 'rate_limited' ? 429 : 403;
+    return fail(authorizationCode, 'AI assist is not available for this account.', status);
   }
 
   if (apiKey === null) {

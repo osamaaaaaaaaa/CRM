@@ -18,13 +18,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   const inputId = id ?? props.name;
 
   return (
-    <FieldShell
-      htmlFor={inputId}
-      label={label}
-      required={required}
-      help={help}
-      error={error}
-    >
+    <FieldShell htmlFor={inputId} label={label} required={required} help={help} error={error}>
       <div className={fieldBoxClass(error)}>
         <input
           ref={ref}
@@ -58,13 +52,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
   const inputId = id ?? props.name;
 
   return (
-    <FieldShell
-      htmlFor={inputId}
-      label={label}
-      required={required}
-      help={help}
-      error={error}
-    >
+    <FieldShell htmlFor={inputId} label={label} required={required} help={help} error={error}>
       <textarea
         ref={ref}
         id={inputId}

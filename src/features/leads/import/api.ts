@@ -38,7 +38,13 @@ function toLeadInsert(row: MappedLeadRow): LeadInsert {
     phone: row.phone,
     email: row.email,
     company_name: row.companyName,
+    whatsapp: row.whatsapp,
     source: row.source,
+    campaign_name: row.campaignName,
+    heat: row.heat,
+    purpose: row.purpose,
+    interested_developer: row.interestedDeveloper,
+    city: row.city,
     notes: row.notes,
     amount_minor: row.amountMinor,
   };
@@ -57,7 +63,10 @@ interface InsertedLeadKey {
 }
 
 async function insertBatch(payload: LeadInsert[]): Promise<InsertedLeadKey[]> {
-  const { data, error } = await supabase.from('leads').insert(payload).select('id,phone,email');
+  const { data, error } = await supabase
+    .from('leads')
+    .insert(payload as never)
+    .select('id,phone,email');
   if (error) throw error;
   return data;
 }
@@ -112,7 +121,11 @@ async function writeCustomValues(
 }
 
 async function insertOne(payload: LeadInsert): Promise<string> {
-  const { data, error } = await supabase.from('leads').insert(payload).select('id').single();
+  const { data, error } = await supabase
+    .from('leads')
+    .insert(payload as never)
+    .select('id')
+    .single();
   if (error) throw error;
   return data.id;
 }

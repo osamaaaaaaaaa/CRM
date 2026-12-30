@@ -10,7 +10,13 @@ import {
   minorToEgpInput,
   parseEgpToMinor,
 } from '../../lib/format';
-import { formatCityLabel, formatSourceLabel, LEAD_STATUS_OPTIONS } from '../../lib/options';
+import {
+  formatCityLabel,
+  formatLeadHeatLabel,
+  formatLeadPurposeLabel,
+  formatSourceLabel,
+  LEAD_STATUS_OPTIONS,
+} from '../../lib/options';
 import { useLeadQuery } from '../../features/leads/queries';
 import { useTeamQuery } from '../../features/team/queries';
 import { personName } from '../../features/team/names';
@@ -414,6 +420,38 @@ export function LeadDetailPage({
             <div className="min-w-0 space-y-1">
               <dt className="text-slate-400">{t.leads.cityLabel}</dt>
               <dd className="font-medium text-slate-800">{formatCityLabel(lead.city)}</dd>
+            </div>
+            <div className="min-w-0 space-y-1">
+              <dt className="text-slate-400">{t.leads.heatLabel}</dt>
+              <dd className="font-medium text-slate-800">{formatLeadHeatLabel(lead.heat)}</dd>
+            </div>
+            <div className="min-w-0 space-y-1">
+              <dt className="text-slate-400">{t.leads.campaignLabel}</dt>
+              <dd className="truncate font-medium text-slate-800">{lead.campaign_name ?? '—'}</dd>
+            </div>
+            <div className="min-w-0 space-y-1">
+              <dt className="text-slate-400">{t.leads.purposeLabel}</dt>
+              <dd className="font-medium text-slate-800">{formatLeadPurposeLabel(lead.purpose)}</dd>
+            </div>
+            <div className="min-w-0 space-y-1">
+              <dt className="text-slate-400">{t.leads.interestedDeveloperLabel}</dt>
+              <dd className="truncate font-medium text-slate-800">
+                {lead.interested_developer ?? '—'}
+              </dd>
+            </div>
+            <div className="min-w-0 space-y-1">
+              <dt className="text-slate-400">{t.leads.downPaymentLabel}</dt>
+              <dd className="font-medium text-slate-800 tabular-nums">
+                {lead.down_payment_minor ? formatMoneyEGP(lead.down_payment_minor) : '—'}
+              </dd>
+            </div>
+            <div className="min-w-0 space-y-1">
+              <dt className="text-slate-400">{t.leads.monthlyInstallmentLabel}</dt>
+              <dd className="font-medium text-slate-800 tabular-nums">
+                {lead.monthly_installment_minor
+                  ? formatMoneyEGP(lead.monthly_installment_minor)
+                  : '—'}
+              </dd>
             </div>
             <div className="min-w-0 space-y-1">
               <dt className="text-slate-400">{t.leads.nextFollowUpLabel}</dt>

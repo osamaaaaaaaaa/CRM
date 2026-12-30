@@ -131,19 +131,17 @@ Deno.serve(async (request) => {
         secret.trim()
       );
 
-      const { error } = await serviceClient()
-        .from('platform_report_mail')
-        .upsert(
-          {
-            id: true,
-            provider,
-            sender_email: senderEmail.trim().toLowerCase(),
-            ciphertext,
-            connected_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: 'id' }
-        );
+      const { error } = await serviceClient().from('platform_report_mail').upsert(
+        {
+          id: true,
+          provider,
+          sender_email: senderEmail.trim().toLowerCase(),
+          ciphertext,
+          connected_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'id' }
+      );
       if (error) throw error;
       return json(await status());
     }

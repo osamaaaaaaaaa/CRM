@@ -816,3 +816,50 @@ Files: `src/features/inventory/api.ts`, `docs/progress.md`.
 Gates: `tsc --noEmit` clean, 85 files / 783 tests pass, Arabic guard clean, eslint 0 errors,
 prettier clean, build ok (`dist/assets/index-DYy5VcBr.js`, 2,074,738 bytes, correct host once,
 broken host zero).
+
+## Phase 1 professional hardening (2026-12-30, branch muse/crm-professional-phase1)
+
+Critical fixes that need no product decision, plus professional lead fields.
+Nothing applied to live Supabase, nothing deployed: the consolidated apply
+file is `supabase/apply/2026-12-30-crm-professional-phase1.sql` (pre/post
+checks, apply order, rollback notes inside). Apply SQL first, then save any
+missing WhatsApp `app_secret` and the platform report credential, deploy the
+updated Edge Functions (integrations, ai-assist, weekly-report), delete the
+live `smtp-probe` function if present, then deploy the frontend.
+
+- Security: admin can no longer demote the owner via `invite_member` (nor
+  change their own role; last owner protected); `bootstrap_platform_admin`
+  refuses signed-in callers; the dropped `subscription_allows_writes` gate
+  is restored in `enforce_member_role_write`; membership delete and tenant
+  update read the database role, not the JWT claim.
+- Units: status vocabulary unified on the English constraint values
+  (held -> reserved); `create_unit_hold` requires an available unit and a
+  named customer and locks the unit row; a second won deal on one unit is
+  refused (`unit_already_sold`); an unrelated deal no longer releases or
+  converts another deal's hold.
+- Money: payments lock the invoice row (overpayment and void races closed);
+  void with payments refused on every path; amounts/lines freeze once a
+  payment exists; status re-derives when totals move; collections count
+  sent + partially paid at balance; Forecast collected counts receipts.
+- Weekly report: `verify_report_tick` defined (service-role only); tick RPC
+  failure is a distinct 500 instead of a masked `bad_tick`. The missing
+  sending credential still has to be saved by the platform admin.
+- Open surfaces: `smtp-probe` deleted from the repo; WhatsApp webhook fails
+  closed without `app_secret`; `ai-assist` requires active membership, a
+  writable subscription, non-viewer role, and is rate-limited to 60/hour.
+- Leads: campaign, interested project/developer, purpose, purchase
+  timeline, heat, payment method, down payment, monthly installment,
+  preferred contact/time, residence country, nationality — in the form,
+  quick add (campaign + heat), list filter/column/search, detail, and
+  import. Budget order and lost-reason now validated; follow-up time uses
+  Cairo wall clock instead of a fixed offset.
+- Prettier: the 12 failing files formatted/deleted; lint passes again.
+
+Gates: typecheck clean; lint 0 errors / 37 pre-existing warnings, Prettier
+clean; Arabic guard clean; Vitest 785 tests (783 before + 2 import tests;
+2 catalog tests updated for the now-required WhatsApp app_secret); build and
+build:admin pass with dummy env. pgTAP tests added
+(phase1_security, unit_status_and_holds, money_integrity,
+lead_professional_fields) but NOT run: no local Supabase/Docker here, so
+`npm run verify` was not run end to end. Row-level isolation by role is
+deliberately not in this phase; it awaits the product decision.

@@ -27,6 +27,46 @@ export const SOURCE_OPTIONS: SelectOption[] = (
   label: t.common.sources[key],
 }));
 
+export const LEAD_HEAT_OPTIONS: SelectOption[] = (
+  Object.keys(t.leads.heats) as Array<keyof typeof t.leads.heats>
+).map((key) => ({
+  value: key,
+  label: t.leads.heats[key],
+  dotClass: key === 'hot' ? 'bg-rose-500' : key === 'warm' ? 'bg-amber-400' : 'bg-sky-400',
+}));
+
+export const LEAD_PURPOSE_OPTIONS: SelectOption[] = (
+  Object.keys(t.leads.purposes) as Array<keyof typeof t.leads.purposes>
+).map((key) => ({ value: key, label: t.leads.purposes[key] }));
+
+export const LEAD_TIMELINE_OPTIONS: SelectOption[] = (
+  Object.keys(t.leads.purchaseTimelines) as Array<keyof typeof t.leads.purchaseTimelines>
+).map((key) => ({ value: key, label: t.leads.purchaseTimelines[key] }));
+
+export const LEAD_PAYMENT_METHOD_OPTIONS: SelectOption[] = (
+  Object.keys(t.leads.paymentMethods) as Array<keyof typeof t.leads.paymentMethods>
+).map((key) => ({ value: key, label: t.leads.paymentMethods[key] }));
+
+export const LEAD_PREFERRED_CONTACT_OPTIONS: SelectOption[] = (
+  Object.keys(t.leads.preferredContacts) as Array<keyof typeof t.leads.preferredContacts>
+).map((key) => ({ value: key, label: t.leads.preferredContacts[key] }));
+
+export const LEAD_PREFERRED_TIME_OPTIONS: SelectOption[] = (
+  Object.keys(t.leads.preferredContactTimes) as Array<keyof typeof t.leads.preferredContactTimes>
+).map((key) => ({ value: key, label: t.leads.preferredContactTimes[key] }));
+
+export function formatLeadHeatLabel(value: string | null | undefined): string {
+  if (!value) return '—';
+  const map: Record<string, string> = t.leads.heats;
+  return map[value] ?? value;
+}
+
+export function formatLeadPurposeLabel(value: string | null | undefined): string {
+  if (!value) return '—';
+  const map: Record<string, string> = t.leads.purposes;
+  return map[value] ?? value;
+}
+
 export const CITY_OPTIONS: SelectOption[] = (
   Object.keys(t.common.cities) as Array<keyof typeof t.common.cities>
 ).map((key) => ({

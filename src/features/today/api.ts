@@ -135,7 +135,7 @@ export async function loadCandidateLeads(agentId: string | null): Promise<Lead[]
 
   const merged = new Map<string, Lead>();
   for (const lead of [...(byFollowUp.data ?? []), ...(byStaleness.data ?? [])]) {
-    merged.set(lead.id, lead);
+    merged.set(lead.id, lead as Lead);
   }
   return [...merged.values()];
 }

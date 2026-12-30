@@ -629,6 +629,50 @@ export const en: Dict = {
     noWhatsAppHint: 'No WhatsApp number recorded on the lead',
     noEmailHint: 'No email recorded on the lead',
     logActivityButton: 'Record a new follow-up',
+    sectionInterest: '4. Property interest and purchase plan',
+    campaignLabel: 'Marketing campaign',
+    interestedProjectLabel: 'Interested project',
+    interestedDeveloperLabel: 'Interested developer',
+    purposeLabel: 'Purchase purpose',
+    purposes: {
+      residence: 'Residence',
+      investment: 'Investment',
+      both: 'Residence and investment',
+    },
+    purchaseTimelineLabel: 'Purchase timeline',
+    purchaseTimelines: {
+      immediate: 'Immediately',
+      within_3_months: 'Within 3 months',
+      within_6_months: 'Within 6 months',
+      within_year: 'Within a year',
+      over_year: 'Over a year',
+    },
+    heatLabel: 'Heat',
+    heats: { hot: 'Hot', warm: 'Warm', cold: 'Cold' },
+    paymentMethodLabel: 'Preferred payment method',
+    paymentMethods: {
+      cash: 'Cash',
+      installments: 'Installments',
+      mortgage: 'Mortgage',
+      either: 'Either',
+    },
+    downPaymentLabel: 'Available down payment',
+    monthlyInstallmentLabel: 'Comfortable monthly installment',
+    preferredContactLabel: 'Preferred contact channel',
+    preferredContacts: { call: 'Call', whatsapp: 'WhatsApp', email: 'Email', sms: 'SMS' },
+    preferredContactTimeLabel: 'Best time to contact',
+    preferredContactTimes: {
+      morning: 'Morning',
+      afternoon: 'Afternoon',
+      evening: 'Evening',
+      anytime: 'Any time',
+    },
+    residenceCountryLabel: 'Country of residence',
+    nationalityLabel: 'Nationality',
+    roomsLabel: 'Rooms',
+    filterHeatPlaceholder: 'Filter by heat',
+    budgetOrderError: 'Budget from must be less than or equal to budget to',
+    lostReasonRequired: 'A lost reason is required when the status is lost',
     statuses: {
       new: 'New',
       contacted: 'Contacted',
@@ -4412,6 +4456,10 @@ export const en: Dict = {
       hold_not_found: 'This hold does not exist. Refresh the page.',
       unit_already_held:
         'This unit is already held. Release the hold first or choose another unit.',
+      unit_not_available: 'This unit is not available to hold right now.',
+      unit_already_sold: 'This unit was already sold on another deal. Choose another unit.',
+      hold_customer_required:
+        'A hold needs a customer: pick a lead or contact, or enter a name and mobile.',
       invalid_hold_duration:
         'The hold period is not valid. Choose a period longer than zero and shorter than the maximum.',
       invoice_not_found: 'This invoice does not exist. Refresh the page and try again.',
@@ -4419,6 +4467,13 @@ export const en: Dict = {
       invoice_quotation_tenant_mismatch:
         'The quotation and the invoice do not belong to the same company.',
       invoice_number_is_immutable: 'An invoice number cannot change after it is created.',
+      invoice_has_payments:
+        'This invoice has recorded payments and cannot be voided. Reverse the payment first.',
+      invoice_money_locked:
+        'This invoice has payments, so its amounts are locked. Reverse the payment, then edit.',
+      payment_exceeds_invoice: 'This payment is more than the balance left on the invoice.',
+      invoice_is_void: 'This invoice is void.',
+      invoice_is_draft: 'This invoice is still a draft. Send it first, then record the payment.',
       quotation_deal_not_found: 'The deal linked to the quotation does not exist.',
       quotation_deal_tenant_mismatch:
         'The deal and the quotation do not belong to the same company.',

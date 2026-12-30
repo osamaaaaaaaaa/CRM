@@ -98,6 +98,12 @@ const HEADER_ALIASES: Record<LeadField, string[]> = {
     'السعر',
   ],
   notes: ['notes', 'note', 'comment', 'comments', 'remark', 'ملاحظات', 'ملاحظه', 'تفاصيل', 'تعليق'],
+  whatsapp: ['whatsappnumber', 'wa', 'رقم واتساب', 'واتس', 'رقمالواتساب'],
+  campaign: ['campaign', 'campaignname', 'الحمله', 'حمله', 'اسم الحمله', 'الحملة التسويقية'],
+  heat: ['heat', 'temperature', 'leadheat', 'درجه الحراره', 'الحراره', 'سخونه الليد'],
+  purpose: ['purpose', 'buyingpurpose', 'الغرض', 'غرض الشراء', 'هدف الشراء'],
+  developer: ['developer', 'interesteddeveloper', 'المطور', 'اسم المطور', 'المطور المهتم به'],
+  city: ['city', 'governorate', 'المدينه', 'المحافظه', 'المدينة', 'المحافظة'],
 };
 
 const ALIAS_LOOKUP = new Map<string, LeadField>();
@@ -227,6 +233,30 @@ export function normalizeSource(value: unknown): string | null {
   return text;
 }
 
+/** Arabic or English heat wording to the stored value; unknown stays warm. */
+export function normalizeHeat(value: unknown): string {
+  const key = normalizeHeaderKey(value);
+  if (['hot', 'ساخن', 'حار', 'عالي'].some((word) => normalizeHeaderKey(word) === key)) return 'hot';
+  if (['cold', 'بارد', 'منخفض'].some((word) => normalizeHeaderKey(word) === key)) return 'cold';
+  return 'warm';
+}
+
+/** Arabic or English purpose wording to the stored value, or null. */
+export function normalizePurpose(value: unknown): string | null {
+  const key = normalizeHeaderKey(value);
+  if (!key) return null;
+  if (['residence', 'سكن', 'سكني'].some((word) => normalizeHeaderKey(word) === key)) {
+    return 'residence';
+  }
+  if (['investment', 'استثمار', 'استثماري'].some((word) => normalizeHeaderKey(word) === key)) {
+    return 'investment';
+  }
+  if (['both', 'سكن واستثمار', 'الاتنين'].some((word) => normalizeHeaderKey(word) === key)) {
+    return 'both';
+  }
+  return null;
+}
+
 function cellAt(row: string[], columnIndex: number | undefined): string {
   if (columnIndex === undefined) return '';
   return normalizeText(row[columnIndex]);
@@ -260,6 +290,12 @@ export function buildMappedRows(
     email: columnFor(mapping, 'email'),
     company: columnFor(mapping, 'company'),
     source: columnFor(mapping, 'source'),
+    whatsapp: columnFor(mapping, 'whatsapp'),
+    campaign: columnFor(mapping, 'campaign'),
+    heat: columnFor(mapping, 'heat'),
+    purpose: columnFor(mapping, 'purpose'),
+    developer: columnFor(mapping, 'developer'),
+    city: columnFor(mapping, 'city'),
     value: columnFor(mapping, 'value'),
     notes: columnFor(mapping, 'notes'),
   };
@@ -311,7 +347,13 @@ export function buildMappedRows(
       phone,
       email,
       companyName: cellAt(row, columns.company) || null,
+      whatsapp: normalizePhone(cellAt(row, columns.whatsapp)),
       source: normalizeSource(cellAt(row, columns.source)),
+      campaignName: cellAt(row, columns.campaign) || null,
+      heat: normalizeHeat(cellAt(row, columns.heat)),
+      purpose: normalizePurpose(cellAt(row, columns.purpose)),
+      interestedDeveloper: cellAt(row, columns.developer) || null,
+      city: cellAt(row, columns.city) || null,
       amountMinor,
       notes: cellAt(row, columns.notes) || null,
       customValues,

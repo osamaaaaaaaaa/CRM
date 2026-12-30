@@ -1,11 +1,30 @@
-export type LeadField = 'name' | 'phone' | 'email' | 'company' | 'source' | 'value' | 'notes';
+export type LeadField =
+  | 'name'
+  | 'phone'
+  | 'whatsapp'
+  | 'email'
+  | 'company'
+  | 'source'
+  | 'campaign'
+  | 'heat'
+  | 'purpose'
+  | 'developer'
+  | 'city'
+  | 'value'
+  | 'notes';
 
 export const LEAD_IMPORT_FIELDS: readonly LeadField[] = [
   'name',
   'phone',
+  'whatsapp',
   'email',
   'company',
   'source',
+  'campaign',
+  'heat',
+  'purpose',
+  'developer',
+  'city',
   'value',
   'notes',
 ];
@@ -51,7 +70,13 @@ export interface MappedLeadRow {
   phone: string | null;
   email: string | null;
   companyName: string | null;
+  whatsapp: string | null;
   source: string | null;
+  campaignName: string | null;
+  heat: string;
+  purpose: string | null;
+  interestedDeveloper: string | null;
+  city: string | null;
   amountMinor: number | null;
   notes: string | null;
   /** Custom field id to the raw cell text. Empty cells are left out. */

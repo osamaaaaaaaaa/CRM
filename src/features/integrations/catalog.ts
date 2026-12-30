@@ -90,7 +90,7 @@ export const INTEGRATIONS: IntegrationDef[] = [
       {
         key: 'app_secret',
         label: 'App secret',
-        required: false,
+        required: true,
         secret: true,
         ltr: true,
         help: t.integrationsCatalog.whatsappAppSecretHelp,

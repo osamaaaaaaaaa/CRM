@@ -37,8 +37,8 @@ describe('integration catalog', () => {
     const missing = missingRequiredFields(
       def,
       { phone_number_id: '111' },
-      { token: '' },
-      { token: '…a1b2' }
+      { token: '', app_secret: '' },
+      { token: '…a1b2', app_secret: '…c3d4' }
     );
     expect(missing).toEqual([]);
   });
@@ -46,7 +46,7 @@ describe('integration catalog', () => {
   it('still requires a key that was never saved', () => {
     const def = integrationDef('whatsapp');
     const missing = missingRequiredFields(def, { phone_number_id: '111' }, {}, {});
-    expect(missing.map((field) => field.key)).toEqual(['token']);
+    expect(missing.map((field) => field.key)).toEqual(['token', 'app_secret']);
   });
 
   it('opens a form on the stored value, then the default', () => {

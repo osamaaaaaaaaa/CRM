@@ -4,7 +4,9 @@ import { t } from '../../i18n';
 import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { formatCairoDate, formatMoneyEGP, isOverdue, toWhatsAppUrl } from '../../lib/format';
 import {
+  formatLeadHeatLabel,
   formatSourceLabel,
+  LEAD_HEAT_OPTIONS,
   LEAD_STATUS_OPTIONS,
   PRIORITY_OPTIONS,
   SOURCE_OPTIONS,
@@ -47,7 +49,7 @@ export function LeadsPage({ tenantRole }: { tenantRole: string | null }) {
   const state = useTableState({
     defaultSort: 'created_at',
     defaultDir: 'desc',
-    filterKeys: ['status', 'priority', 'source'],
+    filterKeys: ['status', 'priority', 'source', 'heat'],
   });
 
   const params = {
@@ -59,6 +61,7 @@ export function LeadsPage({ tenantRole }: { tenantRole: string | null }) {
     status: state.filters.status ?? '',
     priority: state.filters.priority ?? '',
     source: state.filters.source ?? '',
+    heat: state.filters.heat ?? '',
   };
 
   const leadsQuery = useLeadsPageQuery(params);
@@ -157,6 +160,24 @@ export function LeadsPage({ tenantRole }: { tenantRole: string | null }) {
       sortKey: 'priority',
       hideBelow: 'lg',
       cell: (lead) => <PriorityBadge priority={lead.priority} />,
+    },
+    {
+      key: 'heat',
+      header: t.leads.heatLabel,
+      hideBelow: 'lg',
+      cell: (lead) => (
+        <span
+          className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+            lead.heat === 'hot'
+              ? 'bg-rose-50 text-rose-600'
+              : lead.heat === 'cold'
+                ? 'bg-sky-50 text-sky-600'
+                : 'bg-amber-50 text-amber-600'
+          }`}
+        >
+          {formatLeadHeatLabel(lead.heat)}
+        </span>
+      ),
     },
     {
       key: 'amount',
@@ -333,6 +354,13 @@ export function LeadsPage({ tenantRole }: { tenantRole: string | null }) {
           onChange={(value) => state.setFilter('source', value)}
           options={[{ value: '', label: t.common.all }, ...SOURCE_OPTIONS]}
           placeholder={t.leads.filterSourcePlaceholder}
+        />
+        <SearchableSelect
+          size="sm"
+          value={state.filters.heat ?? ''}
+          onChange={(value) => state.setFilter('heat', value)}
+          options={[{ value: '', label: t.common.all }, ...LEAD_HEAT_OPTIONS]}
+          placeholder={t.leads.filterHeatPlaceholder}
         />
       </div>
 

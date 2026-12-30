@@ -236,7 +236,12 @@ async function sendMail(options: {
 
 async function tick(request: Request): Promise<Response> {
   const provided = request.headers.get('x-report-tick') ?? '';
-  const { data: tickOk } = await service().rpc('verify_report_tick', { provided });
+  const { data: tickOk, error: tickError } = await service().rpc('verify_report_tick', {
+    provided,
+  });
+  // A missing/broken verify function is an operator problem, not a bad token:
+  // say so distinctly instead of masking it as bad_tick forever.
+  if (tickError) return json({ error: 'tick_check_failed', detail: tickError.message }, 500);
   if (tickOk !== true) return json({ error: 'bad_tick' }, 403);
 
   const now = new Date();

@@ -34,7 +34,8 @@ export async function listMemberLeads(userId: string, limit = 12): Promise<Lead[
     .order('updated_at', { ascending: false })
     .limit(limit);
   if (error) throw error;
-  return data;
+  // Phase-1 lead columns are not in the generated types yet (see leads/types).
+  return data as Lead[];
 }
 
 /** The member's deals, most recently touched first. */

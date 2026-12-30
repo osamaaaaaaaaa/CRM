@@ -14,7 +14,7 @@ export async function listLeads(): Promise<Lead[]> {
     .order('created_at', { ascending: false })
     .limit(200);
   if (error) throw error;
-  return data;
+  return data as Lead[];
 }
 
 export const LEAD_SORTS = [
@@ -36,6 +36,7 @@ export interface LeadListParams {
   status?: string;
   priority?: string;
   source?: string;
+  heat?: string;
 }
 
 /** One page of leads, filtered and ordered by the database. */
@@ -44,15 +45,24 @@ export async function listLeadsPage(params: LeadListParams): Promise<Page<Lead>>
   if (params.status) query = query.eq('status', params.status);
   if (params.priority) query = query.eq('priority', params.priority);
   if (params.source) query = query.eq('source', params.source);
+  // heat is a phase-1 column not yet in the generated types; the cast is the
+  // documented boundary until db:types runs against a migrated database.
+  if (params.heat) query = query.eq('heat' as never, params.heat);
   const term = params.search.trim();
-  if (term) query = query.or(orSearch(['name', 'company_name', 'phone', 'email'], term));
+  if (term)
+    query = query.or(
+      orSearch(
+        ['name', 'company_name', 'phone', 'email', 'campaign_name', 'interested_developer'],
+        term
+      )
+    );
   const { from, to } = rangeFor(params.page, params.pageSize);
   const { data, error, count } = await query
     .order(params.sort, { ascending: params.dir === 'asc', nullsFirst: false })
     .order('id', { ascending: true })
     .range(from, to);
   if (error) throw error;
-  return { rows: data ?? [], total: count ?? 0 };
+  return { rows: (data ?? []) as Lead[], total: count ?? 0 };
 }
 
 export interface LeadsTotals {
@@ -80,24 +90,28 @@ export async function leadsTotals(): Promise<LeadsTotals> {
 export async function getLeadById(id: string): Promise<Lead | null> {
   const { data, error } = await supabase.from('leads').select('*').eq('id', id).maybeSingle();
   if (error) throw error;
-  return data;
+  return data as Lead | null;
 }
 
 export async function createLead(input: LeadInsert): Promise<Lead> {
-  const { data, error } = await supabase.from('leads').insert(input).select('*').single();
+  const { data, error } = await supabase
+    .from('leads')
+    .insert(input as never)
+    .select('*')
+    .single();
   if (error) throw error;
-  return data;
+  return data as Lead;
 }
 
 export async function updateLead(id: string, patch: LeadUpdate): Promise<Lead> {
   const { data, error } = await supabase
     .from('leads')
-    .update(patch)
+    .update(patch as never)
     .eq('id', id)
     .select('*')
     .single();
   if (error) throw error;
-  return data;
+  return data as Lead;
 }
 
 export async function deleteLead(id: string): Promise<void> {

@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { t } from '../../i18n';
 import { mapErrorToArabic } from '../../lib/errors';
-import { CITY_OPTIONS, SOURCE_OPTIONS } from '../../lib/options';
+import { CITY_OPTIONS, LEAD_HEAT_OPTIONS, SOURCE_OPTIONS } from '../../lib/options';
 import { zodResolver } from '../../lib/zodResolver';
 import { isPhoneInput, phoneFromInput } from '../../lib/phone';
 import { useCreateLeadMutation } from '../../features/leads/mutations';
@@ -24,6 +24,8 @@ const schema = z.object({
   company_name: z.string().trim(),
   city: z.string(),
   source: z.string(),
+  campaign_name: z.string().trim().max(160),
+  heat: z.string(),
   notes: z.string().trim(),
 });
 
@@ -59,6 +61,8 @@ export function LeadQuickAddForm({ onDone }: { onDone: () => void }) {
       company_name: '',
       city: '',
       source: 'whatsapp',
+      campaign_name: '',
+      heat: 'warm',
       notes: '',
     },
   });
@@ -75,6 +79,8 @@ export function LeadQuickAddForm({ onDone }: { onDone: () => void }) {
         email: values.email || null,
         city: values.city || null,
         source: values.source || null,
+        campaign_name: values.campaign_name || null,
+        heat: values.heat || 'warm',
         status: 'new',
         priority: 'medium',
         amount_minor: null,
@@ -125,6 +131,13 @@ export function LeadQuickAddForm({ onDone }: { onDone: () => void }) {
           value={watch('city')}
           onChange={(v) => setValue('city', v)}
           options={[{ value: '', label: t.common.none }, ...CITY_OPTIONS]}
+        />
+        <Input label={t.leads.campaignLabel} {...register('campaign_name')} />
+        <SearchableSelect
+          label={t.leads.heatLabel}
+          value={watch('heat')}
+          onChange={(v) => setValue('heat', v)}
+          options={LEAD_HEAT_OPTIONS}
         />
         <SearchableSelect
           label={t.leads.sourceLabel}

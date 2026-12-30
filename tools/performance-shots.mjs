@@ -348,17 +348,66 @@ function activity(id, subject, kind, dueAt, completedAt, createdAt) {
 }
 
 const MEMBER_WORK = [
-  activity('a1', 'اتصال متابعة — شريف عبد العال', 'call', '2026-12-21T11:00:00Z', null, '2026-12-19T09:20:00Z'),
-  activity('a2', 'بعث العرض السعري — نادية فؤاد', 'whatsapp', '2026-12-20T10:00:00Z', null, '2026-12-18T13:40:00Z'),
-  activity('a3', 'معاينة فيلا الريف', 'meeting', '2026-12-17T12:00:00Z', '2026-12-17T14:30:00Z', '2026-12-16T09:00:00Z'),
-  activity('a4', 'متابعة الدفعة الأولى', 'call', '2026-12-18T10:00:00Z', '2026-12-16T12:00:00Z', '2026-12-15T08:30:00Z'),
+  activity(
+    'a1',
+    'اتصال متابعة — شريف عبد العال',
+    'call',
+    '2026-12-21T11:00:00Z',
+    null,
+    '2026-12-19T09:20:00Z'
+  ),
+  activity(
+    'a2',
+    'بعث العرض السعري — نادية فؤاد',
+    'whatsapp',
+    '2026-12-20T10:00:00Z',
+    null,
+    '2026-12-18T13:40:00Z'
+  ),
+  activity(
+    'a3',
+    'معاينة فيلا الريف',
+    'meeting',
+    '2026-12-17T12:00:00Z',
+    '2026-12-17T14:30:00Z',
+    '2026-12-16T09:00:00Z'
+  ),
+  activity(
+    'a4',
+    'متابعة الدفعة الأولى',
+    'call',
+    '2026-12-18T10:00:00Z',
+    '2026-12-16T12:00:00Z',
+    '2026-12-15T08:30:00Z'
+  ),
   activity('a5', 'ملاحظة على شقة المعادي', 'note', null, null, '2026-12-14T09:30:00Z'),
-  activity('a6', 'اتصال أولي — حسام الدين', 'call', '2026-12-14T10:00:00Z', '2026-12-14T10:20:00Z', '2026-12-13T16:00:00Z'),
+  activity(
+    'a6',
+    'اتصال أولي — حسام الدين',
+    'call',
+    '2026-12-14T10:00:00Z',
+    '2026-12-14T10:20:00Z',
+    '2026-12-13T16:00:00Z'
+  ),
 ];
 
 const MEMBER_LATE = [
-  activity('a7', 'متابعة عرض فيلا الريف', 'call', '2026-12-12T10:00:00Z', null, '2026-12-10T09:00:00Z'),
-  activity('a8', 'تأكيد معاينة مول المعادي', 'call', '2026-12-15T13:00:00Z', null, '2026-12-13T11:00:00Z'),
+  activity(
+    'a7',
+    'متابعة عرض فيلا الريف',
+    'call',
+    '2026-12-12T10:00:00Z',
+    null,
+    '2026-12-10T09:00:00Z'
+  ),
+  activity(
+    'a8',
+    'تأكيد معاينة مول المعادي',
+    'call',
+    '2026-12-15T13:00:00Z',
+    null,
+    '2026-12-13T11:00:00Z'
+  ),
 ];
 
 const TENANT_ROW = {
@@ -523,7 +572,11 @@ const box = (page) =>
   }));
 
 async function shot(page, name) {
-  await page.screenshot({ path: `${destination}/${name}.png`, fullPage: true, animations: 'disabled' });
+  await page.screenshot({
+    path: `${destination}/${name}.png`,
+    fullPage: true,
+    animations: 'disabled',
+  });
 }
 
 const seen = {};
@@ -588,7 +641,9 @@ async function reportScreen(width) {
     const rowBox = firstRow?.getBoundingClientRect();
     return {
       scrollY: window.scrollY,
-      header: headerBox ? { top: Math.round(headerBox.top), bottom: Math.round(headerBox.bottom) } : null,
+      header: headerBox
+        ? { top: Math.round(headerBox.top), bottom: Math.round(headerBox.bottom) }
+        : null,
       firstRow: rowBox ? { top: Math.round(rowBox.top), bottom: Math.round(rowBox.bottom) } : null,
     };
   });

@@ -261,6 +261,33 @@ describe('custom field columns', () => {
     expect(review.missingRequiredCustom).toEqual([]);
   });
 
+  it('maps the professional lead columns: campaign, heat, purpose, developer, whatsapp', () => {
+    const rows = [
+      ['الاسم', 'الموبايل', 'رقم واتساب', 'الحملة', 'درجة الحرارة', 'غرض الشراء', 'المطور'],
+      ['سامي', '01111111111', '01222222222', 'حملة الصيف', 'ساخن', 'استثمار', 'بالم هيلز'],
+    ];
+    const [row] = buildMappedRows(rows, 0, guessMapping(rows[0] ?? []));
+
+    expect(row?.campaignName).toBe('حملة الصيف');
+    expect(row?.heat).toBe('hot');
+    expect(row?.purpose).toBe('investment');
+    expect(row?.interestedDeveloper).toBe('بالم هيلز');
+    expect(row?.whatsapp).toBe('+201222222222');
+    expect(row?.issues).toEqual([]);
+  });
+
+  it('defaults heat to warm and purpose to null when the columns are absent', () => {
+    const rows = [
+      ['الاسم', 'الموبايل'],
+      ['سامي', '01111111111'],
+    ];
+    const [row] = buildMappedRows(rows, 0, guessMapping(rows[0] ?? []));
+
+    expect(row?.heat).toBe('warm');
+    expect(row?.purpose).toBeNull();
+    expect(row?.campaignName).toBeNull();
+  });
+
   it('leaves the built-in import untouched when no custom field exists', () => {
     const rows = [
       ['الاسم', 'الموبايل'],

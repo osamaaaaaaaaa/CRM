@@ -492,7 +492,21 @@ const tables = {
   unit_visits: [],
   deal_commissions: [],
   deals: [],
-  pipeline_stages: [{ id: 'st1', tenant_id: TENANT, name: 'تفاوض', position: 10, probability: 60, color: 'amber', is_won: false, is_lost: false, created_by: OWNER, created_at: '', updated_at: '' }],
+  pipeline_stages: [
+    {
+      id: 'st1',
+      tenant_id: TENANT,
+      name: 'تفاوض',
+      position: 10,
+      probability: 60,
+      color: 'amber',
+      is_won: false,
+      is_lost: false,
+      created_by: OWNER,
+      created_at: '',
+      updated_at: '',
+    },
+  ],
   dormant_lead_settings: [{ tenant_id: TENANT, days: 14, updated_by: OWNER, updated_at: '' }],
 };
 
@@ -553,21 +567,126 @@ const rpc = {
   ],
   dormant_leads: dormant,
   approval_rows: [
-    { id: 'ap1', kind: 'discount', status: 'pending', unit_id: 'u1', unit_code: 'NX-A-101', project_name: 'كمبوند النخيل', hold_id: null, hold_expires_at: null, amount_minor: 15000000, extended_to: null, reason: 'العميل بيقفل بكاش وطلب خصم 150 ألف', requested_by: '22222222-2222-2222-2222-222222222222', decided_by: null, decided_at: null, decision_note: null, created_at: '2026-12-18T12:00:00Z' },
-    { id: 'ap2', kind: 'hold_extension', status: 'pending', unit_id: null, unit_code: null, project_name: null, hold_id: 'h1', hold_expires_at: '2026-12-20T18:00:00Z', amount_minor: null, extended_to: '2026-12-27T18:00:00Z', reason: 'العميل مسافر وطلب تمديد الحجز أسبوع', requested_by: '33333333-3333-3333-3333-333333333333', decided_by: null, decided_at: null, decision_note: null, created_at: '2026-12-17T09:30:00Z' },
-    { id: 'ap3', kind: 'discount', status: 'approved', unit_id: 'u2', unit_code: 'NX-A-204', project_name: 'كمبوند النخيل', hold_id: null, hold_expires_at: null, amount_minor: 5000000, extended_to: null, reason: 'خصم تعاقد سريع', requested_by: '22222222-2222-2222-2222-222222222222', decided_by: OWNER, decided_at: '2026-12-16T10:00:00Z', decision_note: 'موافق', created_at: '2026-12-15T10:00:00Z' },
+    {
+      id: 'ap1',
+      kind: 'discount',
+      status: 'pending',
+      unit_id: 'u1',
+      unit_code: 'NX-A-101',
+      project_name: 'كمبوند النخيل',
+      hold_id: null,
+      hold_expires_at: null,
+      amount_minor: 15000000,
+      extended_to: null,
+      reason: 'العميل بيقفل بكاش وطلب خصم 150 ألف',
+      requested_by: '22222222-2222-2222-2222-222222222222',
+      decided_by: null,
+      decided_at: null,
+      decision_note: null,
+      created_at: '2026-12-18T12:00:00Z',
+    },
+    {
+      id: 'ap2',
+      kind: 'hold_extension',
+      status: 'pending',
+      unit_id: null,
+      unit_code: null,
+      project_name: null,
+      hold_id: 'h1',
+      hold_expires_at: '2026-12-20T18:00:00Z',
+      amount_minor: null,
+      extended_to: '2026-12-27T18:00:00Z',
+      reason: 'العميل مسافر وطلب تمديد الحجز أسبوع',
+      requested_by: '33333333-3333-3333-3333-333333333333',
+      decided_by: null,
+      decided_at: null,
+      decision_note: null,
+      created_at: '2026-12-17T09:30:00Z',
+    },
+    {
+      id: 'ap3',
+      kind: 'discount',
+      status: 'approved',
+      unit_id: 'u2',
+      unit_code: 'NX-A-204',
+      project_name: 'كمبوند النخيل',
+      hold_id: null,
+      hold_expires_at: null,
+      amount_minor: 5000000,
+      extended_to: null,
+      reason: 'خصم تعاقد سريع',
+      requested_by: '22222222-2222-2222-2222-222222222222',
+      decided_by: OWNER,
+      decided_at: '2026-12-16T10:00:00Z',
+      decision_note: 'موافق',
+      created_at: '2026-12-15T10:00:00Z',
+    },
   ],
   attention_items: [
-    { kind: 'hold', ref_id: 'h1', title: 'NX-A-204', detail: 'كمبوند النخيل', at: '2026-12-20T18:00:00Z', severity: 'danger' },
-    { kind: 'lead', ref_id: 'l1', title: 'هشام عبد العال', detail: 'no_answer', at: '2026-11-08T10:12:00Z', severity: 'warning' },
-    { kind: 'lead', ref_id: 'l2', title: 'منى سليم', detail: 'callback', at: '2026-11-21T14:30:00Z', severity: 'warning' },
-    { kind: 'commission', ref_id: 'c2', title: 'بيع وحدة NX-B-305', detail: 'كمبوند النخيل', at: '2026-12-15T00:00:00Z', severity: 'danger' },
-    { kind: 'approval', ref_id: 'ap1', title: 'العميل بيقفل بكاش وطلب خصم 150 ألف', detail: 'discount', at: '2026-12-18T12:00:00Z', severity: 'warning' },
+    {
+      kind: 'hold',
+      ref_id: 'h1',
+      title: 'NX-A-204',
+      detail: 'كمبوند النخيل',
+      at: '2026-12-20T18:00:00Z',
+      severity: 'danger',
+    },
+    {
+      kind: 'lead',
+      ref_id: 'l1',
+      title: 'هشام عبد العال',
+      detail: 'no_answer',
+      at: '2026-11-08T10:12:00Z',
+      severity: 'warning',
+    },
+    {
+      kind: 'lead',
+      ref_id: 'l2',
+      title: 'منى سليم',
+      detail: 'callback',
+      at: '2026-11-21T14:30:00Z',
+      severity: 'warning',
+    },
+    {
+      kind: 'commission',
+      ref_id: 'c2',
+      title: 'بيع وحدة NX-B-305',
+      detail: 'كمبوند النخيل',
+      at: '2026-12-15T00:00:00Z',
+      severity: 'danger',
+    },
+    {
+      kind: 'approval',
+      ref_id: 'ap1',
+      title: 'العميل بيقفل بكاش وطلب خصم 150 ألف',
+      detail: 'discount',
+      at: '2026-12-18T12:00:00Z',
+      severity: 'warning',
+    },
   ],
   attention_counts: [{ holds: 1, leads: 2, commissions: 1, approvals: 1 }],
-  project_report: [{ project_name: 'كمبوند النخيل', period_start: '2026-11-19', period_end: '2026-12-19', units_sold: 3, total_value_minor: 1440000000, commission_due_minor: 29000000 }],
+  project_report: [
+    {
+      project_name: 'كمبوند النخيل',
+      period_start: '2026-11-19',
+      period_end: '2026-12-19',
+      units_sold: 3,
+      total_value_minor: 1440000000,
+      commission_due_minor: 29000000,
+    },
+  ],
   report_links: [],
-  lead_duplicates: [{ id: 'l1', name: 'هشام عبد العال', phone: '+201001234567', email: null, status: 'contacted', owner_id: '22222222-2222-2222-2222-222222222222', created_at: '2026-11-01T10:00:00Z' }],
+  lead_duplicates: [
+    {
+      id: 'l1',
+      name: 'هشام عبد العال',
+      phone: '+201001234567',
+      email: null,
+      status: 'contacted',
+      owner_id: '22222222-2222-2222-2222-222222222222',
+      created_at: '2026-11-01T10:00:00Z',
+    },
+  ],
   approval_units: [],
   project_unit_stats: [
     {
@@ -676,19 +795,30 @@ for (const width of [1440, 390]) {
   await shot(width, 'approvals', '/approvals');
   await shot(width, 'alerts', '/alerts');
   await shot(width, 'project-report', '/r/fixturetoken1234567890abcdef');
-
 }
 
 {
   const { context, page } = await open(1440);
   await page.goto(`${origin}/deals/new`, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(9000);
-  console.log('deal form url', page.url(), 'commission section', await page.getByText('عمولة الصفقة').count());
-  console.log('form state', await page.evaluate(() => ({
-    forms: document.querySelectorAll('form').length,
-    commission: document.body.innerText.includes('عمولة الصفقة'),
-  })));
-  await page.screenshot({ path: `${OUT}/1440/deal-form.png`, fullPage: true, animations: 'disabled' });
+  console.log(
+    'deal form url',
+    page.url(),
+    'commission section',
+    await page.getByText('عمولة الصفقة').count()
+  );
+  console.log(
+    'form state',
+    await page.evaluate(() => ({
+      forms: document.querySelectorAll('form').length,
+      commission: document.body.innerText.includes('عمولة الصفقة'),
+    }))
+  );
+  await page.screenshot({
+    path: `${OUT}/1440/deal-form.png`,
+    fullPage: true,
+    animations: 'disabled',
+  });
   await context.close();
 }
 {
@@ -698,7 +828,11 @@ for (const width of [1440, 390]) {
   await page.locator('input[type=tel]').first().fill('01001234567');
   await page.waitForTimeout(1500);
   console.log('duplicate banner', await page.getByText('العميل ده موجود بالفعل').count());
-  await page.screenshot({ path: `${OUT}/1440/duplicate-lead.png`, fullPage: true, animations: 'disabled' });
+  await page.screenshot({
+    path: `${OUT}/1440/duplicate-lead.png`,
+    fullPage: true,
+    animations: 'disabled',
+  });
   await context.close();
 }
 

@@ -7,11 +7,19 @@ import { isPermissionError, mapErrorToArabic } from '../../lib/errors';
 import { minorToEgpInput, parseEgpToMinor } from '../../lib/format';
 import {
   CITY_OPTIONS,
+  LEAD_HEAT_OPTIONS,
+  LEAD_PAYMENT_METHOD_OPTIONS,
+  LEAD_PREFERRED_CONTACT_OPTIONS,
+  LEAD_PREFERRED_TIME_OPTIONS,
+  LEAD_PURPOSE_OPTIONS,
   LEAD_STATUS_OPTIONS,
+  LEAD_TIMELINE_OPTIONS,
   PRIORITY_OPTIONS,
   SOURCE_OPTIONS,
   UNIT_TYPE_OPTIONS,
 } from '../../lib/options';
+import { cairoWallClock, fromCairoWallClock } from '../../features/reminders/schedule';
+import { useProjectsQuery } from '../../features/projects/queries';
 import { zodResolver } from '../../lib/zodResolver';
 import { isPhoneInput, phoneFromInput, toPhoneInput } from '../../lib/phone';
 import { useLeadQuery } from '../../features/leads/queries';
@@ -57,36 +65,84 @@ function withCurrent(options: readonly SelectOption[], value: string): SelectOpt
   return [{ value, label: value }, ...options];
 }
 
-const leadFormSchema = z.object({
-  name: z.string().trim().min(1, t.validation.required).max(160),
-  company_name: z.string().trim(),
-  job_title: z.string().trim(),
-  phone: z.string().trim().refine(isPhoneInput, t.validation.invalidPhone),
-  whatsapp: z.string().trim().refine(isPhoneInput, t.validation.invalidPhone),
-  email: z
-    .string()
-    .trim()
-    .refine((v) => v === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), t.validation.invalidEmail),
-  city: z.string(),
-  source: z.string(),
-  status: z.string(),
-  priority: z.string(),
-  amount_egp: z
-    .string()
-    .trim()
-    .refine((v) => v === '' || (Number.isFinite(Number(v)) && Number(v) >= 0), {
-      message: t.validation.invalidAmount,
-    }),
-  next_follow_up_date: z.string(),
-  next_follow_up_time: z.string(),
-  owner_id: z.string(),
-  match_district: z.string(),
-  match_unit_type: z.string(),
-  budget_from_egp: z.string(),
-  budget_to_egp: z.string(),
-  lost_reason: z.string().trim(),
-  notes: z.string().trim(),
-});
+const leadFormSchema = z
+  .object({
+    name: z.string().trim().min(1, t.validation.required).max(160),
+    company_name: z.string().trim(),
+    job_title: z.string().trim(),
+    phone: z.string().trim().refine(isPhoneInput, t.validation.invalidPhone),
+    whatsapp: z.string().trim().refine(isPhoneInput, t.validation.invalidPhone),
+    email: z
+      .string()
+      .trim()
+      .refine((v) => v === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), t.validation.invalidEmail),
+    city: z.string(),
+    source: z.string(),
+    status: z.string(),
+    priority: z.string(),
+    amount_egp: z
+      .string()
+      .trim()
+      .refine((v) => v === '' || (Number.isFinite(Number(v)) && Number(v) >= 0), {
+        message: t.validation.invalidAmount,
+      }),
+    next_follow_up_date: z.string(),
+    next_follow_up_time: z.string(),
+    owner_id: z.string(),
+    match_district: z.string(),
+    match_unit_type: z.string(),
+    budget_from_egp: z.string(),
+    budget_to_egp: z.string(),
+    campaign_name: z.string().trim().max(160),
+    interested_project_id: z.string(),
+    interested_developer: z.string().trim().max(160),
+    purpose: z.string(),
+    purchase_timeline: z.string(),
+    heat: z.string(),
+    payment_method: z.string(),
+    down_payment_egp: z
+      .string()
+      .trim()
+      .refine((v) => v === '' || (Number.isFinite(Number(v)) && Number(v) >= 0), {
+        message: t.validation.invalidAmount,
+      }),
+    monthly_installment_egp: z
+      .string()
+      .trim()
+      .refine((v) => v === '' || (Number.isFinite(Number(v)) && Number(v) >= 0), {
+        message: t.validation.invalidAmount,
+      }),
+    preferred_contact: z.string(),
+    preferred_contact_time: z.string(),
+    residence_country: z.string().trim().max(80),
+    nationality: z.string().trim().max(80),
+    match_rooms: z
+      .string()
+      .trim()
+      .refine((v) => v === '' || (/^\d+$/.test(v) && Number(v) <= 20), {
+        message: t.validation.invalidAmount,
+      }),
+    lost_reason: z.string().trim(),
+    notes: z.string().trim(),
+  })
+  .superRefine((values, ctx) => {
+    const from = parseEgpToMinor(values.budget_from_egp);
+    const to = parseEgpToMinor(values.budget_to_egp);
+    if (from !== null && to !== null && from > to) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['budget_to_egp'],
+        message: t.leads.budgetOrderError,
+      });
+    }
+    if (values.status === 'lost' && values.lost_reason.trim() === '') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['lost_reason'],
+        message: t.leads.lostReasonRequired,
+      });
+    }
+  });
 
 type LeadFormValues = z.infer<typeof leadFormSchema>;
 
@@ -105,6 +161,7 @@ export function LeadFormPage({ tenantRole }: { tenantRole: string | null }) {
   const [serverError, setServerError] = useState<string | null>(null);
 
   const teamQuery = useTeamQuery();
+  const projectsQuery = useProjectsQuery();
   const criteriaQuery = useMatchCriteriaQuery('lead', id ?? '');
   const saveCriteria = useSaveMatchCriteriaMutation('lead', id ?? '');
 
@@ -147,6 +204,20 @@ export function LeadFormPage({ tenantRole }: { tenantRole: string | null }) {
       match_unit_type: '',
       budget_from_egp: '',
       budget_to_egp: '',
+      campaign_name: '',
+      interested_project_id: '',
+      interested_developer: '',
+      purpose: '',
+      purchase_timeline: '',
+      heat: 'warm',
+      payment_method: '',
+      down_payment_egp: '',
+      monthly_installment_egp: '',
+      preferred_contact: 'whatsapp',
+      preferred_contact_time: '',
+      residence_country: '',
+      nationality: '',
+      match_rooms: '',
       lost_reason: '',
       notes: '',
     },
@@ -167,8 +238,31 @@ export function LeadFormPage({ tenantRole }: { tenantRole: string | null }) {
       status: l.status,
       priority: l.priority,
       amount_egp: minorToEgpInput(l.amount_minor),
-      next_follow_up_date: l.next_follow_up_at ? l.next_follow_up_at.slice(0, 10) : '',
-      next_follow_up_time: l.next_follow_up_at ? l.next_follow_up_at.slice(11, 16) : '',
+      next_follow_up_date: l.next_follow_up_at
+        ? (() => {
+            const wall = cairoWallClock(new Date(l.next_follow_up_at));
+            return `${wall.year}-${String(wall.month).padStart(2, '0')}-${String(wall.day).padStart(2, '0')}`;
+          })()
+        : '',
+      next_follow_up_time: l.next_follow_up_at
+        ? (() => {
+            const wall = cairoWallClock(new Date(l.next_follow_up_at));
+            return `${String(wall.hour).padStart(2, '0')}:${String(wall.minute).padStart(2, '0')}`;
+          })()
+        : '',
+      campaign_name: l.campaign_name ?? '',
+      interested_project_id: l.interested_project_id ?? '',
+      interested_developer: l.interested_developer ?? '',
+      purpose: l.purpose ?? '',
+      purchase_timeline: l.purchase_timeline ?? '',
+      heat: l.heat ?? 'warm',
+      payment_method: l.payment_method ?? '',
+      down_payment_egp: minorToEgpInput(l.down_payment_minor),
+      monthly_installment_egp: minorToEgpInput(l.monthly_installment_minor),
+      preferred_contact: l.preferred_contact ?? '',
+      preferred_contact_time: l.preferred_contact_time ?? '',
+      residence_country: l.residence_country ?? '',
+      nationality: l.nationality ?? '',
       owner_id: l.owner_id ?? '',
       lost_reason: l.lost_reason ?? '',
       notes: l.notes ?? '',
@@ -184,6 +278,7 @@ export function LeadFormPage({ tenantRole }: { tenantRole: string | null }) {
       match_unit_type: criteria.unit_type ?? '',
       budget_from_egp: minorToEgpInput(criteria.budget_from_minor),
       budget_to_egp: minorToEgpInput(criteria.budget_to_minor),
+      match_rooms: criteria.rooms === null ? '' : String(criteria.rooms),
     }));
   }, [criteriaQuery.data, reset]);
 
@@ -252,10 +347,31 @@ export function LeadFormPage({ tenantRole }: { tenantRole: string | null }) {
       // The hour is the person's now, not a fixed 10:00. A day without an hour still saves at
       // 10:00 Cairo, which is what every existing follow-up already means.
       next_follow_up_at: values.next_follow_up_date
-        ? new Date(
-            `${values.next_follow_up_date}T${values.next_follow_up_time || '10:00'}:00+02:00`
-          ).toISOString()
+        ? (() => {
+            const [year, month, day] = values.next_follow_up_date.split('-').map(Number);
+            const [hour, minute] = (values.next_follow_up_time || '10:00').split(':').map(Number);
+            return fromCairoWallClock({
+              year: year ?? 1970,
+              month: month ?? 1,
+              day: day ?? 1,
+              hour: hour ?? 10,
+              minute: minute ?? 0,
+            }).toISOString();
+          })()
         : null,
+      campaign_name: values.campaign_name || null,
+      interested_project_id: values.interested_project_id || null,
+      interested_developer: values.interested_developer || null,
+      purpose: values.purpose || null,
+      purchase_timeline: values.purchase_timeline || null,
+      heat: values.heat || 'warm',
+      payment_method: values.payment_method || null,
+      down_payment_minor: parseEgpToMinor(values.down_payment_egp),
+      monthly_installment_minor: parseEgpToMinor(values.monthly_installment_egp),
+      preferred_contact: values.preferred_contact || null,
+      preferred_contact_time: values.preferred_contact_time || null,
+      residence_country: values.residence_country || null,
+      nationality: values.nationality || null,
       lost_reason: values.status === 'lost' ? values.lost_reason || null : null,
       notes: values.notes || null,
       // Only a manager may hand a record over; for everyone else the column is left out of the
@@ -264,19 +380,21 @@ export function LeadFormPage({ tenantRole }: { tenantRole: string | null }) {
     };
 
     const criteriaInput = {
-      projectId: null,
+      projectId: values.interested_project_id || null,
       district: values.match_district || null,
       unitType: values.match_unit_type || null,
       budgetFromMinor: parseEgpToMinor(values.budget_from_egp),
       budgetToMinor: parseEgpToMinor(values.budget_to_egp),
-      rooms: null,
+      rooms: values.match_rooms === '' ? null : Number(values.match_rooms),
       note: null,
     };
     const hasCriteria =
       criteriaInput.district !== null ||
       criteriaInput.unitType !== null ||
       criteriaInput.budgetFromMinor !== null ||
-      criteriaInput.budgetToMinor !== null;
+      criteriaInput.budgetToMinor !== null ||
+      criteriaInput.projectId !== null ||
+      criteriaInput.rooms !== null;
 
     try {
       if (isEdit && id) {
@@ -417,6 +535,27 @@ export function LeadFormPage({ tenantRole }: { tenantRole: string | null }) {
                 sourceVal
               )}
             />
+            <Input label={t.leads.campaignLabel} {...register('campaign_name')} />
+            <SearchableSelect
+              label={t.leads.preferredContactLabel}
+              value={watch('preferred_contact') ?? ''}
+              onChange={(v) => setValue('preferred_contact', v, { shouldDirty: true })}
+              options={withCurrent(
+                [{ value: '', label: t.common.none }, ...LEAD_PREFERRED_CONTACT_OPTIONS],
+                watch('preferred_contact') ?? ''
+              )}
+            />
+            <SearchableSelect
+              label={t.leads.preferredContactTimeLabel}
+              value={watch('preferred_contact_time') ?? ''}
+              onChange={(v) => setValue('preferred_contact_time', v, { shouldDirty: true })}
+              options={withCurrent(
+                [{ value: '', label: t.common.none }, ...LEAD_PREFERRED_TIME_OPTIONS],
+                watch('preferred_contact_time') ?? ''
+              )}
+            />
+            <Input label={t.leads.residenceCountryLabel} {...register('residence_country')} />
+            <Input label={t.leads.nationalityLabel} {...register('nationality')} />
           </div>
         </div>
 
@@ -437,6 +576,13 @@ export function LeadFormPage({ tenantRole }: { tenantRole: string | null }) {
               value={priorityVal}
               onChange={(v) => setValue('priority', v)}
               options={PRIORITY_OPTIONS}
+              required
+            />
+            <SearchableSelect
+              label={t.leads.heatLabel}
+              value={watch('heat') ?? 'warm'}
+              onChange={(v) => setValue('heat', v, { shouldDirty: true })}
+              options={LEAD_HEAT_OPTIONS}
               required
             />
             {/* The expected value of a lead is a pricing decision, and the marketing desk does
@@ -509,6 +655,74 @@ export function LeadFormPage({ tenantRole }: { tenantRole: string | null }) {
                 name="budget_to_egp"
                 value={watch('budget_to_egp') ?? ''}
                 onChange={(value) => setValue('budget_to_egp', value, { shouldDirty: true })}
+                error={errors.budget_to_egp?.message}
+              />
+              <SearchableSelect
+                label={t.leads.interestedProjectLabel}
+                value={watch('interested_project_id') ?? ''}
+                onChange={(v) => setValue('interested_project_id', v, { shouldDirty: true })}
+                options={[
+                  { value: '', label: t.common.none },
+                  ...(projectsQuery.data ?? []).map((project) => ({
+                    value: project.id,
+                    label: project.developer
+                      ? `${project.name} — ${project.developer}`
+                      : project.name,
+                  })),
+                ]}
+              />
+              <Input
+                label={t.leads.interestedDeveloperLabel}
+                {...register('interested_developer')}
+              />
+              <SearchableSelect
+                label={t.leads.purposeLabel}
+                value={watch('purpose') ?? ''}
+                onChange={(v) => setValue('purpose', v, { shouldDirty: true })}
+                options={withCurrent(
+                  [{ value: '', label: t.common.none }, ...LEAD_PURPOSE_OPTIONS],
+                  watch('purpose') ?? ''
+                )}
+              />
+              <SearchableSelect
+                label={t.leads.purchaseTimelineLabel}
+                value={watch('purchase_timeline') ?? ''}
+                onChange={(v) => setValue('purchase_timeline', v, { shouldDirty: true })}
+                options={withCurrent(
+                  [{ value: '', label: t.common.none }, ...LEAD_TIMELINE_OPTIONS],
+                  watch('purchase_timeline') ?? ''
+                )}
+              />
+              <SearchableSelect
+                label={t.leads.paymentMethodLabel}
+                value={watch('payment_method') ?? ''}
+                onChange={(v) => setValue('payment_method', v, { shouldDirty: true })}
+                options={withCurrent(
+                  [{ value: '', label: t.common.none }, ...LEAD_PAYMENT_METHOD_OPTIONS],
+                  watch('payment_method') ?? ''
+                )}
+              />
+              <MoneyField
+                label={t.leads.downPaymentLabel}
+                name="down_payment_egp"
+                value={watch('down_payment_egp') ?? ''}
+                onChange={(value) => setValue('down_payment_egp', value, { shouldDirty: true })}
+                error={errors.down_payment_egp?.message}
+              />
+              <MoneyField
+                label={t.leads.monthlyInstallmentLabel}
+                name="monthly_installment_egp"
+                value={watch('monthly_installment_egp') ?? ''}
+                onChange={(value) =>
+                  setValue('monthly_installment_egp', value, { shouldDirty: true })
+                }
+                error={errors.monthly_installment_egp?.message}
+              />
+              <Input
+                label={t.leads.roomsLabel}
+                inputMode="numeric"
+                error={errors.match_rooms?.message}
+                {...register('match_rooms')}
               />
             </div>
           </div>

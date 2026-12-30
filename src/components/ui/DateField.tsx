@@ -157,13 +157,7 @@ export function DayField({
 }: DayFieldProps) {
   const inputId = id ?? name;
   return (
-    <FieldShell
-      htmlFor={inputId}
-      label={label}
-      required={required}
-      help={help}
-      error={error}
-    >
+    <FieldShell htmlFor={inputId} label={label} required={required} help={help} error={error}>
       <div className={`${fieldBoxClass(error)} relative`}>
         <input
           id={inputId}
@@ -223,13 +217,7 @@ export function TimeField({
 }: TimeFieldProps) {
   const inputId = id ?? name;
   return (
-    <FieldShell
-      htmlFor={inputId}
-      label={label}
-      required={required}
-      help={help}
-      error={error}
-    >
+    <FieldShell htmlFor={inputId} label={label} required={required} help={help} error={error}>
       <div className={`${fieldBoxClass(error)} relative`}>
         <input
           id={inputId}
@@ -255,7 +243,13 @@ export function TimeField({
           aria-hidden="true"
           className="pointer-events-none absolute inset-y-0 end-3 flex items-center text-slate-400"
         >
-          <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.4">
+          <svg
+            viewBox="0 0 16 16"
+            className="h-3.5 w-3.5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4"
+          >
             <circle cx="8" cy="8" r="6.2" />
             <path d="M8 4.6V8l2.4 1.6" strokeLinecap="round" />
           </svg>

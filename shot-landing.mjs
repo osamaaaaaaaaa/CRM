@@ -33,7 +33,7 @@ async function shoot(name, width, height, opts = {}) {
     fonts: [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family),
     animGate: document.querySelector('.rw')?.classList.contains('rw-anim') ?? null,
     hiddenBlocks: [...document.querySelectorAll('[data-reveal]')].filter(
-      (el) => getComputedStyle(el).opacity !== '1',
+      (el) => getComputedStyle(el).opacity !== '1'
     ).length,
     totalBlocks: document.querySelectorAll('[data-reveal]').length,
     streams: [...document.querySelectorAll('.rw-stream__n')].map((el) => el.textContent.trim()),
